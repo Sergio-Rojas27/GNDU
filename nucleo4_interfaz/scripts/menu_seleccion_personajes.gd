@@ -4,6 +4,10 @@ signal on_match_start
 
 const SCAN_INTERVAL: float = 1.0 # Segundos entre cada escaneo en tiempo real
 const COLUMNAS_GRILLA: int = 3
+const MAX_FILAS_VISIBLES: int = 5
+const ALTO_BOTON: float = 100.0
+const SEPARACION_SCROLLBAR: float = 12.0 # Píxeles de separación entre la grilla y la barra de scroll
+const RUTA_MENU_ANTERIOR: String = "res://nucleo4_interfaz/scenes/menu_seleccion_escenario.tscn"
 
 # Catálogos dinámicos de luchadores
 var profesores_catalog: Array[Dictionary] = []
@@ -28,6 +32,8 @@ var p2_confirmed: bool = false
 var p1_pending_id: String = ""
 var p2_pending_id: String = ""
 
+var saliendo_escena: bool = false
+
 # Referencias directas a los nodos UI de la escena
 @onready var main_title_label: Label = $MarginContainer/VBoxContainer/Label
 @onready var instructions_label: Label = $MarginContainer/VBoxContainer/MarginContainer/Label
@@ -40,16 +46,24 @@ var p2_pending_id: String = ""
 @onready var p2_preview: TextureRect = $MarginContainer/VBoxContainer/HBoxContainer/Control2/TextureRect
 @onready var p2_name_label: Label = $MarginContainer/VBoxContainer/HBoxContainer/Control2/PanelContainer/Label
 
-# Grillas de selección
-@onready var profesores_grid: GridContainer = $MarginContainer/VBoxContainer/HBoxContainer/HBoxContainer/VBoxContainer/fondogrilla/GridContainer
-@onready var estudiantes_grid: GridContainer = $MarginContainer/VBoxContainer/HBoxContainer/HBoxContainer/VBoxContainer2/fondogrilla2/GridContainer
+# ScrollContainers y Grillas de selección
+@onready var profesores_scroll: ScrollContainer = $MarginContainer/VBoxContainer/HBoxContainer/HBoxContainer/VBoxContainer/fondogrilla/ScrollContainer
+@onready var profesores_grid: GridContainer = $MarginContainer/VBoxContainer/HBoxContainer/HBoxContainer/VBoxContainer/fondogrilla/ScrollContainer/GridContainer
+
+@onready var estudiantes_scroll: ScrollContainer = $MarginContainer/VBoxContainer/HBoxContainer/HBoxContainer/VBoxContainer2/fondogrilla2/ScrollContainer
+@onready var estudiantes_grid: GridContainer = $MarginContainer/VBoxContainer/HBoxContainer/HBoxContainer/VBoxContainer2/fondogrilla2/ScrollContainer/GridContainer
+
 @onready var cursor_p1: TextureRect = $CursorP1
 
 var all_buttons: Array[TextureButton] = []
+var back_label: Label
 
 func _ready() -> void:
 	randomize()
 	Input.mouse_mode = Input.MOUSE_MODE_HIDDEN
+	
+	crear_label_volver()
+	configurar_scroll_containers()
 	
 	# Carga inicial forzada
 	refrescar_luchadores_si_hubo_cambios(true)
@@ -64,6 +78,50 @@ func _ready() -> void:
 		print("Escenario cargado desde DatosGlobales: ", stage_name, " (", stage_id, ")")
 	else:
 		DatosGlobales.escenario_seleccionado_id = "escenario_uni"
+
+func crear_label_volver() -> void:
+	back_label = Label.new()
+	back_label.text = "Presione ESC para volver"
+	back_label.top_level = true
+	back_label.position = Vector2(24, 20)
+	back_label.z_index = 50
+	back_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	
+	back_label.add_theme_font_size_override("font_size", 18)
+	back_label.add_theme_color_override("font_color", Color.WHITE)
+	back_label.add_theme_color_override("font_outline_color", Color.BLACK)
+	back_label.add_theme_constant_override("outline_size", 4)
+	
+	add_child(back_label)
+
+func configurar_scroll_containers() -> void:
+	for scroll_info in [
+		{"scroll": profesores_scroll, "grid": profesores_grid},
+		{"scroll": estudiantes_scroll, "grid": estudiantes_grid}
+	]:
+		var scroll: ScrollContainer = scroll_info["scroll"]
+		var grid: GridContainer = scroll_info["grid"]
+		
+		scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+		scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_AUTO
+		scroll.clip_contents = true
+		
+		# Añadir margen izquierdo al carril de la barra de scroll para separarla de los botones
+		var v_bar: VScrollBar = scroll.get_v_scroll_bar()
+		var scroll_bg := StyleBoxEmpty.new()
+		scroll_bg.content_margin_left = SEPARACION_SCROLLBAR
+		v_bar.add_theme_stylebox_override("scroll", scroll_bg)
+		
+		# Calcular ancho y alto exactos incluyendo el espacio de separación de la barra
+		var sep_h: int = grid.get_theme_constant("h_separation")
+		var sep_v: int = grid.get_theme_constant("v_separation")
+		var ancho_scrollbar: float = v_bar.get_minimum_size().x + SEPARACION_SCROLLBAR
+		
+		var ancho_total: float = (100.0 * COLUMNAS_GRILLA) + (sep_h * (COLUMNAS_GRILLA - 1)) + ancho_scrollbar
+		var alto_maximo: float = (ALTO_BOTON * MAX_FILAS_VISIBLES) + (sep_v * (MAX_FILAS_VISIBLES - 1))
+		
+		scroll.custom_minimum_size = Vector2(ancho_total, alto_maximo)
+		scroll.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 
 func iniciar_vigilancia_carpetas() -> void:
 	scan_timer = Timer.new()
@@ -108,7 +166,6 @@ func obtener_lista_carpetas_actuales(ruta_base: String) -> PackedStringArray:
 	dir.list_dir_begin()
 	var folder_name := dir.get_next()
 	while folder_name != "":
-		# Ignorar carpetas ocultas y la carpeta especial 'default'
 		if dir.current_is_dir() and not folder_name.begins_with(".") and folder_name.to_lower() != "default":
 			resultado.append(folder_name)
 		folder_name = dir.get_next()
@@ -124,13 +181,11 @@ func refrescar_luchadores_si_hubo_cambios(forzar: bool = false) -> void:
 	if not forzar and carpetas_actuales == carpetas_conocidas:
 		return
 	
-	# Guardar los IDs seleccionados actualmente
 	var id_actual_p1: String = total_fighters[p1_index]["id"] if not total_fighters.is_empty() and p1_index < total_fighters.size() else ""
 	var id_actual_p2: String = total_fighters[p2_index]["id"] if not total_fighters.is_empty() and p2_index < total_fighters.size() else ""
 	
 	var hubo_cambios_reales: bool = forzar
 	
-	# 1. Eliminar solo los luchadores cuya carpeta fue borrada del disco
 	for i in range(profesores_catalog.size() - 1, -1, -1):
 		if not carpetas_actuales.has(profesores_catalog[i]["id"]):
 			profesores_catalog.remove_at(i)
@@ -141,7 +196,6 @@ func refrescar_luchadores_si_hubo_cambios(forzar: bool = false) -> void:
 			estudiantes_catalog.remove_at(i)
 			hubo_cambios_reales = true
 	
-	# 2. Agregar las carpetas nuevas (incluso si no tienen portrait.png, usarán la silueta de /default/)
 	var carpetas_validadas := PackedStringArray()
 	
 	for id_luchador in carpetas_actuales:
@@ -209,7 +263,6 @@ func buscar_indice_por_id(fighter_id: String) -> int:
 
 func formatear_nombre(id_raw: String) -> String:
 	var limpio = id_raw.to_lower()
-	# Remover prefijos comunes de carpetas para que solo quede el nombre real del luchador
 	limpio = limpio.replace("profesor_", "").replace("profesora_", "").replace("estudiante_", "")
 	return limpio.replace("_", " ").capitalize()
 
@@ -255,6 +308,17 @@ func setup_grids() -> void:
 		estudiantes_grid.add_child(btn)
 		all_buttons.append(btn)
 
+func asegurar_boton_visible_en_scroll(btn: TextureButton) -> void:
+	var grid := btn.get_parent()
+	if grid == null:
+		return
+	var scroll := grid.get_parent() as ScrollContainer
+	if scroll == null:
+		return
+	
+	# Desplaza el ScrollContainer automáticamente para que el botón seleccionado quede visible
+	scroll.ensure_control_visible(btn)
+
 func mover_cursor_p1() -> void:
 	if p1_confirmed or all_buttons.is_empty():
 		cursor_p1.visible = false
@@ -263,12 +327,13 @@ func mover_cursor_p1() -> void:
 	if p1_index >= 0 and p1_index < all_buttons.size():
 		var target_btn: TextureButton = all_buttons[p1_index]
 		
-		cursor_p1.visible = true
-		cursor_p1.size = target_btn.size
-		
+		asegurar_boton_visible_en_scroll(target_btn)
 		await get_tree().process_frame
 		if not is_instance_valid(target_btn):
 			return
+			
+		cursor_p1.visible = true
+		cursor_p1.size = target_btn.size
 			
 		var tween := create_tween()
 		tween.tween_property(cursor_p1, "global_position", target_btn.global_position, 0.08)\
@@ -289,12 +354,13 @@ func mover_cursor_p2() -> void:
 	if p2_index >= 0 and p2_index < all_buttons.size():
 		var target_btn: TextureButton = all_buttons[p2_index]
 		
-		cursor_p2.visible = true
-		cursor_p2.size = target_btn.size
-		
+		asegurar_boton_visible_en_scroll(target_btn)
 		await get_tree().process_frame
 		if not is_instance_valid(target_btn):
 			return
+
+		cursor_p2.visible = true
+		cursor_p2.size = target_btn.size
 
 		var tween := create_tween()
 		tween.tween_property(cursor_p2, "global_position", target_btn.global_position, 0.08)\
@@ -305,7 +371,7 @@ func mover_cursor_p2() -> void:
 		
 func crear_boton_luchador(fighter_data: Dictionary) -> TextureButton:
 	var btn := TextureButton.new()
-	btn.custom_minimum_size = Vector2(100, 100)
+	btn.custom_minimum_size = Vector2(100, ALTO_BOTON)
 	btn.ignore_texture_size = true
 	btn.stretch_mode = TextureButton.STRETCH_SCALE
 	btn.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -314,12 +380,21 @@ func crear_boton_luchador(fighter_data: Dictionary) -> TextureButton:
 	return btn
 
 func _unhandled_input(event: InputEvent) -> void:
-	if total_fighters.is_empty():
+	if saliendo_escena:
 		return
 	if not (event is InputEventKey) or not event.is_pressed() or event.is_echo():
 		return
 
 	var key_event := event as InputEventKey
+
+	# --- VOLVER CON ESC ---
+	if key_event.keycode == KEY_ESCAPE:
+		marcar_entrada_manejada()
+		volver_a_seleccion_escenario()
+		return
+
+	if total_fighters.is_empty():
+		return
 
 	# --- CONTROLES SIMULTÁNEOS JUGADOR 1 (W/A/S/D + Espacio) ---
 	if not p1_confirmed:
@@ -370,6 +445,31 @@ func _unhandled_input(event: InputEvent) -> void:
 			actualizar_vista_p2()
 			actualizar_instrucciones()
 			marcar_entrada_manejada()
+
+func volver_a_seleccion_escenario() -> void:
+	saliendo_escena = true
+	set_process_unhandled_input(false)
+	if scan_timer:
+		scan_timer.stop()
+	
+	DatosGlobales.p1_fighter_id = ""
+	DatosGlobales.p2_fighter_id = ""
+	
+	var fade_rect = ColorRect.new()
+	fade_rect.set_anchors_preset(Control.PRESET_FULL_RECT)
+	fade_rect.color = Color(0, 0, 0, 0)
+	fade_rect.z_index = 4096
+	add_child(fade_rect)
+	
+	var fade_tween = create_tween()
+	fade_tween.tween_property(fade_rect, "color:a", 1.0, 0.25)
+	fade_tween.finished.connect(func():
+		await get_tree().process_frame
+		DatosGlobales.cambiar_estado(
+			DatosGlobales.AppState.MENU_SELECCION_ESCENARIO,
+			RUTA_MENU_ANTERIOR
+		)
+	)
 
 func marcar_entrada_manejada() -> void:
 	if is_inside_tree() and get_viewport():
@@ -445,19 +545,16 @@ func confirmar_p2() -> void:
 
 func verificar_inicio_combate() -> void:
 	if p1_confirmed and p2_confirmed:
-		# 1. Guardamos los IDs de los luchadores en el Singleton
+		saliendo_escena = true
 		DatosGlobales.p1_fighter_id = p1_fighter_id
 		DatosGlobales.p2_fighter_id = p2_fighter_id
 		
-		# 2. Emitimos el evento de inicio (opcionalmente puedes mover esto a la pantalla VS si prefieres que se emita justo antes de pelear)
 		emitir_evento_match_start()
 		
-		# 3. Bloqueamos las entradas y detenemos el escaneo de carpetas
 		set_process_unhandled_input(false)
 		if scan_timer:
 			scan_timer.stop()
 			
-		# 4. Hacemos un pequeño fundido a negro rápido de salida (opcional pero recomendado)
 		var fade_rect = ColorRect.new()
 		fade_rect.set_anchors_preset(Control.PRESET_FULL_RECT)
 		fade_rect.color = Color(0, 0, 0, 0) 
@@ -467,12 +564,10 @@ func verificar_inicio_combate() -> void:
 		var fade_tween = create_tween()
 		fade_tween.tween_property(fade_rect, "color:a", 1.0, 0.3)
 		
-		# 5. Pasamos a tu NUEVA escena de VS
 		fade_tween.finished.connect(func():
 			await get_tree().process_frame
-			# Asegúrate de poner la ruta correcta a tu nueva escena de VS aquí:
 			DatosGlobales.cambiar_estado(
-				DatosGlobales.AppState.PANTALLA_VS, # O el estado equivalente que uses para VS
+				DatosGlobales.AppState.PANTALLA_VS,
 				"res://nucleo4_interfaz/scenes/pantalla_vs.tscn" 
 			)
 		)
@@ -508,7 +603,6 @@ func obtener_random() -> String:
 		return validos[randi() % validos.size()]["id"]
 	return total_fighters[0]["id"] if not total_fighters.is_empty() else ""
 
-# Intenta cargar una imagen específica desde disco o recurso; devuelve null si no existe
 func _cargar_imagen_directa(path: String) -> Texture2D:
 	var ruta_fisica: String = ProjectSettings.globalize_path(path) if path.begins_with("res://") else path
 	
@@ -522,30 +616,24 @@ func _cargar_imagen_directa(path: String) -> Texture2D:
 		
 	return null
 
-# Carga la imagen del luchador o recurre sin errores a la carpeta fighters/default/
 func load_texture_runtime(path: String, default_filename: String = "portrait.png") -> Texture2D:
-	# 1. Intentar cargar la imagen propia del luchador
 	var tex: Texture2D = _cargar_imagen_directa(path)
 	if tex != null:
 		return tex
 		
-	# 2. Si falta, buscar en la carpeta fighters/default/
 	var ruta_base: String = obtener_ruta_real_fighters()
 	if ruta_base != "":
 		var default_folder: String = ruta_base.path_join("default")
 		
-		# Intentar cargar el archivo solicitado (portrait.png o preview.png) en default/
 		var default_tex: Texture2D = _cargar_imagen_directa(default_folder.path_join(default_filename))
 		if default_tex != null:
 			return default_tex
 			
-		# Si en default/ solo pusiste portrait.png (y faltaba preview.png), usar portrait.png como silueta
 		if default_filename != "default.png":
 			var default_portrait: Texture2D = _cargar_imagen_directa(default_folder.path_join("default.png"))
 			if default_portrait != null:
 				return default_portrait
 	
-	# 3. Respaldo final de seguridad por si la carpeta default también estuviera vacía
 	var fallback := GradientTexture2D.new()
 	fallback.width = 120
 	fallback.height = 120
