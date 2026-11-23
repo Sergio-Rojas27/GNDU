@@ -5,8 +5,8 @@ __pycache__/
 
 fotos_entrada/*
 !fotos_entrada/.gitkeep
-fotos_procesadas/
-sprites_salida/
+fotos_procesadas
+sprites_salida
 pruebas/
 
 .ruff_cache/
