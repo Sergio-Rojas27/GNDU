@@ -33,3 +33,8 @@ desktop.ini
 requisitos.pdf
 
 # No ignorar *.uid ni *.import: Godot 4 los necesita y estan versionados
+
+# Secretos locales: .env nunca se versiona (solo .env.example)
+**/.env
+**/.env.*
+!**/.env.example
