@@ -120,6 +120,62 @@ Opciones:
 .venv/bin/python empaquetar_luchador.py --person andres_ramirez --height 240
 ```
 
+## Empaquetado para el motor GNDU (26 animaciones)
+
+Genera una lámina con **una fila por animación**, en el orden y con los nombres
+que usa `scenes/jugador.tscn`:
+
+```bash
+.venv/bin/python empaquetar_motor.py --person andres_ramirez
+```
+
+Funciona para cualquier set estándar de 180 frames y 37 animaciones. El mapeo
+se hace por **ID del manifest** (`idle`, `walk_forward`, `dash`, etc.) y por
+índices relativos dentro de cada animación, no por números de frame absolutos.
+Si a un personaje le falta una animación requerida, el script falla indicando
+cuál.
+
+Salida en `sprites_salida/<persona>/`:
+
+- `spritesheet_motor.png`: **1792×6656 RGBA**, 7 columnas × 26 filas, celdas de
+  256×256, fondo transparente.
+- `motor_config.json`: orden del motor, frames fuente, loop, fps, duración,
+  frame de impacto, frame del proyectil y adaptaciones.
+
+La escala es la misma del layout A: mediana de pie a **250 px** y pies en
+**y=252**. El `motor_config.json` incluye el pivote y la referencia de frames,
+velocidad y loop del `SpriteFrames` actual del motor.
+
+### Orden canónico
+
+```text
+Reposo, Caminar_Adelante, Caminar_Atras, Agachado,
+Salto_Subida, Salto_Adelante, Salto_Atras,
+Dash_Adelante, Dash_Atras, Bloqueo_Alto, Bloqueo_Bajo,
+Agarre, Agarrado, Stun, Tumbar,
+Golpear, Punio_Arriba, Punio_Abajo, Punio_Aire,
+Patada, Patada_Arriba, Patada_Abajo, Patada_Aire,
+Hadoken, Shoryuken, Tatsumaki
+```
+
+### Adaptaciones sin generar arte nuevo
+
+| Motor | Fuente |
+|---|---|
+| `Agachado` | primer frame de `kick_sweep` (crouch profundo neutral) |
+| `Dash_Atras` | frames de `dash` en orden inverso |
+| `Agarre` | `grab`: segundo frame + primero (impacto en el índice 1) |
+| `Tumbar` | `knockdown`: frames 1–2 (caída + suelo) |
+| `Punio_Arriba` | `special_3`: frames 2–3 (guardia + puño ascendente) |
+| `Punio_Abajo` | `punch_crouch`: frames 1–2 |
+| `Punio_Aire` | `punch_air`: frames 1 y 3 |
+| `Patada` | `kick_neutral`: frames 1 y 3 |
+| `Patada_Abajo` | `kick_sweep`: frames 1–2 |
+| `Patada_Aire` | `kick_air`: frames 1 y 3 |
+| `Hadoken` | `special_1`: frames 1–5; proyectil en el índice 2 |
+
+Todo el empaquetado es local: **no consume API**.
+
 ## Configuración recomendada
 
 ```dotenv
