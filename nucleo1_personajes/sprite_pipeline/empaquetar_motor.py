@@ -1,28 +1,31 @@
 #!/usr/bin/env python3
 """Empaqueta las animaciones en el orden y con los nombres del motor GNDU.
 
-Salida en sprites_salida/<persona>/:
-  - spritesheet_motor.png   26 filas x 7 columnas (celdas de 256x256)
-  - motor_config.json       orden, frames, loop, fps y adaptaciones
+Uso normal (una persona):
 
-No llama a ninguna API: reutiliza los frames ya generados. El mapeo se hace
-por **ID de animación del manifest** y por índices relativos dentro de cada
-animación, no por números de frame absolutos. Así funciona con cualquier
-personaje que tenga el layout estándar de 37 animaciones, aunque sus rangos
-cambien.
+    .venv/bin/python empaquetar_motor.py andres_ramirez
 
-La escala es la misma del empaquetado normal (mediana de pie -> 250 px) y
-todos los frames quedan anclados abajo-centro con los pies en y=252.
+Uso por lote:
 
-Uso:
-    .venv/bin/python empaquetar_motor.py --person andres_ramirez
-    .venv/bin/python empaquetar_motor.py --person cecilia_diaz
+    .venv/bin/python empaquetar_motor.py --all
+
+Por cada persona genera:
+
+  - sprites_salida/<persona>/spritesheet_motor.png
+  - sprites_salida/<persona>/motor_config.json
+  - assets/Fighters/<persona>/spritesheet.png
+  - assets/Fighters/<persona>/spriteframes.tres
+
+El mapeo se hace por ID de animación del manifest y por índices relativos, no
+por números de frame absolutos. Funciona con cualquier set estándar de 180
+frames y 37 animaciones. No llama a ninguna API y no necesita flags extra.
 """
 
 from __future__ import annotations
 
 import argparse
 import json
+import shutil
 import statistics
 from datetime import datetime, timezone
 from pathlib import Path
@@ -38,6 +41,9 @@ from empaquetar_luchador import (
 
 ROOT = Path(__file__).resolve().parent
 SPRITES_SALIDA = ROOT / "sprites_salida"
+PROYECTO = ROOT.parent.parent
+ASSETS_FIGHTERS = PROYECTO / "assets" / "Fighters"
+ALTURA_ESTANDAR = 250
 
 # (nombre del motor, id del manifest, frames relativos, loop, duración en s)
 # "all" = todos los frames; "reverse" = todos al revés; lista = índices 0-based.
@@ -157,28 +163,91 @@ def resolve_indices(
     return indices
 
 
-def main() -> int:
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--person", required=True)
-    parser.add_argument("--height", type=int, default=250)
-    parser.add_argument(
-        "--output",
-        type=Path,
-        default=None,
-        help="carpeta de salida (por defecto sprites_salida/<persona>)",
-    )
-    args = parser.parse_args()
+def generar_tres(config: dict, sheet_res_path: str) -> str:
+    """Genera el texto de un SpriteFrames.tres para Godot 4."""
+    cell = config["spritesheet"]["cell_px"]
+    animations = config["animations"]
+    total_frames = sum(animation["frame_count"] for animation in animations)
+    lines = [
+        f'[gd_resource type="SpriteFrames" load_steps={total_frames + 2} format=3]',
+        "",
+        f'[ext_resource type="Texture2D" path="{sheet_res_path}" id="1_sheet"]',
+        "",
+    ]
 
-    if not 1 <= args.height <= 250:
-        parser.error("--height debe estar entre 1 y 250 para caber en la celda.")
+    atlas_ids: list[str] = []
+    for animation in animations:
+        for frame in animation["frames"]:
+            atlas_id = f"AtlasTexture_{len(atlas_ids):04d}"
+            atlas_ids.append(atlas_id)
+            x = frame["column"] * cell
+            y = animation["row"] * cell
+            lines.extend(
+                [
+                    f'[sub_resource type="AtlasTexture" id="{atlas_id}"]',
+                    'atlas = ExtResource("1_sheet")',
+                    f"region = Rect2({x}, {y}, {cell}, {cell})",
+                    "",
+                ]
+            )
 
-    base = SPRITES_SALIDA / args.person
+    lines.append("[resource]")
+    blocks: list[str] = []
+    cursor = 0
+    for animation in animations:
+        name = animation["name"]
+        frame_blocks: list[str] = []
+        for _ in range(animation["frame_count"]):
+            atlas_id = atlas_ids[cursor]
+            cursor += 1
+            frame_blocks.append(
+                "{\n"
+                '"duration": 1.0,\n'
+                f'"texture": SubResource("{atlas_id}")\n'
+                "}"
+            )
+        loop = "true" if animation["loop"] else "false"
+        blocks.append(
+            "{\n"
+            f'"frames": [{", ".join(frame_blocks)}],\n'
+            f'"loop": {loop},\n'
+            f'"name": &"{name}",\n'
+            f'"speed": {animation["fps"]}\n'
+            "}"
+        )
+    lines.append(f"animations = [{', '.join(blocks)}]")
+    return "\n".join(lines) + "\n"
+
+
+def publicar(config: dict, sheet_path: Path, persona: str) -> tuple[Path, Path]:
+    """Copia la lámina y genera el SpriteFrames.tres dentro del proyecto Godot."""
+    assets_dir = ASSETS_FIGHTERS / persona
+    assets_dir.mkdir(parents=True, exist_ok=True)
+    dest_sheet = assets_dir / "spritesheet.png"
+    shutil.copy2(sheet_path, dest_sheet)
+    sheet_res = f"res://assets/Fighters/{persona}/spritesheet.png"
+    tres_path = assets_dir / "spriteframes.tres"
+    tres_path.write_text(generar_tres(config, sheet_res), encoding="utf-8")
+    return dest_sheet, tres_path
+
+
+def empaquetar(
+    persona: str,
+    *,
+    altura: int = ALTURA_ESTANDAR,
+    publicar_assets: bool = True,
+) -> dict:
+    """Genera la lámina, el config y, si corresponde, los assets de Godot."""
+    if not 1 <= altura <= 250:
+        raise SystemExit("[error] la altura debe estar entre 1 y 250.")
+
+    base = SPRITES_SALIDA / persona
     manifest_path = base / "manifest.json"
     frames_dir = base / "frames"
     if not manifest_path.is_file():
-        raise SystemExit(f"[error] {args.person}: falta {manifest_path}.")
+        raise SystemExit(f"[error] {persona}: falta {manifest_path}.")
     if not frames_dir.is_dir():
-        raise SystemExit(f"[error] {args.person}: falta {frames_dir}.")
+        raise SystemExit(f"[error] {persona}: falta {frames_dir}.")
 
     manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
     animations_by_id = {
@@ -190,15 +259,15 @@ def main() -> int:
     missing = sorted(required_ids - set(animations_by_id))
     if missing:
         raise SystemExit(
-            f"[error] {args.person}: faltan animaciones en el manifest: "
+            f"[error] {persona}: faltan animaciones en el manifest: "
             f"{', '.join(missing)}"
         )
 
     frame_paths = sorted(frames_dir.glob("frame_*.png"))
     if not frame_paths:
-        raise SystemExit(f"[error] {args.person}: no hay frames en {frames_dir}.")
+        raise SystemExit(f"[error] {persona}: no hay frames en {frames_dir}.")
     if len(frame_paths) != 180:
-        print(f"[aviso] {args.person}: {len(frame_paths)} frames (se esperaban 180).")
+        print(f"[aviso] {persona}: {len(frame_paths)} frames (se esperaban 180).")
     images = {
         int(path.stem.split("_")[1]): Image.open(path).convert("RGBA")
         for path in frame_paths
@@ -208,10 +277,10 @@ def main() -> int:
     if not heights:
         raise SystemExit("[error] no hay poses de pie para fijar la escala.")
     reference_height = float(statistics.median(heights))
-    scale = args.height / reference_height
+    scale = altura / reference_height
     print(
-        f"[escala] mediana de pie: {reference_height:.0f} px -> "
-        f"{args.height} px (factor {scale:.6f})"
+        f"[escala] {persona}: mediana de pie {reference_height:.0f} px -> "
+        f"{altura} px (factor {scale:.6f})"
     )
 
     warnings: list[str] = []
@@ -303,18 +372,17 @@ def main() -> int:
             entry["adaptation"] = ADAPTATIONS[name]
         animations.append(entry)
 
-    output = args.output or base
-    output.mkdir(parents=True, exist_ok=True)
-    sheet_path = output / "spritesheet_motor.png"
-    config_path = output / "motor_config.json"
+    base.mkdir(parents=True, exist_ok=True)
+    sheet_path = base / "spritesheet_motor.png"
+    config_path = base / "motor_config.json"
     sheet.save(sheet_path, format="PNG", compress_level=6)
 
     payload = {
         "schema_version": 1,
-        "person": args.person,
+        "person": persona,
         "generated_utc": utc_now(),
         "engine": "GNDU / scenes/jugador.tscn",
-        "sprite_height_px": args.height,
+        "sprite_height_px": altura,
         "scale_reference": {
             "method": "median_upright_height",
             "reference_height_px": reference_height,
@@ -340,19 +408,82 @@ def main() -> int:
         "animations": animations,
         "warnings": warnings,
     }
+    if publicar_assets:
+        payload["published"] = {
+            "spritesheet": f"res://assets/Fighters/{persona}/spritesheet.png",
+            "spriteframes": f"res://assets/Fighters/{persona}/spriteframes.tres",
+        }
     config_path.write_text(
         json.dumps(payload, ensure_ascii=False, indent=2) + "\n",
         encoding="utf-8",
     )
 
-    print(f"[ok] spritesheet_motor: {sheet_path} {sheet.size}")
-    print(f"[ok] motor_config: {config_path}")
+    dest_sheet = None
+    tres_path = None
+    if publicar_assets:
+        dest_sheet, tres_path = publicar(payload, sheet_path, persona)
+
+    total_frames = sum(len(item["source_frames"]) for item in resolved)
     print(
-        f"[ok] animaciones: {rows}; "
-        f"frames: {sum(len(item['source_frames']) for item in resolved)}"
+        f"[ok] {persona}: {rows} animaciones, {total_frames} frames, "
+        f"{sheet.size[0]}x{sheet.size[1]}"
     )
     if warnings:
-        print(f"[aviso] {len(warnings)} avisos; ver motor_config.json")
+        print(f"[aviso] {persona}: {len(warnings)} avisos; ver {config_path}")
+
+    return {
+        "person": persona,
+        "animations": rows,
+        "frames": total_frames,
+        "sheet": str(sheet_path),
+        "config": str(config_path),
+        "assets_sheet": str(dest_sheet) if dest_sheet else None,
+        "tres": str(tres_path) if tres_path else None,
+        "warnings": warnings,
+    }
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("persona", nargs="?", help="ID de la persona")
+    parser.add_argument(
+        "--all",
+        action="store_true",
+        help="empaqueta todas las personas publicadas",
+    )
+    args = parser.parse_args()
+
+    if args.all and args.persona:
+        parser.error("usa una persona o --all, no ambos.")
+    if not args.all and not args.persona:
+        parser.error("indica una persona o usa --all.")
+
+    if args.all:
+        personas = sorted(
+            path.name
+            for path in SPRITES_SALIDA.iterdir()
+            if (path / "manifest.json").is_file()
+            and (path / "frames").is_dir()
+        )
+        if not personas:
+            parser.error("no hay personas publicadas en sprites_salida/.")
+    else:
+        personas = [args.persona]
+
+    errors: list[str] = []
+    for persona in personas:
+        try:
+            result = empaquetar(persona)
+            print(f"     sheet: {result['sheet']}")
+            if result["tres"]:
+                print(f"     tres:  {result['tres']}")
+        except SystemExit as exc:
+            print(str(exc))
+            errors.append(persona)
+
+    if errors:
+        print(f"[error] fallaron: {', '.join(errors)}")
+        return 1
     return 0
 
 

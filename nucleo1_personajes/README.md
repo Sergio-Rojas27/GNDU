@@ -2,10 +2,10 @@
 
 Pipeline de generación y empaquetado de sprites:
 
-- [`sprite_pipeline/`](sprite_pipeline/): scripts Python, documentación y API local.
-- [`sprite_pipeline/README.md`](sprite_pipeline/README.md): uso del pipeline.
-- `sprite_pipeline/empaquetar_motor.py`: genera la lámina de 26 animaciones en el
-  orden y con los nombres que usa `scenes/jugador.tscn`.
+- `sprite_pipeline/`: scripts Python y API local.
+- `sprite_pipeline/empaquetar_motor.py`: genera `spritesheet.png` y
+  `spriteframes.tres` en `assets/Fighters/<persona>/`, con las 26 animaciones
+  en el orden y con los nombres que usa `scenes/jugador.tscn`.
 - `.gdignore` evita que Godot escanee el pipeline y sus datos.
 
 Los datos pesados **no viven dentro del repo**:

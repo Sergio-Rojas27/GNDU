@@ -38,3 +38,9 @@ requisitos.pdf
 **/.env
 **/.env.*
 !**/.env.example
+
+# Assets de motor generados por empaquetar_motor.py.
+# Se regeneran localmente; si el equipo decide versionarlos, quitarlos de aquí.
+/assets/Fighters/*/spritesheet.png
+/assets/Fighters/*/spritesheet.png.import
+/assets/Fighters/*/spriteframes.tres
