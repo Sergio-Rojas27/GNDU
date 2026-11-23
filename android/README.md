@@ -1,7 +1,15 @@
 # App Android — Feria Sprites
 
-Proyecto Kotlin que se creará mañana. El plan completo, contrato HTTP y setup USB
-están en [`../docs/APP_KOTLIN_USB.md`](../docs/APP_KOTLIN_USB.md).
+El entorno Android/Kotlin ya está instalado y verificado; ver
+[`../docs/ENTORNO_ANDROID.md`](../docs/ENTORNO_ANDROID.md). El proyecto se
+creará en este directorio. El plan completo, contrato HTTP y setup USB están en
+[`../docs/APP_KOTLIN_USB.md`](../docs/APP_KOTLIN_USB.md).
+
+## Toolchain validado
+
+- JDK 21, Gradle 9.9.2, AGP 9.5.2 y Android Studio 2026.2.2.
+- `compileSdk 37` + `compileSdkMinor 2` (API 37.2), `targetSdk 37`, `minSdk 26`.
+- Compilación de prueba con Compose: `BUILD SUCCESSFUL`, APK de 13 MB.
 
 ## Base
 
