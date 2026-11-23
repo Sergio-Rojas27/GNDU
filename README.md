@@ -88,14 +88,23 @@ Genera en `sprites_salida/andres_ramirez/`:
 
 - `portrait.png`: 256×256 RGBA, busto desde la celda **1,1 de `hoja_01`**
   (`frames/frame_001.png`), centrado.
-- `preview.png`: 256×256 RGBA, pose de puño desde la celda **3,3 de `hoja_02`**
-  (`frames/frame_051.png`, `punch_neutral`), con fondo transparente.
+- `preview.png`: 256×256 RGBA, pose de presentación desde la celda configurada
+  en `.env` (por defecto **3,3 de `hoja_02`** → `frames/frame_051.png`,
+  `punch_neutral`), con fondo transparente.
 - `spritesheet.png`: **1536×7680 RGBA**, layout A (6 columnas × 30 filas),
   las 5 hojas concatenadas y con fondo transparente.
 - `pack.json`: escala, layout, baseline de pies, preview y avisos.
 
-Regla fija del preview: **siempre** la celda (3,3) de `hoja_02`, que es el
-frame 51 y la pose extendida de `punch_neutral`. No se elige por personaje.
+La celda del preview se elige en `.env`:
+
+```bash
+PREVIEW_SHEET=2
+PREVIEW_CELL=3,3   # fila,columna
+```
+
+Por defecto: hoja 2, celda (3,3) = frame 51 = `punch_neutral`. `PREVIEW_CELL`
+acepta `3,3`, `3.3` o `3x3`; `pack.json` registra la celda, el frame y la pose
+resultantes.
 
 Escala: la mediana de altura de las poses de pie se lleva a **250 px** con
 `NEAREST`; las poses agachadas/horizontales conservan su proporción y se anclan

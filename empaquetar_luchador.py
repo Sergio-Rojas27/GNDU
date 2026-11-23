@@ -3,13 +3,18 @@
 
 Salida por defecto en sprites_salida/<persona>/:
   - portrait.png      256x256 RGBA, busto desde la celda 1,1 de hoja_01
-  - preview.png       256x256 RGBA, puño desde la celda 3,3 de hoja_02
+  - preview.png       256x256 RGBA, pose de presentación desde hoja_02
   - spritesheet.png   1536x7680 RGBA, layout A: 6 columnas x 30 filas
   - pack.json         metadatos de escala, layout y fuentes
 
-Regla del preview: SIEMPRE la celda (3,3) de hoja_02, que corresponde al
-frame 51 y a la pose extendida de punch_neutral. No se elige a mano por
-personaje; así todos los luchadores usan el mismo encuadre de presentación.
+Preview: por defecto la celda (3,3) de hoja_02, que corresponde al frame 51
+y a la pose extendida de punch_neutral. La celda se elige en .env:
+
+    PREVIEW_SHEET=2
+    PREVIEW_CELL=3,3        # fila,columna (también acepta 3.3 o 3x3)
+
+Así todos los luchadores pueden usar el mismo encuadre salvo que se cambie
+explícitamente la configuración; el pack.json registra la celda usada.
 
 La escala se fija UNA vez por personaje: la mediana de altura de las poses de
 pie se lleva a 250 px. Las poses agachadas/horizontales conservan su proporción
@@ -24,15 +29,20 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
+import re
 import statistics
 from datetime import datetime, timezone
 from pathlib import Path
 
 import numpy as np
+from dotenv import load_dotenv
 from PIL import Image
 
 ROOT = Path(__file__).resolve().parent
 SPRITES_SALIDA = ROOT / "sprites_salida"
+
+load_dotenv(ROOT / ".env")
 
 CELL = 256
 COLS = 6
@@ -46,10 +56,46 @@ PORTRAIT_SIZE = 256
 PORTRAIT_MARGIN = 8
 PORTRAIT_BUST_FRACTION = 0.42
 
-# Regla fija del preview: celda (3,3) de hoja_02 → frame 51 → punch_neutral.
-PREVIEW_SHEET = 2
-PREVIEW_ROW = 3
-PREVIEW_COLUMN = 3
+
+def _env_int(name: str, default: int, minimum: int, maximum: int) -> int:
+    raw = os.environ.get(name, "").strip()
+    if not raw:
+        return default
+    try:
+        value = int(raw)
+    except ValueError:
+        raise SystemExit(
+            f"[error] {name} debe ser un entero; recibido {raw!r}."
+        ) from None
+    if not minimum <= value <= maximum:
+        raise SystemExit(
+            f"[error] {name} debe estar entre {minimum} y {maximum}; "
+            f"recibido {value}."
+        )
+    return value
+
+
+def _env_cell(name: str, default: tuple[int, int]) -> tuple[int, int]:
+    raw = os.environ.get(name, "").strip()
+    if not raw:
+        return default
+    parts = [part for part in re.split(r"[\s,.;xX×]+", raw) if part]
+    if len(parts) != 2 or not all(part.isdigit() for part in parts):
+        raise SystemExit(
+            f"[error] {name} debe ser fila,columna (ej. 3,3); recibido {raw!r}."
+        )
+    row, column = (int(part) for part in parts)
+    if not 1 <= row <= ROWS_PER_SHEET or not 1 <= column <= COLS:
+        raise SystemExit(
+            f"[error] {name}={raw!r} fuera de rango: fila 1-{ROWS_PER_SHEET}, "
+            f"columna 1-{COLS}."
+        )
+    return row, column
+
+
+# Preview configurable en .env; por defecto celda (3,3) de hoja_02 → frame 51.
+PREVIEW_SHEET = _env_int("PREVIEW_SHEET", 2, 1, SHEET_COUNT)
+PREVIEW_ROW, PREVIEW_COLUMN = _env_cell("PREVIEW_CELL", (3, 3))
 PREVIEW_FRAME = (
     (PREVIEW_SHEET - 1) * COLS * ROWS_PER_SHEET
     + (PREVIEW_ROW - 1) * COLS
@@ -282,6 +328,7 @@ def main() -> int:
             "frame": PREVIEW_FRAME,
             "pose": preview_pose.get("id", ""),
             "pose_label": preview_pose.get("label", ""),
+            "configured_by": "PREVIEW_SHEET / PREVIEW_CELL (.env)",
             "background": "transparent",
             "cell_rect": preview_meta["cell_rect"],
             "bottom_y": preview_meta["bottom_y"],
