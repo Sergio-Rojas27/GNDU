@@ -1,0 +1,245 @@
+#!/usr/bin/env python3
+"""Empaqueta un luchador desde las 5 hojas 6x6 ya generadas.
+
+Salida por defecto en sprites_salida/<persona>/:
+  - portrait.png      256x256 RGBA, busto desde la celda 1,1 de hoja_01
+  - spritesheet.png   1536x7680 RGBA, layout A: 6 columnas x 30 filas
+  - pack.json         metadatos de escala, layout y fuentes
+
+La escala se fija UNA vez por personaje: la mediana de altura de las poses de
+pie se lleva a 250 px. Las poses agachadas/horizontales conservan su proporción
+y se anclan abajo-centro. El fondo de la hoja es transparente.
+
+Uso:
+    .venv/bin/python empaquetar_luchador.py --person andres_ramirez
+    .venv/bin/python empaquetar_luchador.py --person andres_ramirez --portrait full
+"""
+
+from __future__ import annotations
+
+import argparse
+import json
+import statistics
+from datetime import datetime, timezone
+from pathlib import Path
+
+import numpy as np
+from PIL import Image
+
+ROOT = Path(__file__).resolve().parent
+SPRITES_SALIDA = ROOT / "sprites_salida"
+
+CELL = 256
+COLS = 6
+ROWS_PER_SHEET = 6
+SHEET_COUNT = 5
+TOTAL_FRAMES = COLS * ROWS_PER_SHEET * SHEET_COUNT
+SHEET_ROWS = ROWS_PER_SHEET * SHEET_COUNT
+BOTTOM_MARGIN = 3
+ALPHA_THRESHOLD = 96
+PORTRAIT_SIZE = 256
+PORTRAIT_MARGIN = 8
+PORTRAIT_BUST_FRACTION = 0.42
+
+
+def utc_now() -> str:
+    return datetime.now(timezone.utc).isoformat(timespec="seconds")  # noqa: UP017
+
+
+def trim_alpha(image: Image.Image) -> Image.Image:
+    alpha = image.getchannel("A")
+    mask = alpha.point(lambda value: 255 if value >= ALPHA_THRESHOLD else 0)
+    bbox = mask.getbbox()
+    if bbox is None:
+        raise ValueError("frame sin contenido alfa")
+    return image.crop(bbox)
+
+
+def upright_heights(frames: list[Image.Image]) -> list[int]:
+    heights: list[int] = []
+    for frame in frames:
+        bbox = frame.getchannel("A").point(
+            lambda value: 255 if value >= ALPHA_THRESHOLD else 0
+        ).getbbox()
+        if bbox is None:
+            continue
+        width = bbox[2] - bbox[0]
+        height = bbox[3] - bbox[1]
+        if width <= height * 1.25:
+            heights.append(height)
+    return heights
+
+
+def render_cell(frame: Image.Image, scale: float) -> tuple[Image.Image, dict]:
+    trimmed = trim_alpha(frame)
+    width = max(1, round(trimmed.width * scale))
+    height = max(1, round(trimmed.height * scale))
+    limited = ""
+    if width > 250:
+        factor = 250.0 / width
+        width = 250
+        height = max(1, round(height * factor))
+        limited = "ancho"
+    if height > 250:
+        factor = 250.0 / height
+        height = 250
+        width = max(1, round(width * factor))
+        limited = "alto"
+    resized = trimmed.resize((width, height), Image.Resampling.NEAREST)
+    alpha = np.asarray(resized.getchannel("A"), dtype=np.uint8).copy()
+    solid = alpha >= ALPHA_THRESHOLD
+    alpha[~solid] = 0
+    alpha[solid] = 255
+    resized.putalpha(Image.fromarray(alpha, "L"))
+    canvas = Image.new("RGBA", (CELL, CELL), (0, 0, 0, 0))
+    x = (CELL - width) // 2
+    y = CELL - BOTTOM_MARGIN - height
+    if y < 0:
+        y = 0
+        limited = "alto"
+    canvas.alpha_composite(resized, (x, y))
+    return canvas, {
+        "source_size": [trimmed.width, trimmed.height],
+        "cell_rect": [x, y, width, height],
+        "bottom_y": y + height - 1,
+        "limited": limited,
+    }
+
+
+def make_portrait(frame: Image.Image, mode: str) -> Image.Image:
+    source = trim_alpha(frame)
+    if mode == "bust":
+        crop_height = max(1, round(source.height * PORTRAIT_BUST_FRACTION))
+        source = source.crop((0, 0, source.width, crop_height))
+    max_side = PORTRAIT_SIZE - PORTRAIT_MARGIN * 2
+    scale = min(max_side / source.width, max_side / source.height)
+    width = max(1, round(source.width * scale))
+    height = max(1, round(source.height * scale))
+    source = source.resize((width, height), Image.Resampling.NEAREST)
+    canvas = Image.new("RGBA", (PORTRAIT_SIZE, PORTRAIT_SIZE), (0, 0, 0, 0))
+    canvas.alpha_composite(
+        source,
+        ((PORTRAIT_SIZE - width) // 2, (PORTRAIT_SIZE - height) // 2),
+    )
+    return canvas
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--person", required=True)
+    parser.add_argument("--height", type=int, default=250)
+    parser.add_argument("--cell", type=int, default=CELL)
+    parser.add_argument(
+        "--portrait",
+        choices=("bust", "full"),
+        default="bust",
+        help="busto (por defecto) o cuerpo completo",
+    )
+    parser.add_argument(
+        "--output",
+        type=Path,
+        default=None,
+        help="carpeta de salida (por defecto sprites_salida/<persona>)",
+    )
+    args = parser.parse_args()
+
+    if args.cell != CELL:
+        parser.error("Este empaquetador usa celdas de 256 px (layout A).")
+    if not 1 <= args.height <= 250:
+        parser.error("--height debe estar entre 1 y 250 para caber en la celda.")
+
+    base = SPRITES_SALIDA / args.person
+    frames_dir = base / "frames"
+    frames = sorted(frames_dir.glob("frame_*.png"))
+    if len(frames) != TOTAL_FRAMES:
+        raise SystemExit(
+            f"[error] {args.person}: hay {len(frames)} frames; se esperan {TOTAL_FRAMES}."
+        )
+
+    images = [Image.open(path).convert("RGBA") for path in frames]
+    heights = upright_heights(images)
+    if not heights:
+        raise SystemExit("[error] no hay poses de pie para fijar la escala.")
+    reference_height = float(statistics.median(heights))
+    scale = args.height / reference_height
+    print(
+        f"[escala] mediana de pie: {reference_height:.0f} px → "
+        f"{args.height} px (factor {scale:.6f})"
+    )
+
+    sheet = Image.new(
+        "RGBA",
+        (COLS * CELL, SHEET_ROWS * CELL),
+        (0, 0, 0, 0),
+    )
+    frame_meta: list[dict] = []
+    warnings: list[str] = []
+    for index, image in enumerate(images):
+        cell, meta = render_cell(image, scale)
+        column = index % COLS
+        row = index // COLS
+        sheet.alpha_composite(cell, (column * CELL, row * CELL))
+        meta.update({"frame": index + 1, "column": column, "row": row})
+        if meta["limited"]:
+            warnings.append(f"frame {index + 1}: limitado a {args.height} px por {meta['limited']}")
+        frame_meta.append(meta)
+
+    portrait = make_portrait(images[0], args.portrait)
+    if portrait.getchannel("A").getbbox() is None:
+        raise SystemExit("[error] el portrait salió vacío.")
+
+    output = args.output or base
+    output.mkdir(parents=True, exist_ok=True)
+    portrait_path = output / "portrait.png"
+    sheet_path = output / "spritesheet.png"
+    pack_path = output / "pack.json"
+    portrait.save(portrait_path, format="PNG", compress_level=6)
+    sheet.save(sheet_path, format="PNG", compress_level=6)
+
+    payload = {
+        "schema_version": 1,
+        "person": args.person,
+        "generated_utc": utc_now(),
+        "sprite_height_px": args.height,
+        "scale_reference": {
+            "method": "median_upright_height",
+            "reference_height_px": reference_height,
+            "scale": round(scale, 6),
+        },
+        "spritesheet": {
+            "file": "spritesheet.png",
+            "layout": "A",
+            "columns": COLS,
+            "rows": SHEET_ROWS,
+            "cell_px": CELL,
+            "width": COLS * CELL,
+            "height": SHEET_ROWS * CELL,
+            "frame_count": TOTAL_FRAMES,
+            "background": "transparent",
+            "bottom_margin_px": BOTTOM_MARGIN,
+            "foot_baseline_y": CELL - BOTTOM_MARGIN - 1,
+        },
+        "portrait": {
+            "file": "portrait.png",
+            "size_px": PORTRAIT_SIZE,
+            "mode": args.portrait,
+            "source": "hojas/hoja_01.png celda 1,1 (frames/frame_001.png)",
+        },
+        "frames": frame_meta,
+        "warnings": warnings[:20],
+    }
+    pack_path.write_text(
+        json.dumps(payload, ensure_ascii=False, indent=2) + "\n",
+        encoding="utf-8",
+    )
+
+    print(f"[ok] portrait: {portrait_path} {portrait.size}")
+    print(f"[ok] spritesheet: {sheet_path} {sheet.size}")
+    print(f"[ok] pack.json: {pack_path}")
+    if warnings:
+        print(f"[aviso] {len(warnings)} frames limitados a {args.height} px; ver pack.json")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

@@ -76,6 +76,36 @@ adb reverse tcp:8765 tcp:8765
 
 Plan completo, contrato y estructura Kotlin: [docs/APP_KOTLIN_USB.md](docs/APP_KOTLIN_USB.md).
 
+## Empaquetado de luchador (layout A)
+
+Empaqueta un set ya generado, sin volver a llamar a la API:
+
+```bash
+.venv/bin/python empaquetar_luchador.py --person andres_ramirez
+```
+
+Genera en `sprites_salida/andres_ramirez/`:
+
+- `portrait.png`: 256×256 RGBA, busto desde la celda **1,1 de `hoja_01`**
+  (`frames/frame_001.png`), centrado.
+- `spritesheet.png`: **1536×7680 RGBA**, layout A (6 columnas × 30 filas),
+  las 5 hojas concatenadas y con fondo transparente.
+- `pack.json`: escala, layout, baseline de pies y avisos.
+
+Escala: la mediana de altura de las poses de pie se lleva a **250 px** con
+`NEAREST`; las poses agachadas/horizontales conservan su proporción y se anclan
+abajo-centro. El baseline de pies queda en `y=252` en todas las celdas.
+
+Opciones:
+
+```bash
+# Portrait de cuerpo completo en vez de busto
+.venv/bin/python empaquetar_luchador.py --person andres_ramirez --portrait full
+
+# Cambiar la altura estándar (máximo 250 para caber en la celda)
+.venv/bin/python empaquetar_luchador.py --person andres_ramirez --height 240
+```
+
 ## Configuración recomendada
 
 ```dotenv
