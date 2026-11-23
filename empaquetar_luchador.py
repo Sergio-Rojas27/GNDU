@@ -3,8 +3,13 @@
 
 Salida por defecto en sprites_salida/<persona>/:
   - portrait.png      256x256 RGBA, busto desde la celda 1,1 de hoja_01
+  - preview.png       256x256 RGBA, puño desde la celda 3,3 de hoja_02
   - spritesheet.png   1536x7680 RGBA, layout A: 6 columnas x 30 filas
   - pack.json         metadatos de escala, layout y fuentes
+
+Regla del preview: SIEMPRE la celda (3,3) de hoja_02, que corresponde al
+frame 51 y a la pose extendida de punch_neutral. No se elige a mano por
+personaje; así todos los luchadores usan el mismo encuadre de presentación.
 
 La escala se fija UNA vez por personaje: la mediana de altura de las poses de
 pie se lleva a 250 px. Las poses agachadas/horizontales conservan su proporción
@@ -40,6 +45,16 @@ ALPHA_THRESHOLD = 96
 PORTRAIT_SIZE = 256
 PORTRAIT_MARGIN = 8
 PORTRAIT_BUST_FRACTION = 0.42
+
+# Regla fija del preview: celda (3,3) de hoja_02 → frame 51 → punch_neutral.
+PREVIEW_SHEET = 2
+PREVIEW_ROW = 3
+PREVIEW_COLUMN = 3
+PREVIEW_FRAME = (
+    (PREVIEW_SHEET - 1) * COLS * ROWS_PER_SHEET
+    + (PREVIEW_ROW - 1) * COLS
+    + PREVIEW_COLUMN
+)
 
 
 def utc_now() -> str:
@@ -124,6 +139,23 @@ def make_portrait(frame: Image.Image, mode: str) -> Image.Image:
     return canvas
 
 
+def pose_for_frame(base: Path, frame_number: int) -> dict:
+    """Devuelve la animación del manifest que contiene ese frame."""
+    manifest_path = base / "manifest.json"
+    if not manifest_path.exists():
+        return {}
+    manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+    for animation in manifest.get("animations", []):
+        if animation.get("start_frame", 0) <= frame_number <= animation.get(
+            "end_frame", 0
+        ):
+            return {
+                "id": animation.get("id", ""),
+                "label": animation.get("label", ""),
+            }
+    return {}
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--person", required=True)
@@ -188,12 +220,23 @@ def main() -> int:
     if portrait.getchannel("A").getbbox() is None:
         raise SystemExit("[error] el portrait salió vacío.")
 
+    preview, preview_meta = render_cell(images[PREVIEW_FRAME - 1], scale)
+    if preview.getchannel("A").getbbox() is None:
+        raise SystemExit("[error] el preview salió vacío.")
+    preview_pose = pose_for_frame(base, PREVIEW_FRAME)
+    if preview_meta["limited"]:
+        warnings.append(
+            f"preview: limitado a {args.height} px por {preview_meta['limited']}"
+        )
+
     output = args.output or base
     output.mkdir(parents=True, exist_ok=True)
     portrait_path = output / "portrait.png"
+    preview_path = output / "preview.png"
     sheet_path = output / "spritesheet.png"
     pack_path = output / "pack.json"
     portrait.save(portrait_path, format="PNG", compress_level=6)
+    preview.save(preview_path, format="PNG", compress_level=6)
     sheet.save(sheet_path, format="PNG", compress_level=6)
 
     payload = {
@@ -225,6 +268,24 @@ def main() -> int:
             "mode": args.portrait,
             "source": "hojas/hoja_01.png celda 1,1 (frames/frame_001.png)",
         },
+        "preview": {
+            "file": "preview.png",
+            "size_px": CELL,
+            "source": (
+                f"hojas/hoja_0{PREVIEW_SHEET}.png celda "
+                f"{PREVIEW_ROW},{PREVIEW_COLUMN} "
+                f"(frames/frame_{PREVIEW_FRAME:03d}.png)"
+            ),
+            "sheet": PREVIEW_SHEET,
+            "row": PREVIEW_ROW,
+            "column": PREVIEW_COLUMN,
+            "frame": PREVIEW_FRAME,
+            "pose": preview_pose.get("id", ""),
+            "pose_label": preview_pose.get("label", ""),
+            "background": "transparent",
+            "cell_rect": preview_meta["cell_rect"],
+            "bottom_y": preview_meta["bottom_y"],
+        },
         "frames": frame_meta,
         "warnings": warnings[:20],
     }
@@ -234,10 +295,11 @@ def main() -> int:
     )
 
     print(f"[ok] portrait: {portrait_path} {portrait.size}")
+    print(f"[ok] preview: {preview_path} {preview.size}")
     print(f"[ok] spritesheet: {sheet_path} {sheet.size}")
     print(f"[ok] pack.json: {pack_path}")
     if warnings:
-        print(f"[aviso] {len(warnings)} frames limitados a {args.height} px; ver pack.json")
+        print(f"[aviso] {len(warnings)} elementos limitados a {args.height} px; ver pack.json")
     return 0
 
 
