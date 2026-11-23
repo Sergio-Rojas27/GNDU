@@ -1,0 +1,19 @@
+.env
+.venv/
+__pycache__/
+*.py[cod]
+
+fotos_entrada/*
+!fotos_entrada/.gitkeep
+fotos_procesadas/
+sprites_salida/
+pruebas/
+
+.ruff_cache/
+
+# Android (se creará mañana)
+android/.gradle/
+android/**/build/
+android/local.properties
+android/.idea/
+*.iml
