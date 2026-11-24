@@ -135,14 +135,16 @@ ADAPTATIONS = {
     "Hadoken": "special_1: frames 1-5; el proyectil cae en el frame 3.",
 }
 
-# Las poses agachadas/tumbadas se generaron casi a la altura del standing.
-# Este factor se aplica solo a esas filas y no toca el resto del set.
+# Ajuste fino por animación del motor. Agachado/Bloqueo_Bajo/Tumbar ya vienen
+# corregidos desde generar_sprites.py (agachado profundo 166 px y horizontal
+# 220 px), así que quedan en 1.0 para no reescalarlos dos veces. Los demás
+# conservan su factor porque su animación fuente sigue normalizada a 205 px.
 SCALE_OVERRIDES = {
-    "Agachado": 0.80,
+    "Agachado": 1.0,
     "Punio_Abajo": 0.86,
-    "Bloqueo_Bajo": 0.80,
+    "Bloqueo_Bajo": 1.0,
     "Agarrado": 0.88,
-    "Tumbar": 0.80,
+    "Tumbar": 1.0,
     "Patada_Abajo": 0.85,
 }
 

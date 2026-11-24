@@ -907,6 +907,13 @@ CROUCHED_ANIMATIONS = frozenset(
     }
 )
 HORIZONTAL_ANIMATIONS = frozenset({"knockdown"})
+# El agachado profundo (Agachado/Bloqueo_Bajo) se lleva a la proporción del
+# sprite base del juego: 72 px de alto contra 98 px de pie (73,5 %).
+DEEP_CROUCH_ANIMATIONS = frozenset({"block_crouching"})
+UPRIGHT_TARGET_PX = 226.0
+CROUCH_TARGET_PX = 205.0
+DEEP_CROUCH_TARGET_PX = 166.0
+HORIZONTAL_TARGET_PX = 220.0
 SHEETS: tuple[tuple[Frame, ...], ...] = tuple(
     tuple(FRAMES[index * FRAMES_PER_SHEET : (index + 1) * FRAMES_PER_SHEET])
     for index in range(SHEET_COUNT)
@@ -3132,10 +3139,18 @@ class FairSpritePipeline:
             frame.anim_id == "wake_up" and crop.width >= crop.height * 1.25
         )
         if horizontal:
-            return max(240.0 / max(crop.width, crop.height), 0.01), "horizontal"
-        target = 205.0 if frame.anim_id in CROUCHED_ANIMATIONS else 226.0
-        mode = "crouch" if target < 226.0 else "upright"
-        return max(target / crop.height, 0.01), mode
+            return (
+                max(HORIZONTAL_TARGET_PX / max(crop.width, crop.height), 0.01),
+                "horizontal",
+            )
+        if frame.anim_id in DEEP_CROUCH_ANIMATIONS:
+            return (
+                max(DEEP_CROUCH_TARGET_PX / crop.height, 0.01),
+                "deep_crouch",
+            )
+        if frame.anim_id in CROUCHED_ANIMATIONS:
+            return max(CROUCH_TARGET_PX / crop.height, 0.01), "crouch"
+        return max(UPRIGHT_TARGET_PX / crop.height, 0.01), "upright"
 
     def _finalize_frames_from_crops(self, stage: Path) -> None:
         """Normaliza cada pose y escribe los 180 frames finales 256x256."""
@@ -3177,9 +3192,10 @@ class FairSpritePipeline:
             stage / "scale.json",
             {
                 "mode": "per_frame",
-                "target_height_px": 226,
-                "crouch_target_height_px": 205,
-                "horizontal_target_px": 240,
+                "target_height_px": int(UPRIGHT_TARGET_PX),
+                "crouch_target_height_px": int(CROUCH_TARGET_PX),
+                "deep_crouch_target_height_px": int(DEEP_CROUCH_TARGET_PX),
+                "horizontal_target_px": int(HORIZONTAL_TARGET_PX),
                 "max_width_px": 244,
                 "max_height_px": 240,
                 "pixel_art": {
@@ -3195,7 +3211,7 @@ class FairSpritePipeline:
         shutil.rmtree(crops_dir, ignore_errors=True)
         LOG.info(
             "Escala por frame: 180 poses normalizadas (226 px de pie, "
-            "205 px agachado, 240 px horizontal)."
+            "205 px agachado, 166 px agachado profundo, 220 px horizontal)."
         )
 
     def _compose_clean_sheet(
