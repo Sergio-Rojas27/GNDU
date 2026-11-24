@@ -907,7 +907,9 @@ FRAME_HEIGHT_TARGETS: dict[str, dict[int, float]] = {
     "jump_backward": {0: 226.0, 1: 226.0, 2: 226.0, 3: 226.0, 4: 166.0},
     "grabbed": {0: 226.0, 1: 226.0, 2: 226.0},
     "crouch_transition": {0: 226.0, 1: 188.0},
-    "block_crouching": {0: 166.0, 1: 188.0, 2: 188.0},
+    # 205 px = 91 % de 226, la proporción del bloqueo bajo del sprite base.
+    "block_crouching": {0: 166.0, 1: 205.0, 2: 205.0},
+    "block_air": {0: 205.0, 1: 205.0},
     "hurt_crouch": {0: 188.0, 1: 226.0, 2: 226.0},
 }
 HORIZONTAL_ANIMATIONS = frozenset({"knockdown"})
