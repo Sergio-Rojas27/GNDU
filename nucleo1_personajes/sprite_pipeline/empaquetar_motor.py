@@ -52,7 +52,7 @@ ENGINE_ANIMATIONS = [
     ("Reposo", "idle", "all", True, 0.6),
     ("Caminar_Adelante", "mixed", [7, 14, 18, 21, 17, 27], True, 0.8),
     ("Caminar_Atras", "mixed", [27, 17, 21, 18, 14, 7], True, 0.8),
-    ("Agachado", "kick_sweep", [0], True, 0.2),
+    ("Agachado", "block_crouching", [0], True, 0.2),
     ("Salto_Subida", "jump_vertical", "all", False, 0.6),
     ("Salto_Adelante", "jump_forward", "all", False, 0.8),
     ("Salto_Atras", "jump_backward", "all", False, 1.0),
@@ -122,7 +122,7 @@ IMPACT_FRAME = {
 ADAPTATIONS = {
     "Caminar_Adelante": "mezcla: idle_long F007,F014 + walk_forward F017,F018,F021 + walk_backward F027; orden 7,14,18,21,17,27.",
     "Caminar_Atras": "misma mezcla en orden inverso: 27,17,21,18,14,7.",
-    "Agachado": "primer frame de kick_sweep: crouch profundo neutral, loop de 1 frame.",
+    "Agachado": "primer frame de block_crouching: crouch compacto + escala 0.80; antes usaba kick_sweep, que era un kneel muy abierto.",
     "Dash_Atras": "dash en orden inverso (último frame al primero).",
     "Agarre": "grab: segundo frame (recogida) + primero (brazo extendido).",
     "Tumbar": "knockdown: frames 1-2 (caída + en el suelo); el resto no se usa.",
@@ -133,6 +133,17 @@ ADAPTATIONS = {
     "Patada_Abajo": "kick_sweep: frames 1-2 (crouch + barrido).",
     "Patada_Aire": "kick_air: frames 1 y 3 (salto + patada extendida).",
     "Hadoken": "special_1: frames 1-5; el proyectil cae en el frame 3.",
+}
+
+# Las poses agachadas/tumbadas se generaron casi a la altura del standing.
+# Este factor se aplica solo a esas filas y no toca el resto del set.
+SCALE_OVERRIDES = {
+    "Agachado": 0.80,
+    "Punio_Abajo": 0.86,
+    "Bloqueo_Bajo": 0.80,
+    "Agarrado": 0.88,
+    "Tumbar": 0.80,
+    "Patada_Abajo": 0.85,
 }
 
 
@@ -350,9 +361,10 @@ def empaquetar(
             )
         loop = engine_loop
         fps = round(len(item["source_frames"]) / item["duration_s"], 3)
+        scale_factor = SCALE_OVERRIDES.get(name, 1.0)
         frame_entries: list[dict] = []
         for column, source_frame in enumerate(item["source_frames"]):
-            cell, meta = render_cell(images[source_frame], scale)
+            cell, meta = render_cell(images[source_frame], scale * scale_factor)
             sheet.alpha_composite(cell, (column * CELL, row * CELL))
             if meta["limited"]:
                 warnings.append(
@@ -378,6 +390,7 @@ def empaquetar(
             "engine_frame_count": engine_count,
             "engine_speed": engine_speed,
             "engine_loop": engine_loop,
+            "scale_factor": scale_factor,
             "source_animation": item["source_id"],
             "source_indices": item["source_indices"],
             "source_frames": item["source_frames"],
