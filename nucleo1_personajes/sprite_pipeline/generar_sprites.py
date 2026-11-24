@@ -35,7 +35,6 @@ import random
 import re
 import shutil
 import signal
-import statistics
 import subprocess
 import sys
 import threading
@@ -903,19 +902,17 @@ FRAME_BY_NUMBER = {frame.number: frame for frame in FRAMES}
 FRAME_HEIGHT_TARGETS: dict[str, dict[int, float]] = {
     "punch_crouch": {0: 166.0, 1: 226.0, 2: 166.0, 3: 226.0},
     "kick_sweep": {0: 166.0, 1: 226.0, 2: 226.0, 3: 226.0, 4: 226.0},
+    "jump_vertical": {0: 166.0, 1: 226.0, 2: 166.0, 3: 226.0, 4: 166.0},
+    "jump_forward": {0: 226.0, 1: 226.0, 2: 166.0, 3: 226.0, 4: 166.0},
+    "jump_backward": {0: 226.0, 1: 226.0, 2: 226.0, 3: 226.0, 4: 166.0},
     "grabbed": {0: 226.0, 1: 226.0, 2: 226.0},
-    "crouch_transition": {0: 226.0, 1: 166.0},
+    "crouch_transition": {0: 226.0, 1: 188.0},
     "block_crouching": {0: 166.0, 1: 188.0, 2: 188.0},
     "hurt_crouch": {0: 188.0, 1: 226.0, 2: 226.0},
 }
 HORIZONTAL_ANIMATIONS = frozenset({"knockdown"})
 UPRIGHT_TARGET_PX = 226.0
 HORIZONTAL_TARGET_PX = 220.0
-# Grupos donde la cara queda tapada por brazos/guarda: se usa el objetivo por
-# frame y no la medición de cabeza.
-HEAD_NORMALIZATION_EXCLUDED = frozenset(
-    {"block_crouching", "block_standing", "block_air"}
-)
 SHEETS: tuple[tuple[Frame, ...], ...] = tuple(
     tuple(FRAMES[index * FRAMES_PER_SHEET : (index + 1) * FRAMES_PER_SHEET])
     for index in range(SHEET_COUNT)
@@ -3153,173 +3150,6 @@ class FairSpritePipeline:
         mode = "crouch" if target < 200.0 else "upright"
         return max(target / crop.height, 0.01), mode
 
-    @staticmethod
-    def _head_bbox(image: Image.Image) -> tuple[int, int, int] | None:
-        """Devuelve (ancho, alto, área) de la cabeza, o None si no la encuentra."""
-        array = np.asarray(image.convert("RGBA"))
-        red = array[..., 0].astype(np.int16)
-        green = array[..., 1].astype(np.int16)
-        blue = array[..., 2].astype(np.int16)
-        visible = array[..., 3] > 96
-        skin = (
-            visible
-            & (red > 95)
-            & (green > 45)
-            & (blue < 135)
-            & (red > green + 12)
-            & (green > blue + 3)
-        )
-        for _ in range(2):
-            grown = skin.copy()
-            grown[1:, :] |= skin[:-1, :]
-            grown[:-1, :] |= skin[1:, :]
-            grown[:, 1:] |= skin[:, :-1]
-            grown[:, :-1] |= skin[:, 1:]
-            skin = grown
-        height, width = skin.shape
-        seen = np.zeros_like(skin, dtype=bool)
-        best: tuple[int, int, int, int, int] | None = None
-        for y in range(height):
-            for x in range(width):
-                if not skin[y, x] or seen[y, x]:
-                    continue
-                queue = deque([(y, x)])
-                seen[y, x] = True
-                ys: list[int] = []
-                xs: list[int] = []
-                while queue:
-                    cy, cx = queue.popleft()
-                    ys.append(cy)
-                    xs.append(cx)
-                    for dy, dx in ((1, 0), (-1, 0), (0, 1), (0, -1)):
-                        ny, nx = cy + dy, cx + dx
-                        if (
-                            0 <= ny < height
-                            and 0 <= nx < width
-                            and skin[ny, nx]
-                            and not seen[ny, nx]
-                        ):
-                            seen[ny, nx] = True
-                            queue.append((ny, nx))
-                if len(ys) < 120:
-                    continue
-                candidate = (min(ys), min(xs), max(ys), max(xs), len(ys))
-                if best is None or candidate[0] < best[0] or (
-                    candidate[0] == best[0] and candidate[4] > best[4]
-                ):
-                    best = candidate
-        if best is None:
-            return None
-        y0, x0, y1, x1, area = best
-        return x1 - x0 + 1, y1 - y0 + 1, area
-
-    def _normalize_frame_heads(self, frames_dir: Path) -> None:
-        """Iguala la cabeza/cuerpo de cada grupo contra la pose de reposo.
-
-        El objetivo por altura no alcanza para las animaciones que mezclan
-        agachado y de pie: un frame de pie puede quedar chico y uno agachado
-        enorme. Este paso mide la cabeza de cada grupo y aplica un factor común
-        para que todos los grupos tengan la misma proporción que la celda 1,1.
-        """
-        groups: dict[tuple[str, str], list[tuple[int, int | None]]] = {}
-        for number in range(1, TOTAL_FRAMES + 1):
-            path = frames_dir / f"frame_{number:03d}.png"
-            if not path.exists():
-                return
-            frame = FRAME_BY_NUMBER.get(number)
-            if frame is None:
-                continue
-            animation = ANIMATION_BY_ID.get(frame.anim_id)
-            if animation is None or frame.anim_id in HEAD_NORMALIZATION_EXCLUDED:
-                continue
-            image = open_png(path)
-            alpha = np.asarray(image.getchannel("A"))
-            ys, xs = np.where(alpha > 96)
-            if ys.size == 0:
-                continue
-            width = xs.max() - xs.min() + 1
-            height = ys.max() - ys.min() + 1
-            horizontal = frame.anim_id in HORIZONTAL_ANIMATIONS or (
-                frame.anim_id == "wake_up" and width >= height * 1.25
-            )
-            if horizontal:
-                continue
-            relative = frame.number - animation.start
-            target = FRAME_HEIGHT_TARGETS.get(frame.anim_id, {}).get(
-                relative, UPRIGHT_TARGET_PX
-            )
-            kind = "crouch" if target < 200.0 else "upright"
-            head = self._head_bbox(image)
-            size: int | None = None
-            if head is not None:
-                head_w, head_h, area = head
-                if (
-                    28 <= head_w <= 60
-                    and 40 <= head_h <= 70
-                    and 0.5 <= head_w / head_h <= 1.4
-                    and area <= 2800
-                ):
-                    size = max(head_w, head_h)
-            groups.setdefault((frame.anim_id, kind), []).append((number, size))
-
-        idle = [
-            size
-            for (animation, _kind), values in groups.items()
-            if animation == "idle"
-            for _number, size in values
-            if size is not None
-        ]
-        if not idle:
-            return
-        reference = float(statistics.median(idle))
-        factors: dict[tuple[str, str], float] = {}
-        for key, values in groups.items():
-            sizes = [size for _number, size in values if size is not None]
-            if not sizes:
-                continue
-            factor = max(0.75, min(1.25, reference / statistics.median(sizes)))
-            if abs(factor - 1.0) >= 0.005:
-                factors[key] = factor
-        if not factors:
-            return
-
-        adjusted = 0
-        for (animation, kind), factor in sorted(factors.items()):
-            for number, _size in groups[(animation, kind)]:
-                path = frames_dir / f"frame_{number:03d}.png"
-                image = open_png(path)
-                bbox = image.getchannel("A").point(
-                    lambda value: 255 if value >= 96 else 0
-                ).getbbox()
-                if not bbox:
-                    continue
-                crop = image.crop(bbox)
-                frame_factor = min(
-                    factor, 250.0 / max(crop.width, crop.height)
-                )
-                new_width = max(1, round(crop.width * frame_factor))
-                new_height = max(1, round(crop.height * frame_factor))
-                crop = crop.resize(
-                    (new_width, new_height), Image.Resampling.NEAREST
-                )
-                canvas = Image.new(
-                    "RGBA", (CELL_SIZE, CELL_SIZE), (0, 0, 0, 0)
-                )
-                canvas.alpha_composite(
-                    crop,
-                    ((CELL_SIZE - new_width) // 2, CELL_SIZE - 3 - new_height),
-                )
-                canvas.save(path, format="PNG", compress_level=6)
-                adjusted += 1
-            LOG.info(
-                "Normalización por cabeza: %s/%s x%.3f (%d frames).",
-                animation,
-                kind,
-                factor,
-                len(groups[(animation, kind)]),
-            )
-        LOG.info("Frames ajustados por cabeza: %d.", adjusted)
-
     def _finalize_frames_from_crops(self, stage: Path) -> None:
         """Normaliza cada pose y escribe los 180 frames finales 256x256."""
         crops_dir = stage / "crops"
@@ -3757,7 +3587,6 @@ class FairSpritePipeline:
 
             LOG.info("Aplicando escala por frame y escribiendo 180 frames…")
             self._finalize_frames_from_crops(stage)
-            self._normalize_frame_heads(stage / "frames")
         else:
             LOG.info("Los 180 frames ya existen; se reutilizan.")
 
@@ -3873,7 +3702,6 @@ class FairSpritePipeline:
 
             LOG.info("Aplicando escala global y escribiendo 180 frames…")
             self._finalize_frames_from_crops(stage)
-            self._normalize_frame_heads(stage / "frames")
         else:
             LOG.info("Los 180 frames ya existen; se reutilizan.")
 
