@@ -135,17 +135,16 @@ ADAPTATIONS = {
     "Hadoken": "special_1: frames 1-5; el proyectil cae en el frame 3.",
 }
 
-# Ajuste fino por animación del motor. Agachado/Bloqueo_Bajo/Tumbar ya vienen
-# corregidos desde generar_sprites.py (agachado profundo 166 px y horizontal
-# 220 px), así que quedan en 1.0 para no reescalarlos dos veces. Los demás
-# conservan su factor porque su animación fuente sigue normalizada a 205 px.
+# Los frames ya llegan con la altura correcta desde generar_sprites.py
+# (agachado 166 px, de pie 226 px, horizontal 220 px), así que el pack del
+# motor no reescala por animación.
 SCALE_OVERRIDES = {
     "Agachado": 1.0,
-    "Punio_Abajo": 0.86,
+    "Punio_Abajo": 1.0,
     "Bloqueo_Bajo": 1.0,
-    "Agarrado": 0.88,
+    "Agarrado": 1.0,
     "Tumbar": 1.0,
-    "Patada_Abajo": 0.85,
+    "Patada_Abajo": 1.0,
 }
 
 
