@@ -24,4 +24,5 @@ data class PersonResult(
     val completed: Boolean,
     val frameCount: Int,
     val masterSheet: String?,
+    val completedUtc: String?,
 )

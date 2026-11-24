@@ -27,6 +27,7 @@ import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -54,6 +55,7 @@ fun ColumnScope.CameraScreen(
     onNameChange: (String) -> Unit,
     onCaptured: (File) -> Unit,
     onError: (String) -> Unit,
+    onShowResults: () -> Unit,
 ) {
     val context = LocalContext.current
     var hasCameraPermission by remember {
@@ -156,6 +158,13 @@ fun ColumnScope.CameraScreen(
         color = MaterialTheme.colorScheme.onSurfaceVariant,
         modifier = Modifier.padding(bottom = 4.dp),
     )
+
+    TextButton(
+        onClick = onShowResults,
+        modifier = Modifier.fillMaxWidth(),
+    ) {
+        Text("Ver resultados")
+    }
 }
 
 @Composable

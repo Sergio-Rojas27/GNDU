@@ -67,6 +67,7 @@ object ApiClient {
                         completed = item.optBoolean("completed", false),
                         frameCount = item.optInt("frame_count", 0),
                         masterSheet = if (item.isNull("master_sheet")) null else item.optString("master_sheet"),
+                        completedUtc = if (item.isNull("completed_utc")) null else item.optString("completed_utc"),
                     )
                 )
             }

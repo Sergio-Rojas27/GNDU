@@ -13,7 +13,7 @@ import kotlinx.coroutines.launch
 import java.io.File
 import java.text.Normalizer
 
-enum class AppScreen { CAMERA, REVIEW, PROGRESS, RESULTS }
+enum class AppScreen { CAMERA, REVIEW, PROGRESS, RESULTS_LIST, RESULTS }
 
 enum class Role(val prefix: String, val label: String) {
     PROFESOR("profesor", "Profesor"),
@@ -30,6 +30,7 @@ data class UiState(
     val statusIsMine: Boolean = false,
     val pending: Int = 0,
     val people: List<PersonResult> = emptyList(),
+    val loadingPeople: Boolean = false,
     val uploading: Boolean = false,
     val error: String? = null,
 )
@@ -57,6 +58,61 @@ class AppViewModel : ViewModel() {
     fun retake() {
         _state.update {
             it.copy(screen = AppScreen.CAMERA, photoFile = null, error = null)
+        }
+    }
+
+    fun openResultsBrowser() {
+        _state.update {
+            it.copy(
+                screen = AppScreen.RESULTS_LIST,
+                loadingPeople = true,
+                error = null,
+            )
+        }
+        loadPeople()
+    }
+
+    fun refreshResults() {
+        _state.update { it.copy(loadingPeople = true, error = null) }
+        loadPeople()
+    }
+
+    private fun loadPeople() {
+        viewModelScope.launch {
+            try {
+                val people = ApiClient.fetchPeople()
+                _state.update {
+                    it.copy(
+                        people = people,
+                        loadingPeople = false,
+                        error = null,
+                    )
+                }
+            } catch (error: Exception) {
+                _state.update {
+                    it.copy(
+                        loadingPeople = false,
+                        error = error.message
+                            ?: "No se pudieron cargar los resultados.",
+                    )
+                }
+            }
+        }
+    }
+
+    fun openPerson(person: String) {
+        _state.update {
+            it.copy(
+                personId = person,
+                screen = AppScreen.RESULTS,
+                error = null,
+            )
+        }
+    }
+
+    fun backToCamera() {
+        _state.update {
+            it.copy(screen = AppScreen.CAMERA, error = null)
         }
     }
 

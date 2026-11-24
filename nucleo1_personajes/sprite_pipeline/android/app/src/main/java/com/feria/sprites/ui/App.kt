@@ -3,9 +3,12 @@ package com.feria.sprites.ui
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.MaterialTheme
@@ -41,6 +44,7 @@ fun FeriaSpritesApp(viewModel: AppViewModel) {
                     onNameChange = viewModel::setName,
                     onCaptured = viewModel::onPhotoCaptured,
                     onError = viewModel::showError,
+                    onShowResults = viewModel::openResultsBrowser,
                 )
             }
 
@@ -67,14 +71,28 @@ fun FeriaSpritesApp(viewModel: AppViewModel) {
                 )
             }
 
-            AppScreen.RESULTS -> ScreenScaffold(
+            AppScreen.RESULTS_LIST -> ScreenScaffold(
                 title = "Resultados",
+                error = state.error,
+                onClearError = viewModel::clearError,
+            ) {
+                ResultsListScreen(
+                    state = state,
+                    onOpen = viewModel::openPerson,
+                    onRefresh = viewModel::refreshResults,
+                    onBack = viewModel::backToCamera,
+                )
+            }
+
+            AppScreen.RESULTS -> ScreenScaffold(
+                title = "Resultado",
                 error = state.error,
                 onClearError = viewModel::clearError,
             ) {
                 ResultsScreen(
                     state = state,
                     onNew = viewModel::newRender,
+                    onBack = viewModel::openResultsBrowser,
                 )
             }
         }
@@ -91,6 +109,7 @@ private fun ScreenScaffold(
     Column(
         modifier = Modifier
             .fillMaxSize()
+            .windowInsetsPadding(WindowInsets.safeDrawing)
             .padding(20.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {

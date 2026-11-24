@@ -42,6 +42,8 @@ STATIC_TOP_LEVEL = {
     "anchor.png",
     "master_sheet_180.png",
     "guia_movimientos.png",
+    "portrait.png",
+    "preview.png",
     "manifest.json",
     "analysis.json",
     "run.json",

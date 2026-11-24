@@ -35,6 +35,8 @@ import random
 import re
 import shutil
 import signal
+import subprocess
+import sys
 import threading
 import time
 import unicodedata
@@ -2742,6 +2744,7 @@ class FairSpritePipeline:
             if not self.settings.keep_raw_batches:
                 self._discard_raw_batches(stage)
             self._finalize(stage, final_dir, person, source, photo_hash)
+            self._package_output(person)
             write_status(person, "done", "Set publicado", 1.0, final_dir)
         except Exception as exc:
             write_status(
@@ -4140,6 +4143,36 @@ class FairSpritePipeline:
             raise
 
         LOG.info("Salida publicada de forma atómica en %s.", relative(final_dir))
+
+    def _package_output(self, person: str) -> None:
+        """Genera portrait, preview y pack del motor tras publicar el set."""
+        script = ROOT / "empaquetar_luchador.py"
+        if not script.exists():
+            return
+        try:
+            result = subprocess.run(
+                [sys.executable, str(script), "--person", person],
+                cwd=ROOT,
+                capture_output=True,
+                text=True,
+                timeout=300,
+                check=False,
+            )
+        except (OSError, subprocess.SubprocessError) as exc:
+            LOG.warning(
+                "No se pudo generar portrait/preview de %s: %s", person, exc
+            )
+            return
+        if result.returncode != 0:
+            lines = (result.stderr or result.stdout or "").strip().splitlines()
+            LOG.warning(
+                "Portrait/preview de %s falló (código %s): %s",
+                person,
+                result.returncode,
+                lines[-1] if lines else "sin detalle",
+            )
+            return
+        LOG.info("Portrait, preview y pack generados para %s.", person)
 
     def _archive_source(self, source: Path) -> None:
         try:
