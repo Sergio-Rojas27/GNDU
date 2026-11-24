@@ -62,6 +62,7 @@ func instanciar_jugadores() -> void:
 	jugador1.limite_escenario_izq = lim_izq
 	jugador1.limite_escenario_der = lim_der
 	jugador1.controles_habilitados = false
+	_configurar_personaje_seleccionado(jugador1, DatosGlobales.p1_fighter_id)
 
 	jugador2 = ESCENA_JUGADOR.instantiate()
 	jugador2.name = "Jugador2"
@@ -78,6 +79,7 @@ func instanciar_jugadores() -> void:
 	jugador2.limite_escenario_izq = lim_izq
 	jugador2.limite_escenario_der = lim_der
 	jugador2.controles_habilitados = false
+	_configurar_personaje_seleccionado(jugador2, DatosGlobales.p2_fighter_id)
 
 	jugador1.rival = jugador2
 	jugador2.rival = jugador1
@@ -97,6 +99,44 @@ func instanciar_jugadores() -> void:
 			camara.jugador_2 = jugador2
 		if camara.has_method("_actualizar_camara"):
 			camara._actualizar_camara(1.0)
+
+func _es_archivo_imagen_sprite(nombre_archivo: String) -> bool:
+	var lower := nombre_archivo.to_lower()
+	return lower.ends_with(".png") or lower.ends_with(".jpg") or lower.ends_with(".jpeg") or lower.ends_with(".webp")
+
+func _configurar_personaje_seleccionado(jugador: CharacterBody2D, fighter_id: String) -> void:
+	if fighter_id == "":
+		return
+	var ruta_fighter := "res://assets/Fighters/" + fighter_id
+	if not DirAccess.dir_exists_absolute(ruta_fighter):
+		if DirAccess.dir_exists_absolute("res://assets/fighters/" + fighter_id):
+			ruta_fighter = "res://assets/fighters/" + fighter_id
+		else:
+			return
+	# Solo asignamos carpeta_personaje si esa carpeta en Fighters ya tiene hojas de animación
+	# (además de portrait / preview / boton). Si solo tiene portrait/preview,
+	# el jugador conserva los sprites base de jugador.tscn para que nunca quede vacío.
+	var dir := DirAccess.open(ruta_fighter)
+	if dir == null:
+		return
+	var tiene_sprites_combate := false
+	var ignorados := ["portrait", "preview", "preview - copia", "boton", "icon", "avatar", "default"]
+	dir.list_dir_begin()
+	var item := dir.get_next()
+	while item != "":
+		if not item.begins_with(".") and not item.ends_with(".import") and not item.ends_with(".uid"):
+			if dir.current_is_dir():
+				tiene_sprites_combate = true
+				break
+			elif _es_archivo_imagen_sprite(item) and not (item.get_basename().to_lower() in ignorados):
+				tiene_sprites_combate = true
+				break
+		item = dir.get_next()
+	dir.list_dir_end()
+
+	if tiene_sprites_combate:
+		jugador.carpeta_personaje = ruta_fighter
+		jugador.tamano_frame = Vector2i(64, 96)
 
 func _detectar_limites_escenario() -> Dictionary:
 	var mejor_floor_y: float = 950.0

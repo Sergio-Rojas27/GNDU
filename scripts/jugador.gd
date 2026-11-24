@@ -105,11 +105,189 @@ const ESCALA_ANIMACIONES: Dictionary = {
 	"Tatsumaki": Vector2(1.6, 1.6),
 }
 
+# Nombres exactos de las animaciones requeridas por la máquina de estados y combate
+const ANIMACIONES_REQUERIDAS: Array[String] = [
+	"Reposo",
+	"Caminar_Adelante",
+	"Caminar_Atras",
+	"Agachado",
+	"Salto_Subida",
+	"Salto_Adelante",
+	"Salto_Atras",
+	"Dash_Adelante",
+	"Dash_Atras",
+	"Bloqueo_Alto",
+	"Bloqueo_Bajo",
+	"Golpear",
+	"Patada",
+	"Punio_Arriba",
+	"Patada_Arriba",
+	"Punio_Abajo",
+	"Patada_Abajo",
+	"Punio_Aire",
+	"Patada_Aire",
+	"Agarre",
+	"Agarrado",
+	"Stun",
+	"Tumbar",
+	"Hadoken",
+	"Shoryuken",
+	"Tatsumaki",
+]
+
+# Alias comunes (en minúsculas) para resolver discrepancias de nombres de archivos/carpetas
+const ALIAS_ANIMACIONES: Dictionary = {
+	"idle": "Reposo",
+	"reposo": "Reposo",
+	"run": "Caminar_Adelante",
+	"walk": "Caminar_Adelante",
+	"caminar": "Caminar_Adelante",
+	"caminar_adelante": "Caminar_Adelante",
+	"walk_back": "Caminar_Atras",
+	"caminar_atras": "Caminar_Atras",
+	"crouch": "Agachado",
+	"agachado": "Agachado",
+	"jump": "Salto_Subida",
+	"salto": "Salto_Subida",
+	"salto_subida": "Salto_Subida",
+	"jump_forward": "Salto_Adelante",
+	"salto_adelante": "Salto_Adelante",
+	"jump_back": "Salto_Atras",
+	"salto_atras": "Salto_Atras",
+	"dash": "Dash_Adelante",
+	"dash_forward": "Dash_Adelante",
+	"dash_adelante": "Dash_Adelante",
+	"dash_back": "Dash_Atras",
+	"dash_atras": "Dash_Atras",
+	"block": "Bloqueo_Alto",
+	"block_high": "Bloqueo_Alto",
+	"bloqueo": "Bloqueo_Alto",
+	"bloqueo_alto": "Bloqueo_Alto",
+	"block_low": "Bloqueo_Bajo",
+	"bloqueo_bajo": "Bloqueo_Bajo",
+	"ataque_ligero": "Golpear",
+	"punch": "Golpear",
+	"punio": "Golpear",
+	"golpe": "Golpear",
+	"golpear": "Golpear",
+	"ataque_golpe": "Golpear",
+	"kick": "Patada",
+	"patada": "Patada",
+	"ataque_patada": "Patada",
+	"punio_arriba": "Punio_Arriba",
+	"ataque_punio_arriba": "Punio_Arriba",
+	"patada_arriba": "Patada_Arriba",
+	"ataque_patada_arriba": "Patada_Arriba",
+	"punio_abajo": "Punio_Abajo",
+	"ataque_punio_abajo": "Punio_Abajo",
+	"patada_abajo": "Patada_Abajo",
+	"ataque_patada_abajo": "Patada_Abajo",
+	"punio_aire": "Punio_Aire",
+	"ataque_aire_punio": "Punio_Aire",
+	"patada_aire": "Patada_Aire",
+	"ataque_aire_patada": "Patada_Aire",
+	"grab": "Agarre",
+	"agarre": "Agarre",
+	"grabbed": "Agarrado",
+	"agarrado": "Agarrado",
+	"hit": "Stun",
+	"damage": "Stun",
+	"dano": "Stun",
+	"stun": "Stun",
+	"ko": "Tumbar",
+	"down": "Tumbar",
+	"tumbar": "Tumbar",
+	"hadoken": "Hadoken",
+	"ataque_hadoken": "Hadoken",
+	"shoryuken": "Shoryuken",
+	"ataque_especial": "Shoryuken",
+	"tatsumaki": "Tatsumaki",
+	"ataque_tatsumaki": "Tatsumaki",
+	# Alias de manifest.json (generador de master_sheet_180.png)
+	"walk_forward": "Caminar_Adelante",
+	"walk_backward": "Caminar_Atras",
+	"jump_vertical": "Salto_Subida",
+	"jump_backward": "Salto_Atras",
+	"punch_neutral": "Golpear",
+	"punch_high": "Punio_Arriba",
+	"punch_air": "Punio_Aire",
+	"punch_crouch": "Punio_Abajo",
+	"kick_neutral": "Patada",
+	"kick_high": "Patada_Arriba",
+	"kick_sweep": "Patada_Abajo",
+	"kick_air": "Patada_Aire",
+	"crouch_transition": "Agachado",
+	"block_standing": "Bloqueo_Alto",
+	"block_crouching": "Bloqueo_Bajo",
+	"knockdown": "Tumbar",
+	"special_1": "Hadoken",
+	"special_3": "Shoryuken",
+	"special_4": "Tatsumaki",
+}
+
+const ARCHIVOS_UI_IGNORADOS: Array[String] = [
+	"portrait",
+	"preview",
+	"preview - copia",
+	"boton",
+	"icon",
+	"avatar",
+	"default",
+	"anchor",
+]
+
 @export_group("Datos del Jugador")
 @export var player_id: int = 1
 @export var max_hp: float = 100.0
 @export_range(1.5, 5.0, 0.5) var fuerza_golpe: float = 2.0
 @export var rival: CharacterBody2D 
+
+@export_group("Configuración de Personaje")
+@export_dir var carpeta_personaje: String = ""
+@export var tamano_frame: Vector2i = Vector2i(64, 64)
+@export var fps_por_defecto: float = 5.0
+@export var animaciones_en_bucle: Array[String] = [
+	"Reposo",
+	"Caminar_Adelante",
+	"Caminar_Atras",
+	"Agachado",
+	"Bloqueo_Alto",
+	"Bloqueo_Bajo",
+	"Agarrado",
+	"Dash_Atras",
+	"Hadoken",
+	"idle",
+	"run",
+]
+@export_range(0.5, 1.0, 0.05) var multiplicador_personaje: float = 1.0
+
+# Estadísticas finales calculadas en _ready() a partir de las constantes base y multiplicador_personaje
+const ALTURA_VISUAL_OBJETIVO_PX := 256.0
+const PIES_Y_OBJETIVO_LOCAL := 129.0
+const POSICION_SPRITE_BASE := Vector2(-4.999997, -27.784315)
+var _escala_sprite_personaje: Vector2 = ESCALA_SPRITE_BASE
+var _posicion_sprite_personaje: Vector2 = POSICION_SPRITE_BASE
+var _usar_escala_personalizada: bool = false
+var _factor_velocidad_ataque: float = 1.0
+var _factor_penalizacion_ataque: float = 1.0
+var _danios_ataque_final: Dictionary = {}
+var _empujes_ataque_final: Dictionary = {}
+var _fuerza_golpe_final: float = 2.0
+var _danio_lanzamiento_final: float = DANIO_LANZAMIENTO
+var _danio_doble_patada_f1_final: float = 1.5
+var _danio_doble_patada_f2_final: float = 2.5
+var _empuje_doble_patada_f1_final: Vector2 = Vector2(60.0, -240.0)
+var _danio_hadoken_final: float = 4.0
+var _empuje_hadoken_final: Vector2 = Vector2(320.0, -140.0)
+var _cooldown_ataque_final_stat: float = COOLDOWN_ATAQUE
+var _cooldown_combo_final_stat: float = COOLDOWN_ATAQUE_FINAL
+var _cooldown_especial_final_stat: float = COOLDOWN_ESPECIAL
+var _duracion_hadoken_final: float = DURACION_HADOKEN
+var _momento_lanzamiento_hadoken_final: float = MOMENTO_LANZAMIENTO_HADOKEN
+var _duracion_tatsumaki_final: float = DURACION_TATSUMAKI
+var _duracion_doble_patada_final: float = DURACION_DOBLE_PATADA
+var _duracion_embestida_final: float = DURACION_EMBESTIDA
+var _advertencias_animacion_emitidas: Dictionary = {}
 
 @export_group("Controles (Demo Local)")
 @export var accion_izquierda: StringName = "ui_left"
@@ -231,6 +409,8 @@ var mostrar_cajas_debug: bool = false:
 			debug_overlay.queue_redraw()
 
 func _ready() -> void:
+	_calcular_estadisticas_personaje()
+	_cargar_sprites_personaje()
 	current_hp = max_hp
 	collision_layer = CAPA_JUGADOR
 	collision_mask = MASCARA_MUNDO
@@ -278,6 +458,399 @@ func _ready() -> void:
 	fx_overlay.z_index = 9
 	fx_overlay.draw.connect(_on_fx_overlay_draw)
 	add_child(fx_overlay)
+
+# --- SISTEMA DE PERSONAJES Y MULTIPLICADOR DE ESTADÍSTICAS ---
+func _calcular_estadisticas_personaje() -> void:
+	var m: float = clampf(multiplicador_personaje, 0.5, 1.0)
+	var delta_inv: float = 1.0 - m
+
+	# 1. Fuerza/Daño y Retroceso: reducción proporcional directa al multiplicador (m)
+	_danios_ataque_final.clear()
+	for clave in DANIOS_ATAQUE.keys():
+		_danios_ataque_final[clave] = float(DANIOS_ATAQUE[clave]) * m
+
+	_empujes_ataque_final.clear()
+	for clave in EMPUJES_ATAQUE.keys():
+		var emp_base: Vector2 = EMPUJES_ATAQUE[clave]
+		_empujes_ataque_final[clave] = emp_base * m
+
+	_fuerza_golpe_final = fuerza_golpe * m
+	_danio_lanzamiento_final = DANIO_LANZAMIENTO * m
+	_danio_doble_patada_f1_final = 1.5 * m
+	_danio_doble_patada_f2_final = 2.5 * m
+	_empuje_doble_patada_f1_final = Vector2(60.0, -240.0) * m
+	_danio_hadoken_final = float(DANIOS_ATAQUE.get("ataque_hadoken", 4.0)) * m
+	_empuje_hadoken_final = Vector2(320.0, -140.0) * m
+
+	# 2. Velocidad de ataque y Penalización (recovery): compensación inversa controlada
+	# - En m = 1.0: velocidad x1.00 (100%), penalización x1.00 (100%) -> estadísticas base exactas
+	# - En m = 0.75: velocidad x1.15 (115%), penalización x0.85 (85%)
+	# - En m = 0.50: velocidad x1.30 (130%), penalización x0.70 (70%)
+	_factor_velocidad_ataque = 1.0 + delta_inv * 0.6
+	_factor_penalizacion_ataque = 1.0 - delta_inv * 0.6
+
+	_cooldown_ataque_final_stat = COOLDOWN_ATAQUE * _factor_penalizacion_ataque
+	_cooldown_combo_final_stat = COOLDOWN_ATAQUE_FINAL * _factor_penalizacion_ataque
+	_cooldown_especial_final_stat = COOLDOWN_ESPECIAL * _factor_penalizacion_ataque
+
+	_duracion_hadoken_final = DURACION_HADOKEN / _factor_velocidad_ataque
+	_momento_lanzamiento_hadoken_final = MOMENTO_LANZAMIENTO_HADOKEN / _factor_velocidad_ataque
+	_duracion_tatsumaki_final = DURACION_TATSUMAKI / _factor_velocidad_ataque
+	_duracion_doble_patada_final = DURACION_DOBLE_PATADA / _factor_velocidad_ataque
+	_duracion_embestida_final = DURACION_EMBESTIDA / _factor_velocidad_ataque
+
+func _es_animacion_en_bucle(nombre_anim: String, nombre_origen: String = "") -> bool:
+	var anim_lower := nombre_anim.to_lower()
+	var origen_lower := nombre_origen.to_lower()
+	for item in animaciones_en_bucle:
+		var item_lower := item.to_lower()
+		if item_lower == anim_lower or (origen_lower != "" and item_lower == origen_lower):
+			return true
+	return false
+
+func _resolver_nombre_animacion(nombre_crudo: String) -> String:
+	var limpio := nombre_crudo.strip_edges()
+	for req in ANIMACIONES_REQUERIDAS:
+		if req.to_lower() == limpio.to_lower():
+			return req
+	var lower := limpio.to_lower()
+	if ALIAS_ANIMACIONES.has(lower):
+		return str(ALIAS_ANIMACIONES[lower])
+	return limpio
+
+func _es_extension_imagen_valida(nombre_archivo: String) -> bool:
+	var lower := nombre_archivo.to_lower()
+	return lower.ends_with(".png") or lower.ends_with(".jpg") or lower.ends_with(".jpeg") or lower.ends_with(".webp")
+
+func _cargar_textura_desde_ruta(ruta: String) -> Texture2D:
+	if ResourceLoader.exists(ruta):
+		var tex = load(ruta)
+		if tex is Texture2D:
+			return tex
+	var ruta_fisica: String = ProjectSettings.globalize_path(ruta) if ruta.begins_with("res://") else ruta
+	if FileAccess.file_exists(ruta_fisica):
+		var img := Image.load_from_file(ruta_fisica)
+		if img != null and not img.is_empty():
+			return ImageTexture.create_from_image(img)
+	return null
+
+func _recortar_spritesheet(textura: Texture2D) -> Array[Texture2D]:
+	var frames: Array[Texture2D] = []
+	if textura == null:
+		return frames
+
+	var ancho_tex: int = textura.get_width()
+	var alto_tex: int = textura.get_height()
+	if ancho_tex <= 0 or alto_tex <= 0:
+		return frames
+
+	var fw: int = tamano_frame.x if tamano_frame.x > 0 else ancho_tex
+	var fh: int = tamano_frame.y if tamano_frame.y > 0 else alto_tex
+
+	# Si la textura es menor al tamaño de frame configurado o es un único frame exacto
+	if ancho_tex < fw and alto_tex < fh:
+		var atlas_unico := AtlasTexture.new()
+		atlas_unico.atlas = textura
+		atlas_unico.region = Rect2(0, 0, ancho_tex, alto_tex)
+		frames.append(atlas_unico)
+		return frames
+
+	# Si el alto de la hoja coincide con la tira horizontal pero no es múltiplo de fh,
+	# o si la tira horizontal tiene altura distinta a tamano_frame.y, ajustamos al alto de la imagen.
+	# Además, si es una tira horizontal (alto == ancho de celda, o ancho es múltiplo exacto del alto),
+	# autodetectamos celdas cuadradas (alto x alto) en caso de que el usuario no haya configurado tamano_frame.
+	var region_w: int = fw if ancho_tex >= fw else ancho_tex
+	var region_h: int = fh if alto_tex >= fh else alto_tex
+	if (fw == 64 and fh == 64) or (fw == 64 and fh == 96):
+		if alto_tex != fh and ancho_tex >= alto_tex and (ancho_tex % alto_tex == 0):
+			region_w = alto_tex
+			region_h = alto_tex
+	var cols: int = maxi(1, ancho_tex / region_w) if ancho_tex >= region_w else 1
+	var rows: int = maxi(1, alto_tex / region_h) if alto_tex >= region_h else 1
+
+	var img: Image = textura.get_image()
+	for fila in range(rows):
+		for col in range(cols):
+			var region := Rect2(col * region_w, fila * region_h, region_w, region_h)
+			# Si podemos inspeccionar los píxeles y hay más de 1 celda, descartar celdas 100% transparentes
+			if img != null and not img.is_empty() and (rows * cols > 1):
+				var sub_img := img.get_region(Rect2i(int(region.position.x), int(region.position.y), int(region.size.x), int(region.size.y)))
+				if sub_img != null and sub_img.is_invisible():
+					continue
+			var atlas := AtlasTexture.new()
+			atlas.atlas = textura
+			atlas.region = region
+			frames.append(atlas)
+
+	if frames.is_empty():
+		var atlas_fallback := AtlasTexture.new()
+		atlas_fallback.atlas = textura
+		atlas_fallback.region = Rect2(0, 0, region_w, region_h)
+		frames.append(atlas_fallback)
+
+	return frames
+
+# Duración exacta en segundos de cada animación en el personaje base (jugador.tscn),
+# para que sin importar cuántos fotogramas tenga la hoja de un personaje nuevo,
+# los tiempos de inicio, impacto, recuperación y encadenamiento de combos sean 100% idénticos.
+const DURACIONES_BASE_ANIMACION: Dictionary = {
+	"Agarre": 0.40,
+	"Dash_Adelante": 0.175,
+	"Dash_Atras": 0.25,
+	"Golpear": 0.80,
+	"Patada": 0.20,
+	"Patada_Abajo": 0.20,
+	"Patada_Aire": 0.40,
+	"Patada_Arriba": 0.40,
+	"Punio_Abajo": 0.40,
+	"Punio_Aire": 0.20,
+	"Punio_Arriba": 0.40,
+	"Salto_Adelante": 1.50,
+	"Salto_Atras": 1.00,
+	"Salto_Subida": 1.80,
+	"Shoryuken": 1.00,
+	"Stun": 0.60,
+	"Tatsumaki": 0.80,
+	"Tumbar": 1.00,
+}
+
+func _registrar_animacion_en_frames(
+	nuevo_frames: SpriteFrames,
+	nombre_crudo: String,
+	lista_texturas: Array[Texture2D]
+) -> void:
+	if lista_texturas.is_empty():
+		return
+
+	var nombre_canonico := _resolver_nombre_animacion(nombre_crudo)
+	var nombres_a_registrar: Array[String] = [nombre_canonico]
+	if nombre_crudo != nombre_canonico and not nombres_a_registrar.has(nombre_crudo):
+		nombres_a_registrar.append(nombre_crudo)
+	# Si el personaje entrega "dash" o "Dash_Adelante" y aún no tiene "Dash_Atras", compartir los frames
+	if nombre_canonico == "Dash_Adelante" and not nuevo_frames.has_animation("Dash_Atras"):
+		nombres_a_registrar.append("Dash_Atras")
+
+	var fps_base := fps_por_defecto if fps_por_defecto > 0.0 else 5.0
+	var num_frames := lista_texturas.size()
+
+	for nombre_destino in nombres_a_registrar:
+		var en_bucle := _es_animacion_en_bucle(nombre_destino, nombre_crudo)
+		var fps_anim := fps_base
+		if DURACIONES_BASE_ANIMACION.has(nombre_destino):
+			var duracion_objetivo := float(DURACIONES_BASE_ANIMACION[nombre_destino])
+			if duracion_objetivo > 0.0:
+				fps_anim = float(num_frames) / duracion_objetivo
+
+		if nuevo_frames.has_animation(nombre_destino):
+			nuevo_frames.clear(nombre_destino)
+		else:
+			nuevo_frames.add_animation(nombre_destino)
+		nuevo_frames.set_animation_speed(nombre_destino, fps_anim)
+		nuevo_frames.set_animation_loop(nombre_destino, en_bucle)
+		for tex in lista_texturas:
+			nuevo_frames.add_frame(nombre_destino, tex)
+
+func _cargar_desde_manifest_y_master_sheet(ruta_carpeta: String, nuevo_frames: SpriteFrames) -> int:
+	var ruta_manifest := ruta_carpeta.path_join("manifest.json")
+	if not FileAccess.file_exists(ruta_manifest):
+		return 0
+	var arch := FileAccess.open(ruta_manifest, FileAccess.READ)
+	if arch == null:
+		return 0
+	var manifest = JSON.parse_string(arch.get_as_text())
+	arch.close()
+	if not (manifest is Dictionary):
+		return 0
+
+	var master_info: Dictionary = manifest.get("master_sheet", {})
+	var nombre_master := str(master_info.get("file", "master_sheet_180.png"))
+	var ruta_master := ruta_carpeta.path_join(nombre_master)
+	var tex_master := _cargar_textura_desde_ruta(ruta_master)
+	if tex_master == null:
+		return 0
+
+	var cols: int = maxi(1, int(master_info.get("columns", 12)))
+	var cell_w: int = maxi(1, int(master_info.get("cell_width", 256)))
+	var cell_h: int = maxi(1, int(master_info.get("cell_height", 256)))
+	tamano_frame = Vector2i(cell_w, cell_h)
+
+	var anims: Array = manifest.get("animations", [])
+	var cargadas: int = 0
+	for item in anims:
+		if not (item is Dictionary):
+			continue
+		var anim_id := str(item.get("id", ""))
+		var start_f := int(item.get("start_frame", 0))
+		var end_f := int(item.get("end_frame", -1))
+		if anim_id == "" or start_f <= 0 or end_f < start_f:
+			continue
+		var lista_frames: Array[Texture2D] = []
+		for f_idx in range(start_f - 1, end_f):
+			var col_idx: int = f_idx % cols
+			var row_idx: int = f_idx / cols
+			var atlas := AtlasTexture.new()
+			atlas.atlas = tex_master
+			atlas.region = Rect2(col_idx * cell_w, row_idx * cell_h, cell_w, cell_h)
+			lista_frames.append(atlas)
+		if not lista_frames.is_empty():
+			_registrar_animacion_en_frames(nuevo_frames, anim_id, lista_frames)
+			cargadas += 1
+	return cargadas
+
+func _ajustar_escala_y_posicion_visual(nuevo_frames: SpriteFrames) -> void:
+	var nombre_ref := "Reposo" if nuevo_frames.has_animation("Reposo") else ""
+	if nombre_ref == "" or nuevo_frames.get_frame_count(nombre_ref) == 0:
+		if tamano_frame.y > 0:
+			var f_simple: float = ALTURA_VISUAL_OBJETIVO_PX / float(tamano_frame.y)
+			_escala_sprite_personaje = Vector2(f_simple, f_simple)
+			_posicion_sprite_personaje = POSICION_SPRITE_BASE
+			_usar_escala_personalizada = true
+			sprite.scale = _escala_sprite_personaje
+			sprite.position = _posicion_sprite_personaje
+		return
+
+	var tex_ref: Texture2D = nuevo_frames.get_frame_texture(nombre_ref, 0)
+	var alto_celda: float = float(tex_ref.get_height()) if tex_ref else float(tamano_frame.y)
+	var img_ref: Image = tex_ref.get_image() if tex_ref else null
+	var rect_util := Rect2i(0, 0, int(alto_celda), int(alto_celda))
+	if img_ref != null and not img_ref.is_empty():
+		var u := img_ref.get_used_rect()
+		if u.size.y > 10:
+			rect_util = u
+
+	# Escalar para que la altura real de los píxeles visibles del personaje sea idéntica a la del personaje base (256 px)
+	var factor_escala: float = ALTURA_VISUAL_OBJETIVO_PX / float(rect_util.size.y)
+	_escala_sprite_personaje = Vector2(factor_escala, factor_escala)
+
+	# Alinear la planta de los pies del personaje (rect_util.end.y) exactamente con el suelo de la cápsula (Y = +129)
+	var offset_pies_desde_centro: float = (float(rect_util.end.y) - alto_celda * 0.5) * factor_escala
+	_posicion_sprite_personaje = Vector2(POSICION_SPRITE_BASE.x, PIES_Y_OBJETIVO_LOCAL - offset_pies_desde_centro)
+	_usar_escala_personalizada = true
+	sprite.scale = _escala_sprite_personaje
+	sprite.position = _posicion_sprite_personaje
+
+func _cargar_sprites_personaje() -> void:
+	_advertencias_animacion_emitidas.clear()
+	if not sprite:
+		return
+
+	var ruta_carpeta := carpeta_personaje.strip_edges()
+	# Evitar cargar res://assets/sprites/ como carpeta de personaje automática, ya que ahí
+	# viven las hojas sueltas no uniformes que ya están armadas a mano en jugador.tscn
+	if ruta_carpeta == "" or ruta_carpeta.trim_suffix("/") == "res://assets/sprites":
+		return
+
+	var dir := DirAccess.open(ruta_carpeta)
+	if dir == null:
+		push_warning("Player [ID %d]: No se pudo abrir la carpeta de personaje '%s'. Se conservarán los sprites por defecto." % [player_id, ruta_carpeta])
+		return
+
+	# Si la carpeta incluye un archivo opcional config.json (ej. {"tamano_frame": [64, 96], "multiplicador": 0.75}), aplicarlo
+	var ruta_config := ruta_carpeta.path_join("config.json")
+	if FileAccess.file_exists(ruta_config):
+		var arch_cfg := FileAccess.open(ruta_config, FileAccess.READ)
+		if arch_cfg:
+			var datos_cfg = JSON.parse_string(arch_cfg.get_as_text())
+			arch_cfg.close()
+			if datos_cfg is Dictionary:
+				if datos_cfg.has("tamano_frame") and datos_cfg["tamano_frame"] is Array and datos_cfg["tamano_frame"].size() >= 2:
+					tamano_frame = Vector2i(int(datos_cfg["tamano_frame"][0]), int(datos_cfg["tamano_frame"][1]))
+				if datos_cfg.has("fps_por_defecto"):
+					fps_por_defecto = float(datos_cfg["fps_por_defecto"])
+				if datos_cfg.has("multiplicador_personaje"):
+					multiplicador_personaje = clampf(float(datos_cfg["multiplicador_personaje"]), 0.5, 1.0)
+					_calcular_estadisticas_personaje()
+
+	var hojas_png: Array[String] = []
+	var subcarpetas: Array[String] = []
+
+	dir.list_dir_begin()
+	var entrada := dir.get_next()
+	while entrada != "":
+		if not entrada.begins_with(".") and not entrada.ends_with(".import") and not entrada.ends_with(".uid"):
+			if dir.current_is_dir():
+				subcarpetas.append(entrada)
+			elif _es_extension_imagen_valida(entrada):
+				var nombre_base := entrada.get_basename()
+				if not (nombre_base.to_lower() in ARCHIVOS_UI_IGNORADOS):
+					hojas_png.append(entrada)
+		entrada = dir.get_next()
+	dir.list_dir_end()
+
+	hojas_png.sort()
+	subcarpetas.sort()
+
+	# Respaldar las animaciones originales de jugador.tscn para conservar cualquiera que no venga en la carpeta
+	var frames_base: SpriteFrames = sprite.sprite_frames
+	var nuevo_frames := SpriteFrames.new()
+	if nuevo_frames.has_animation("default"):
+		nuevo_frames.remove_animation("default")
+
+	var animaciones_cargadas: int = _cargar_desde_manifest_y_master_sheet(ruta_carpeta, nuevo_frames)
+
+	if animaciones_cargadas == 0:
+		# Caso A: Hojas de sprites (spritesheets) individuales en la carpeta (ej. idle.png, Reposo.png, Golpear.png)
+		for archivo_png in hojas_png:
+			var ruta_png := ruta_carpeta.path_join(archivo_png)
+			var textura := _cargar_textura_desde_ruta(ruta_png)
+			if textura == null:
+				push_warning("Player [ID %d]: No se pudo cargar la hoja de sprites '%s'." % [player_id, ruta_png])
+				continue
+			var fotogramas := _recortar_spritesheet(textura)
+			if not fotogramas.is_empty():
+				var nombre_anim := archivo_png.get_basename()
+				_registrar_animacion_en_frames(nuevo_frames, nombre_anim, fotogramas)
+				animaciones_cargadas += 1
+
+		# Caso B: Subcarpetas por animación con PNGs sueltos (ej. carpeta_personaje/Reposo/0.png, 1.png...)
+		for sub in subcarpetas:
+			var ruta_sub := ruta_carpeta.path_join(sub)
+			var dir_sub := DirAccess.open(ruta_sub)
+			if dir_sub == null:
+				continue
+			var archivos_frames: Array[String] = []
+			dir_sub.list_dir_begin()
+			var arch := dir_sub.get_next()
+			while arch != "":
+				if not dir_sub.current_is_dir() and not arch.begins_with(".") and not arch.ends_with(".import") and _es_extension_imagen_valida(arch):
+					archivos_frames.append(arch)
+				arch = dir_sub.get_next()
+			dir_sub.list_dir_end()
+			archivos_frames.sort()
+
+			var lista_tex: Array[Texture2D] = []
+			for arch_frame in archivos_frames:
+				var tex_frame := _cargar_textura_desde_ruta(ruta_sub.path_join(arch_frame))
+				if tex_frame != null:
+					if tex_frame.get_width() > tamano_frame.x and tamano_frame.x > 0 and archivos_frames.size() == 1:
+						lista_tex.append_array(_recortar_spritesheet(tex_frame))
+					else:
+						var atlas_f := AtlasTexture.new()
+						atlas_f.atlas = tex_frame
+						atlas_f.region = Rect2(0, 0, tex_frame.get_width(), tex_frame.get_height())
+						lista_tex.append(atlas_f)
+			if not lista_tex.is_empty():
+				_registrar_animacion_en_frames(nuevo_frames, sub, lista_tex)
+				animaciones_cargadas += 1
+
+	if animaciones_cargadas == 0:
+		push_warning("Player [ID %d]: La carpeta de personaje '%s' está vacía o no contiene animaciones PNG válidas. Se usarán los sprites base." % [player_id, ruta_carpeta])
+		return
+
+	# Completar con las animaciones del personaje base cualquier animación que falte en la carpeta,
+	# emitiendo push_warning para avisar qué animación faltó sin dejar al personaje invisible
+	for anim_req in ANIMACIONES_REQUERIDAS:
+		if not nuevo_frames.has_animation(anim_req):
+			push_warning("Player [ID %d]: Falta la animación '%s' en la carpeta '%s'. Se usará la animación base como respaldo." % [player_id, anim_req, ruta_carpeta])
+			if frames_base and frames_base.has_animation(anim_req):
+				nuevo_frames.add_animation(anim_req)
+				nuevo_frames.set_animation_speed(anim_req, frames_base.get_animation_speed(anim_req))
+				nuevo_frames.set_animation_loop(anim_req, frames_base.get_animation_loop(anim_req))
+				for idx in range(frames_base.get_frame_count(anim_req)):
+					nuevo_frames.add_frame(anim_req, frames_base.get_frame_texture(anim_req, idx), frames_base.get_frame_duration(anim_req, idx))
+
+	sprite.sprite_frames = nuevo_frames
+	_ajustar_escala_y_posicion_visual(nuevo_frames)
 
 func desactivar_todas_hitboxes() -> void:
 	if hitbox_alta_collision: hitbox_alta_collision.set_deferred("disabled", true)
@@ -676,7 +1249,7 @@ func _iniciar_ataque_doble_patada(mirando_derecha: bool) -> void:
 	_golpe_conectado_en_ataque = false
 	_reset_combo()
 	_direccion_doble_patada = 1.0 if mirando_derecha else -1.0
-	_tiempo_doble_patada = DURACION_DOBLE_PATADA
+	_tiempo_doble_patada = _duracion_doble_patada_final
 	_fase_doble_patada = 1
 	velocity = Vector2(_direccion_doble_patada * 160.0, -270.0)
 	actualizar_animacion("Patada_Arriba", true)
@@ -684,7 +1257,7 @@ func _iniciar_ataque_doble_patada(mirando_derecha: bool) -> void:
 
 func _procesar_ataque_doble_patada(delta: float) -> void:
 	_tiempo_doble_patada -= delta
-	if _fase_doble_patada == 1 and _tiempo_doble_patada <= DURACION_DOBLE_PATADA * 0.55:
+	if _fase_doble_patada == 1 and _tiempo_doble_patada <= _duracion_doble_patada_final * 0.55:
 		_fase_doble_patada = 2
 		_golpe_conectado_en_ataque = false
 		velocity = Vector2(_direccion_doble_patada * 120.0, -340.0)
@@ -702,7 +1275,7 @@ func _procesar_ataque_doble_patada(delta: float) -> void:
 		desactivar_todas_hitboxes()
 		estado_actual = "agachado" if input_nucleo2["move_y"] == -1 else "reposo"
 		actualizar_animacion("Agachado" if input_nucleo2["move_y"] == -1 else "Reposo")
-		_cooldown_ataque = COOLDOWN_ATAQUE_FINAL
+		_cooldown_ataque = _cooldown_combo_final_stat
 
 # --- DERECHA ABAJO DERECHA + B: EMBESTIDA ROMPE-GUARDIA (MAREO) ---
 func _iniciar_ataque_embestida(mirando_derecha: bool) -> void:
@@ -710,7 +1283,7 @@ func _iniciar_ataque_embestida(mirando_derecha: bool) -> void:
 	_golpe_conectado_en_ataque = false
 	_reset_combo()
 	_direccion_embestida = 1.0 if mirando_derecha else -1.0
-	_tiempo_embestida = DURACION_EMBESTIDA
+	_tiempo_embestida = _duracion_embestida_final
 	velocity = Vector2(_direccion_embestida * VELOCIDAD_EMBESTIDA, 0.0)
 	actualizar_animacion("Dash_Adelante", true)
 	activar_hitbox("ALTO_MEDIO")
@@ -736,7 +1309,7 @@ func _procesar_ataque_embestida(delta: float) -> void:
 		desactivar_todas_hitboxes()
 		estado_actual = "agachado" if input_nucleo2["move_y"] == -1 else "reposo"
 		actualizar_animacion("Agachado" if input_nucleo2["move_y"] == -1 else "Reposo")
-		_cooldown_ataque = COOLDOWN_ESPECIAL
+		_cooldown_ataque = _cooldown_especial_final_stat
 
 # --- ABAJO ARRIBA: PUÑO FUERTE HACIA ARRIBA CON RETROCESO AL EJECUTOR ---
 func _iniciar_ataque_abajo_arriba(mirando_derecha: bool) -> void:
@@ -776,7 +1349,7 @@ func _procesar_ataque_abajo_arriba(delta: float) -> void:
 		desactivar_todas_hitboxes()
 		estado_actual = "agachado" if input_nucleo2["move_y"] == -1 else "reposo"
 		actualizar_animacion("Agachado" if input_nucleo2["move_y"] == -1 else "Reposo")
-		_cooldown_ataque = COOLDOWN_ATAQUE_FINAL
+		_cooldown_ataque = _cooldown_combo_final_stat
 
 func _intentar_ataque_aereo() -> bool:
 	if _ataque_aereo_usado:
@@ -818,7 +1391,7 @@ func _procesar_ataque_especial(delta: float) -> void:
 			imprimir_evento_combate("WHIFF", player_id, null, 0, 0, null, false, "sfx_whiff")
 		estado_actual = "agachado" if input_nucleo2["move_y"] == -1 else "reposo"
 		actualizar_animacion("Agachado" if input_nucleo2["move_y"] == -1 else "Reposo")
-		_cooldown_ataque = COOLDOWN_ESPECIAL
+		_cooldown_ataque = _cooldown_especial_final_stat
 		_castigo_shoryuken_pendiente = false
 
 # --- HADOKEN ---
@@ -827,7 +1400,7 @@ func _iniciar_ataque_hadoken(mirando_derecha: bool) -> void:
 	_reset_combo()
 	_direccion_hadoken = 1.0 if mirando_derecha else -1.0
 	_proyectil_lanzado = false
-	_tiempo_hadoken = DURACION_HADOKEN
+	_tiempo_hadoken = _duracion_hadoken_final
 	velocity.x = 0.0
 	desactivar_todas_hitboxes()
 	actualizar_animacion("Hadoken")
@@ -837,7 +1410,7 @@ func _procesar_ataque_hadoken(delta: float) -> void:
 	velocity.x = 0.0
 	if not is_on_floor():
 		velocity += get_gravity() * delta
-	if not _proyectil_lanzado and _tiempo_hadoken <= DURACION_HADOKEN - MOMENTO_LANZAMIENTO_HADOKEN:
+	if not _proyectil_lanzado and _tiempo_hadoken <= _duracion_hadoken_final - _momento_lanzamiento_hadoken_final:
 		_proyectil_lanzado = true
 		_lanzar_proyectil_hadoken()
 	move_and_slide()
@@ -847,13 +1420,15 @@ func _procesar_ataque_hadoken(delta: float) -> void:
 		desactivar_todas_hitboxes()
 		estado_actual = "agachado" if input_nucleo2["move_y"] == -1 else "reposo"
 		actualizar_animacion("Agachado" if input_nucleo2["move_y"] == -1 else "Reposo")
-		_cooldown_ataque = COOLDOWN_ESPECIAL
+		_cooldown_ataque = _cooldown_especial_final_stat
 
 func _lanzar_proyectil_hadoken() -> void:
 	var proyectil = ESCENA_PROYECTIL_HADOKEN.instantiate()
 	proyectil.dueno = self
 	proyectil.dueno_id = player_id
 	proyectil.direccion = _direccion_hadoken
+	proyectil.dano = _danio_hadoken_final
+	proyectil.empuje = _empuje_hadoken_final
 	get_parent().add_child(proyectil)
 	proyectil.global_position = global_position + Vector2(100.0 * _direccion_hadoken, -40.0)
 
@@ -863,7 +1438,7 @@ func _iniciar_ataque_tatsumaki(mirando_derecha: bool) -> void:
 	_golpe_conectado_en_ataque = false
 	_reset_combo()
 	_direccion_tatsumaki = 1.0 if mirando_derecha else -1.0
-	_tiempo_tatsumaki = DURACION_TATSUMAKI
+	_tiempo_tatsumaki = _duracion_tatsumaki_final
 	velocity = Vector2(_direccion_tatsumaki * VELOCIDAD_TATSUMAKI, 0.0)
 	actualizar_animacion("Tatsumaki")
 	activar_hitbox("MEDIO")
@@ -884,7 +1459,7 @@ func _procesar_ataque_tatsumaki(delta: float) -> void:
 		estado_actual = "agachado" if input_nucleo2["move_y"] == -1 else "reposo"
 		actualizar_animacion("Agachado" if input_nucleo2["move_y"] == -1 else "Reposo")
 		desactivar_todas_hitboxes()
-		_cooldown_ataque = COOLDOWN_ESPECIAL
+		_cooldown_ataque = _cooldown_especial_final_stat
 
 # --- COMBOS (AAA / BBB / ABA / AAB) ---
 func _reset_combo() -> void:
@@ -1158,7 +1733,8 @@ func _physics_process(delta: float) -> void:
 				direccion_lanzamiento = Vector2(600 if mirando_derecha else -600, -300)
 			
 			if direccion_lanzamiento != Vector2.ZERO:
-				rival_agarrado.ser_lanzado(direccion_lanzamiento)
+				var m_lanz := clampf(multiplicador_personaje, 0.5, 1.0)
+				rival_agarrado.ser_lanzado(direccion_lanzamiento * m_lanz, _danio_lanzamiento_final)
 				_limpiar_movimientos_especiales()
 				estado_actual = "reposo"
 				actualizar_animacion("Reposo")
@@ -1235,7 +1811,7 @@ func _physics_process(delta: float) -> void:
 			estado_actual = "reposo"
 			desactivar_todas_hitboxes()
 		if _castigo_shoryuken_pendiente:
-			_cooldown_ataque = COOLDOWN_ESPECIAL
+			_cooldown_ataque = _cooldown_especial_final_stat
 			_castigo_shoryuken_pendiente = false
 				
 		if input_nucleo2["grab"] or _buffer_activo("grab"):
@@ -1425,12 +2001,39 @@ func _resolver_pushbox() -> void:
 func actualizar_animacion(nombre_anim: String, forzar: bool = false) -> void:
 	if not sprite:
 		return
-	sprite.scale = ESCALA_ANIMACIONES.get(nombre_anim, ESCALA_SPRITE_BASE)
+	var anim_a_reproducir := nombre_anim
+	if sprite.sprite_frames:
+		if not sprite.sprite_frames.has_animation(anim_a_reproducir):
+			var resuelta := _resolver_nombre_animacion(nombre_anim)
+			if sprite.sprite_frames.has_animation(resuelta):
+				anim_a_reproducir = resuelta
+			else:
+				if not _advertencias_animacion_emitidas.has(nombre_anim):
+					_advertencias_animacion_emitidas[nombre_anim] = true
+					push_warning("Player [ID %d]: La animación '%s' no existe en el SpriteFrames actual." % [player_id, nombre_anim])
+				return
+	else:
+		if not _advertencias_animacion_emitidas.has("__sin_sprite_frames__"):
+			_advertencias_animacion_emitidas["__sin_sprite_frames__"] = true
+			push_warning("Player [ID %d]: El nodo AnimatedSprite2D no tiene un recurso SpriteFrames asignado." % player_id)
+		return
+
+	if _usar_escala_personalizada:
+		sprite.scale = _escala_sprite_personaje
+		sprite.position = _posicion_sprite_personaje
+	else:
+		sprite.scale = ESCALA_ANIMACIONES.get(anim_a_reproducir, ESCALA_SPRITE_BASE)
+		sprite.position = POSICION_SPRITE_BASE
+	var es_ataque := estado_actual.begins_with("ataque_") or estado_actual == "intentar_agarre"
+	var escala_vel := _factor_velocidad_ataque if es_ataque else 1.0
+
 	if forzar:
-		sprite.play(nombre_anim)
+		sprite.play(anim_a_reproducir, escala_vel)
 		sprite.frame = 0
-	elif sprite.animation != nombre_anim or not sprite.is_playing():
-		sprite.play(nombre_anim)
+	elif sprite.animation != anim_a_reproducir or not sprite.is_playing():
+		sprite.play(anim_a_reproducir, escala_vel)
+	else:
+		sprite.speed_scale = escala_vel
 
 func _on_sprite_frame_changed() -> void:
 	if not sprite:
@@ -1449,7 +2052,9 @@ func _on_sprite_frame_changed() -> void:
 
 	# Para ataques de múltiples frames, activar la hitbox correspondiente en frame 1
 	# únicamente si el ataque actual aún no ha conectado en el fotograma inicial.
-	if sprite.frame == 1 and not _golpe_conectado_en_ataque:
+	var total_frames := sprite.sprite_frames.get_frame_count(sprite.animation) if sprite.sprite_frames else 1
+	var ultimo_frame_activo := maxi(1, int(ceil(float(total_frames) * 0.6)) - 1)
+	if sprite.frame >= 1 and sprite.frame <= ultimo_frame_activo and not _golpe_conectado_en_ataque:
 		match estado_actual:
 			"ataque_golpe", "ataque_patada", "ataque_combo_patada_2", "ataque_combo_patada_3":
 				activar_hitbox("MEDIO")
@@ -1459,14 +2064,16 @@ func _on_sprite_frame_changed() -> void:
 				activar_hitbox("MEDIO_BAJO")
 			"ataque_punio_arriba", "ataque_patada_arriba":
 				activar_hitbox("ALTO")
-			"ataque_punio_abajo":
+			"ataque_punio_abajo", "ataque_patada_abajo":
 				activar_hitbox("BAJO")
+			"ataque_aire_punio":
+				activar_hitbox("MEDIO")
 			"ataque_aire_patada":
 				activar_hitbox("BAJO")
 			"intentar_agarre":
 				activar_hitbox("MEDIO")
-	elif sprite.frame > 1:
-		# En fotogramas de recuperación o viento, apagar hitboxes
+	elif sprite.frame > ultimo_frame_activo:
+		# En fotogramas finales de recuperación, apagar hitboxes
 		if estado_actual.begins_with("ataque_") or estado_actual == "intentar_agarre":
 			desactivar_todas_hitboxes()
 
@@ -1488,12 +2095,12 @@ func _on_sprite_animation_finished() -> void:
 
 		# El tercer golpe del combo cierra la secuencia y aplica más recuperación
 		if _castigo_shoryuken_pendiente:
-			_cooldown_ataque = COOLDOWN_ESPECIAL
+			_cooldown_ataque = _cooldown_especial_final_stat
 		elif estado_actual in ["ataque_combo_punio_3", "ataque_combo_patada_3", "ataque_combo_aba_3", "ataque_combo_aab_3"]:
-			_cooldown_ataque = COOLDOWN_ATAQUE_FINAL
+			_cooldown_ataque = _cooldown_combo_final_stat
 			_reset_combo()
 		else:
-			_cooldown_ataque = COOLDOWN_ATAQUE
+			_cooldown_ataque = _cooldown_ataque_final_stat
 			# Mantener viva la ventana para encadenar el siguiente golpe
 			if estado_actual in ["ataque_golpe", "ataque_combo_punio_2", "ataque_combo_aba_2", "ataque_patada", "ataque_combo_patada_2"]:
 				_tiempo_combo = VENTANA_COMBO
@@ -1518,7 +2125,7 @@ func _on_sprite_animation_finished() -> void:
 					actualizar_animacion("Salto_Atras")
 		else:
 			if _castigo_shoryuken_pendiente:
-				_cooldown_ataque = COOLDOWN_ESPECIAL
+				_cooldown_ataque = _cooldown_especial_final_stat
 				_castigo_shoryuken_pendiente = false
 			estado_actual = "agachado" if input_nucleo2["move_y"] == -1 else "reposo"
 			actualizar_animacion("Agachado" if input_nucleo2["move_y"] == -1 else "Reposo")
@@ -1542,17 +2149,21 @@ func _verificar_colision_hitboxes_activas() -> void:
 					return
 
 func _danio_segun_ataque() -> float:
+	var m: float = clampf(multiplicador_personaje, 0.5, 1.0)
+	var min_permitido: float = DANIO_MINIMO * m
+	var max_permitido: float = DANIO_MAXIMO * m
 	if estado_actual == "ataque_doble_patada":
-		return 1.5 if _fase_doble_patada == 1 else 2.5
-	var danio_base: float = float(DANIOS_ATAQUE.get(estado_actual, fuerza_golpe))
-	return clampf(danio_base, DANIO_MINIMO, DANIO_MAXIMO)
+		var d_doble := _danio_doble_patada_f1_final if _fase_doble_patada == 1 else _danio_doble_patada_f2_final
+		return clampf(d_doble, min_permitido, max_permitido)
+	var danio_base: float = float(_danios_ataque_final.get(estado_actual, _fuerza_golpe_final))
+	return clampf(danio_base, min_permitido, max_permitido)
 
 func _empuje_segun_ataque() -> Vector2:
 	var direccion := -1.0 if (sprite and sprite.flip_h) else 1.0
 	if estado_actual == "ataque_doble_patada" and _fase_doble_patada == 1:
-		return Vector2(60.0 * direccion, -240.0)
-	var empuje_base: Vector2 = EMPUJES_ATAQUE.get(estado_actual, Vector2(150.0, 0.0))
-	return Vector2(empuje_base.x * direccion, empuje_base.y)
+		return Vector2(_empuje_doble_patada_f1_final.x * direccion, _empuje_doble_patada_f1_final.y)
+	var empuje_final: Vector2 = _empujes_ataque_final.get(estado_actual, Vector2(150.0, 0.0) * clampf(multiplicador_personaje, 0.5, 1.0))
+	return Vector2(empuje_final.x * direccion, empuje_final.y)
 
 func _on_hitbox_area_entered(area_rival: Area2D) -> void:
 	if _golpe_conectado_en_ataque:
@@ -1645,7 +2256,7 @@ func recibir_ataque(cantidad: float, empuje: Vector2, atacante_id: int, altura: 
 			imprimir_evento_combate("KO", atacante_id, player_id, danio_bloqueo, 0)
 			actualizar_animacion("Tumbar")
 	else:
-		var danio_aplicado := clampf(float(cantidad), DANIO_MINIMO, DANIO_MAXIMO)
+		var danio_aplicado := clampf(float(cantidad), DANIO_MINIMO * 0.5, DANIO_MAXIMO)
 		current_hp = maxf(0.0, current_hp - danio_aplicado)
 		estado_actual = "dano"
 		velocity = empuje
@@ -1681,7 +2292,7 @@ func recibir_ataque(cantidad: float, empuje: Vector2, atacante_id: int, altura: 
 			else:
 				_tiempo_stun = DURACION_STUN
 
-func ser_lanzado(fuerza_vector: Vector2) -> void:
+func ser_lanzado(fuerza_vector: Vector2, danio_recibido: float = DANIO_LANZAMIENTO) -> void:
 	var estaba_en_stun := (estado_actual == "dano")
 	estado_actual = "lanzado"
 	_tiempo_stun = 0.0
@@ -1691,7 +2302,7 @@ func ser_lanzado(fuerza_vector: Vector2) -> void:
 	reiniciar_contador_combo()
 	_reset_combo()
 	velocity = fuerza_vector
-	var danio_lanzamiento := clampf(DANIO_LANZAMIENTO, DANIO_MINIMO, DANIO_MAXIMO)
+	var danio_lanzamiento := clampf(danio_recibido, DANIO_MINIMO * 0.5, DANIO_MAXIMO)
 	current_hp = maxf(0.0, current_hp - danio_lanzamiento)
 	rebotes_restantes = 1
 	_stun_seq += 1
