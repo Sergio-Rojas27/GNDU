@@ -36,6 +36,7 @@ from empaquetar_luchador import (
     BOTTOM_MARGIN,
     CELL,
     render_cell,
+    trim_alpha,
     upright_heights,
 )
 
@@ -295,10 +296,22 @@ def empaquetar(
     if not heights:
         raise SystemExit("[error] no hay poses de pie para fijar la escala.")
     reference_height = float(statistics.median(heights))
-    scale = altura / reference_height
+    max_dim = max(
+        max(trim_alpha(image).width, trim_alpha(image).height)
+        for image in images.values()
+    )
+    safe_height = max(
+        1, min(altura, int(250 * reference_height / max_dim))
+    )
+    if safe_height != altura:
+        print(
+            f"[ajuste] {persona}: altura {altura} -> {safe_height} px para "
+            f"que ningún frame se recorte (máximo {max_dim} px)."
+        )
+    scale = safe_height / reference_height
     print(
         f"[escala] {persona}: mediana de pie {reference_height:.0f} px -> "
-        f"{altura} px (factor {scale:.6f})"
+        f"{safe_height} px (factor {scale:.6f})"
     )
 
     warnings: list[str] = []
@@ -425,7 +438,7 @@ def empaquetar(
         "person": persona,
         "generated_utc": utc_now(),
         "engine": "GNDU / scenes/jugador.tscn",
-        "sprite_height_px": altura,
+        "sprite_height_px": safe_height,
         "scale_reference": {
             "method": "median_upright_height",
             "reference_height_px": reference_height,

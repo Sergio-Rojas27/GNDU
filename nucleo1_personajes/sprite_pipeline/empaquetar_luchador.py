@@ -17,8 +17,10 @@ Así todos los luchadores pueden usar el mismo encuadre salvo que se cambie
 explícitamente la configuración; el pack.json registra la celda usada.
 
 La escala se fija UNA vez por personaje: la mediana de altura de las poses de
-pie se lleva a 250 px. Las poses agachadas/horizontales conservan su proporción
-y se anclan abajo-centro. El fondo de la hoja es transparente.
+pie se lleva a la altura solicitada (250 px por defecto), ajustada
+automáticamente si el frame más grande no entra en la celda de 256 px. Las
+poses agachadas/horizontales conservan su proporción y se anclan abajo-centro.
+El fondo de la hoja es transparente.
 
 Uso:
     .venv/bin/python empaquetar_luchador.py --person andres_ramirez
@@ -239,10 +241,22 @@ def main() -> int:
     if not heights:
         raise SystemExit("[error] no hay poses de pie para fijar la escala.")
     reference_height = float(statistics.median(heights))
-    scale = args.height / reference_height
+    max_dim = max(
+        max(trim_alpha(image).width, trim_alpha(image).height)
+        for image in images
+    )
+    safe_height = max(
+        1, min(args.height, int(250 * reference_height / max_dim))
+    )
+    if safe_height != args.height:
+        print(
+            f"[ajuste] altura {args.height} → {safe_height} px para que "
+            f"ningún frame se recorte (máximo {max_dim} px)."
+        )
+    scale = safe_height / reference_height
     print(
         f"[escala] mediana de pie: {reference_height:.0f} px → "
-        f"{args.height} px (factor {scale:.6f})"
+        f"{safe_height} px (factor {scale:.6f})"
     )
 
     sheet = Image.new(
@@ -259,7 +273,7 @@ def main() -> int:
         sheet.alpha_composite(cell, (column * CELL, row * CELL))
         meta.update({"frame": index + 1, "column": column, "row": row})
         if meta["limited"]:
-            warnings.append(f"frame {index + 1}: limitado a {args.height} px por {meta['limited']}")
+            warnings.append(f"frame {index + 1}: limitado a 250 px por {meta['limited']}")
         frame_meta.append(meta)
 
     portrait = make_portrait(images[0], args.portrait)
@@ -272,7 +286,7 @@ def main() -> int:
     preview_pose = pose_for_frame(base, PREVIEW_FRAME)
     if preview_meta["limited"]:
         warnings.append(
-            f"preview: limitado a {args.height} px por {preview_meta['limited']}"
+            f"preview: limitado a 250 px por {preview_meta['limited']}"
         )
 
     output = args.output or base
@@ -289,7 +303,7 @@ def main() -> int:
         "schema_version": 1,
         "person": args.person,
         "generated_utc": utc_now(),
-        "sprite_height_px": args.height,
+        "sprite_height_px": safe_height,
         "scale_reference": {
             "method": "median_upright_height",
             "reference_height_px": reference_height,
@@ -346,7 +360,7 @@ def main() -> int:
     print(f"[ok] spritesheet: {sheet_path} {sheet.size}")
     print(f"[ok] pack.json: {pack_path}")
     if warnings:
-        print(f"[aviso] {len(warnings)} elementos limitados a {args.height} px; ver pack.json")
+        print(f"[aviso] {len(warnings)} elementos limitados a 250 px; ver pack.json")
     return 0
 
 
