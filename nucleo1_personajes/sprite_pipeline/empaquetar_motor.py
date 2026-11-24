@@ -50,8 +50,8 @@ ALTURA_ESTANDAR = 250
 # El orden de esta lista es el orden canónico del motor.
 ENGINE_ANIMATIONS = [
     ("Reposo", "idle", "all", True, 0.6),
-    ("Caminar_Adelante", "walk_forward", "all", True, 0.8),
-    ("Caminar_Atras", "walk_backward", "all", True, 0.6),
+    ("Caminar_Adelante", "mixed", [7, 14, 18, 21, 17, 27], True, 0.8),
+    ("Caminar_Atras", "mixed", [27, 17, 21, 18, 14, 7], True, 0.8),
     ("Agachado", "kick_sweep", [0], True, 0.2),
     ("Salto_Subida", "jump_vertical", "all", False, 0.6),
     ("Salto_Adelante", "jump_forward", "all", False, 0.8),
@@ -120,6 +120,8 @@ IMPACT_FRAME = {
 }
 
 ADAPTATIONS = {
+    "Caminar_Adelante": "mezcla: idle_long F007,F014 + walk_forward F017,F018,F021 + walk_backward F027; orden 7,14,18,21,17,27.",
+    "Caminar_Atras": "misma mezcla en orden inverso: 27,17,21,18,14,7.",
     "Agachado": "primer frame de kick_sweep: crouch profundo neutral, loop de 1 frame.",
     "Dash_Atras": "dash en orden inverso (último frame al primero).",
     "Agarre": "grab: segundo frame (recogida) + primero (brazo extendido).",
@@ -255,7 +257,11 @@ def empaquetar(
         for animation in manifest.get("animations", [])
         if "id" in animation
     }
-    required_ids = {source_id for _, source_id, _, _, _ in ENGINE_ANIMATIONS}
+    required_ids = {
+        source_id
+        for _, source_id, _, _, _ in ENGINE_ANIMATIONS
+        if source_id != "mixed"
+    }
     missing = sorted(required_ids - set(animations_by_id))
     if missing:
         raise SystemExit(
@@ -286,11 +292,32 @@ def empaquetar(
     warnings: list[str] = []
     resolved: list[dict] = []
     for name, source_id, spec, loop, duration_s in ENGINE_ANIMATIONS:
-        source = animations_by_id[source_id]
-        indices = resolve_indices(
-            spec, int(source["frame_count"]), name, source_id, warnings
-        )
-        source_frames = [int(source["start_frame"]) + index for index in indices]
+        source_parts: list[dict] = []
+        if source_id == "mixed":
+            source_frames = [int(frame) for frame in spec]
+            source_indices = []
+            source_animation = "mixed"
+            for frame in source_frames:
+                for anim_id, anim in animations_by_id.items():
+                    start = int(anim["start_frame"])
+                    if start <= frame < start + int(anim["frame_count"]):
+                        source_parts.append(
+                            {
+                                "animation": anim_id,
+                                "index": frame - start,
+                                "frame": frame,
+                            }
+                        )
+                        break
+        else:
+            source = animations_by_id[source_id]
+            source_indices = resolve_indices(
+                spec, int(source["frame_count"]), name, source_id, warnings
+            )
+            source_frames = [
+                int(source["start_frame"]) + index for index in source_indices
+            ]
+            source_animation = source_id
         missing_frames = [frame for frame in source_frames if frame not in images]
         if missing_frames:
             raise SystemExit(
@@ -299,9 +326,10 @@ def empaquetar(
         resolved.append(
             {
                 "name": name,
-                "source_id": source_id,
-                "source_indices": indices,
+                "source_id": source_animation,
+                "source_indices": source_indices,
                 "source_frames": source_frames,
+                "source_parts": source_parts,
                 "loop": loop,
                 "duration_s": duration_s,
             }
@@ -353,6 +381,7 @@ def empaquetar(
             "source_animation": item["source_id"],
             "source_indices": item["source_indices"],
             "source_frames": item["source_frames"],
+            "source_parts": item["source_parts"],
             "frames": frame_entries,
         }
         if name in IMPACT_FRAME:
