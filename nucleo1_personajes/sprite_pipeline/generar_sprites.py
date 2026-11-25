@@ -910,7 +910,14 @@ FRAME_HEIGHT_TARGETS: dict[str, dict[int, float]] = {
     # 205 px = 91 % de 226, la proporción del bloqueo bajo del sprite base.
     "block_crouching": {0: 166.0, 1: 205.0, 2: 205.0},
     "block_air": {0: 205.0, 1: 205.0},
+    "block_standing": {0: 226.0, 1: 226.0, 2: 226.0},
+    "block_reaction": {0: 205.0, 1: 205.0, 2: 226.0},
     "hurt_crouch": {0: 188.0, 1: 226.0, 2: 226.0},
+    "hurt_air": {0: 226.0, 1: 226.0, 2: 226.0},
+    "kick_high": {0: 226.0, 1: 226.0, 2: 226.0, 3: 226.0, 4: 226.0},
+    "stun": {0: 226.0, 1: 226.0, 2: 226.0, 3: 226.0, 4: 226.0},
+    "special_1": {1: 205.0},
+    "special_2": {1: 205.0},
 }
 HORIZONTAL_ANIMATIONS = frozenset({"knockdown"})
 UPRIGHT_TARGET_PX = 226.0
@@ -3368,6 +3375,16 @@ class FairSpritePipeline:
                 continue
             pose_class = best[1]
             target = POSE_TARGET_PX[pose_class]
+            frame = FRAME_BY_NUMBER.get(number)
+            animation = ANIMATION_BY_ID.get(frame.anim_id) if frame else None
+            relative = frame.number - animation.start if animation else -1
+            map_target = (
+                FRAME_HEIGHT_TARGETS.get(frame.anim_id, {}).get(relative)
+                if frame and animation
+                else None
+            )
+            if map_target is not None:
+                target = map_target
             x0, y0, x1, y1 = bbox
             body_width = x1 - x0 + 1
             body_height = y1 - y0 + 1
