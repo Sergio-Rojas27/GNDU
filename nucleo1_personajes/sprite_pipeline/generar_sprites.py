@@ -915,6 +915,61 @@ FRAME_HEIGHT_TARGETS: dict[str, dict[int, float]] = {
 HORIZONTAL_ANIMATIONS = frozenset({"knockdown"})
 UPRIGHT_TARGET_PX = 226.0
 HORIZONTAL_TARGET_PX = 220.0
+
+# Biblioteca de referencias de pose. Cada frame se clasifica por silueta
+# contra estos frames y toma la altura de su clase. Los números de frame son
+# los del catálogo estándar; los descriptores se calculan del set generado,
+# así que la regla se adapta a cualquier personaje.
+REFERENCE_POSES: tuple[tuple[int, str], ...] = (
+    (1, "stand"),
+    (40, "stand"),
+    (45, "stand"),
+    (51, "stand"),
+    (80, "stand"),
+    (109, "stand"),
+    (116, "stand"),
+    (118, "stand"),
+    (119, "stand"),
+    (120, "stand"),
+    (121, "stand"),
+    (125, "stand"),
+    (131, "stand"),
+    (132, "stand"),
+    (133, "stand"),
+    (135, "stand"),
+    (137, "stand"),
+    (138, "stand"),
+    (139, "stand"),
+    (141, "stand"),
+    (142, "stand"),
+    (144, "stand"),
+    (103, "block"),
+    (105, "block"),
+    (107, "block"),
+    (126, "block"),
+    (130, "block"),
+    (37, "crouch"),
+    (42, "crouch"),
+    (76, "crouch"),
+    (127, "sit"),
+    (128, "sit"),
+    (93, "transition"),
+    (117, "transition"),
+    (134, "special_block"),
+    (140, "special_block"),
+    (124, "lying"),
+)
+POSE_TARGET_PX: dict[str, float] = {
+    "stand": 226.0,
+    "block": 205.0,
+    "crouch": 166.0,
+    "sit": 188.0,
+    "transition": 188.0,
+    "special_block": 205.0,
+    "lying": 220.0,
+}
+HORIZONTAL_POSE_CLASSES = frozenset({"lying", "sit"})
+BODY_SILHOUETTE_GRID = 20
 SHEETS: tuple[tuple[Frame, ...], ...] = tuple(
     tuple(FRAMES[index * FRAMES_PER_SHEET : (index + 1) * FRAMES_PER_SHEET])
     for index in range(SHEET_COUNT)
@@ -3152,6 +3207,125 @@ class FairSpritePipeline:
         mode = "crouch" if target < 200.0 else "upright"
         return max(target / crop.height, 0.01), mode
 
+    @staticmethod
+    def _body_features(
+        image: Image.Image,
+    ) -> tuple[np.ndarray, float, float, tuple[int, int, int, int]] | None:
+        """Descriptor de silueta del cuerpo, sin efectos de energía."""
+        array = np.asarray(image.convert("RGBA"))
+        red = array[..., 0].astype(np.int16)
+        green = array[..., 1].astype(np.int16)
+        blue = array[..., 2].astype(np.int16)
+        visible = array[..., 3] > 96
+        energy = ((red > 190) & (green > 190) & (blue > 190)) | (
+            (green > 175) & (blue > 175) & (red < 170)
+        )
+        body = visible & ~energy
+        ys, xs = np.where(body)
+        if ys.size == 0:
+            return None
+        x0, x1 = int(xs.min()), int(xs.max())
+        y0, y1 = int(ys.min()), int(ys.max())
+        width = x1 - x0 + 1
+        height = y1 - y0 + 1
+        crop = body[y0 : y1 + 1, x0 : x1 + 1]
+        small = np.asarray(
+            Image.fromarray((crop * 255).astype(np.uint8)).resize(
+                (BODY_SILHOUETTE_GRID, BODY_SILHOUETTE_GRID),
+                Image.Resampling.BOX,
+            )
+        ) > 127
+        return (
+            small.astype(np.float32).ravel(),
+            width / height,
+            float(crop.mean()),
+            (x0, y0, x1, y1),
+        )
+
+    def _normalize_frame_proportions(self, frames_dir: Path) -> None:
+        """Escala cada frame contra el frame de referencia de su clase de pose.
+
+        La clase se elige automáticamente por similitud de silueta contra la
+        biblioteca REFERENCE_POSES. Así un agachado, un bloqueo, un sentado o
+        un frame de pie toman la altura de su referencia sin listas manuales.
+        """
+        references: list[
+            tuple[
+                int,
+                str,
+                tuple[np.ndarray, float, float, tuple[int, int, int, int]],
+            ]
+        ] = []
+        for number, pose_class in REFERENCE_POSES:
+            path = frames_dir / f"frame_{number:03d}.png"
+            if not path.exists():
+                continue
+            features = self._body_features(open_png(path))
+            if features is not None:
+                references.append((number, pose_class, features))
+        if not references:
+            return
+
+        counts: dict[str, int] = {}
+        adjusted = 0
+        for number in range(1, TOTAL_FRAMES + 1):
+            path = frames_dir / f"frame_{number:03d}.png"
+            if not path.exists():
+                return
+            image = open_png(path)
+            features = self._body_features(image)
+            if features is None:
+                continue
+            descriptor, aspect, fill, bbox = features
+            best: tuple[float, str] | None = None
+            for _ref_number, pose_class, ref in references:
+                ref_descriptor, ref_aspect, ref_fill, _ = ref
+                distance = (
+                    np.mean((descriptor - ref_descriptor) ** 2)
+                    + 0.6 * (aspect - ref_aspect) ** 2
+                    + 0.6 * (fill - ref_fill) ** 2
+                )
+                if best is None or distance < best[0]:
+                    best = (distance, pose_class)
+            if best is None:
+                continue
+            pose_class = best[1]
+            target = POSE_TARGET_PX[pose_class]
+            x0, y0, x1, y1 = bbox
+            body_width = x1 - x0 + 1
+            body_height = y1 - y0 + 1
+            horizontal = pose_class in HORIZONTAL_POSE_CLASSES
+            reference_size = (
+                max(body_width, body_height) if horizontal else body_height
+            )
+            factor = target / reference_size
+            if abs(factor - 1.0) < 0.005:
+                counts[pose_class] = counts.get(pose_class, 0) + 1
+                continue
+            new_width = max(1, round(image.width * factor))
+            new_height = max(1, round(image.height * factor))
+            scaled = image.resize(
+                (new_width, new_height), Image.Resampling.NEAREST
+            )
+            body_center_x = (x0 + x1 + 1) / 2.0 * factor
+            body_bottom = (y1 + 1) * factor
+            canvas = Image.new("RGBA", (CELL_SIZE, CELL_SIZE), (0, 0, 0, 0))
+            canvas.alpha_composite(
+                scaled,
+                (
+                    round(CELL_SIZE / 2 - body_center_x),
+                    round(CELL_SIZE - 3 - body_bottom),
+                ),
+            )
+            canvas.save(path, format="PNG", compress_level=6)
+            counts[pose_class] = counts.get(pose_class, 0) + 1
+            adjusted += 1
+        LOG.info(
+            "Proporciones por referencia: %d frames ajustados (%s).",
+            adjusted,
+            ", ".join(f"{name}={count}" for name, count in sorted(counts.items())),
+        )
+
     def _finalize_frames_from_crops(self, stage: Path) -> None:
         """Normaliza cada pose y escribe los 180 frames finales 256x256."""
         crops_dir = stage / "crops"
@@ -3589,6 +3763,7 @@ class FairSpritePipeline:
 
             LOG.info("Aplicando escala por frame y escribiendo 180 frames…")
             self._finalize_frames_from_crops(stage)
+            self._normalize_frame_proportions(stage / "frames")
         else:
             LOG.info("Los 180 frames ya existen; se reutilizan.")
 
@@ -3704,6 +3879,7 @@ class FairSpritePipeline:
 
             LOG.info("Aplicando escala global y escribiendo 180 frames…")
             self._finalize_frames_from_crops(stage)
+            self._normalize_frame_proportions(stage / "frames")
         else:
             LOG.info("Los 180 frames ya existen; se reutilizan.")
 
