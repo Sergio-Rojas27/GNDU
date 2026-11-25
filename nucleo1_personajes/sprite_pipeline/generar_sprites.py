@@ -3242,12 +3242,73 @@ class FairSpritePipeline:
             (x0, y0, x1, y1),
         )
 
+    @staticmethod
+    def _face_bbox(image: Image.Image) -> tuple[int, int, int] | None:
+        """Devuelve (ancho, alto, área) de la cara, o None si no la encuentra."""
+        array = np.asarray(image.convert("RGBA"))
+        red = array[..., 0].astype(np.int16)
+        green = array[..., 1].astype(np.int16)
+        blue = array[..., 2].astype(np.int16)
+        visible = array[..., 3] > 96
+        skin = (
+            visible
+            & (red > 95)
+            & (green > 45)
+            & (blue < 135)
+            & (red > green + 12)
+            & (green > blue + 3)
+        )
+        for _ in range(2):
+            grown = skin.copy()
+            grown[1:, :] |= skin[:-1, :]
+            grown[:-1, :] |= skin[1:, :]
+            grown[:, 1:] |= skin[:, :-1]
+            grown[:, :-1] |= skin[:, 1:]
+            skin = grown
+        height, width = skin.shape
+        seen = np.zeros_like(skin, dtype=bool)
+        best: tuple[int, int, int, int, int] | None = None
+        for y in range(height):
+            for x in range(width):
+                if not skin[y, x] or seen[y, x]:
+                    continue
+                queue = deque([(y, x)])
+                seen[y, x] = True
+                ys: list[int] = []
+                xs: list[int] = []
+                while queue:
+                    cy, cx = queue.popleft()
+                    ys.append(cy)
+                    xs.append(cx)
+                    for dy, dx in ((1, 0), (-1, 0), (0, 1), (0, -1)):
+                        ny, nx = cy + dy, cx + dx
+                        if (
+                            0 <= ny < height
+                            and 0 <= nx < width
+                            and skin[ny, nx]
+                            and not seen[ny, nx]
+                        ):
+                            seen[ny, nx] = True
+                            queue.append((ny, nx))
+                if len(ys) < 120:
+                    continue
+                candidate = (min(ys), min(xs), max(ys), max(xs), len(ys))
+                if best is None or candidate[0] < best[0] or (
+                    candidate[0] == best[0] and candidate[4] > best[4]
+                ):
+                    best = candidate
+        if best is None:
+            return None
+        y0, x0, y1, x1, area = best
+        return x1 - x0 + 1, y1 - y0 + 1, area
+
     def _normalize_frame_proportions(self, frames_dir: Path) -> None:
         """Escala cada frame contra el frame de referencia de su clase de pose.
 
         La clase se elige automáticamente por similitud de silueta contra la
-        biblioteca REFERENCE_POSES. Así un agachado, un bloqueo, un sentado o
-        un frame de pie toman la altura de su referencia sin listas manuales.
+        biblioteca REFERENCE_POSES y, cuando la cara es visible, se verifica
+        frame por frame midiendo la cabeza contra la del frame 1. La clase
+        solo queda como respaldo para poses con la cara tapada.
         """
         references: list[
             tuple[
@@ -3266,8 +3327,24 @@ class FairSpritePipeline:
         if not references:
             return
 
+        # Cabeza de referencia: la del frame 1 (celda 1,1 de hoja 1).
+        reference_face: float | None = None
+        first_path = frames_dir / "frame_001.png"
+        if first_path.exists():
+            face = self._face_bbox(open_png(first_path))
+            if face is not None:
+                face_w, face_h, face_area = face
+                if (
+                    28 <= face_w <= 60
+                    and 40 <= face_h <= 70
+                    and 0.5 <= face_w / face_h <= 1.4
+                    and 800 <= face_area <= 2800
+                ):
+                    reference_face = float(max(face_w, face_h))
+
         counts: dict[str, int] = {}
         adjusted = 0
+        head_verified = 0
         for number in range(1, TOTAL_FRAMES + 1):
             path = frames_dir / f"frame_{number:03d}.png"
             if not path.exists():
@@ -3295,6 +3372,26 @@ class FairSpritePipeline:
             body_width = x1 - x0 + 1
             body_height = y1 - y0 + 1
             horizontal = pose_class in HORIZONTAL_POSE_CLASSES
+            if not horizontal and reference_face is not None:
+                face = self._face_bbox(image)
+                if face is not None:
+                    face_w, face_h, face_area = face
+                    face_ratio = face_w / face_h
+                    face_height_ratio = face_h / body_height
+                    face_area_ratio = face_area / (body_width * body_height)
+                    if (
+                        0.15 <= face_height_ratio <= 0.35
+                        and 0.55 <= face_ratio <= 0.95
+                        and 0.01 <= face_area_ratio <= 0.08
+                    ):
+                        # Verificación por frame: la cabeza debe medir lo
+                        # mismo que la del frame 1. La clase solo queda como
+                        # respaldo cuando la cara está tapada.
+                        head_height = body_height * (
+                            reference_face / max(face_w, face_h)
+                        )
+                        target = max(150.0, min(250.0, head_height))
+                        head_verified += 1
             reference_size = (
                 max(body_width, body_height) if horizontal else body_height
             )
@@ -3321,8 +3418,10 @@ class FairSpritePipeline:
             counts[pose_class] = counts.get(pose_class, 0) + 1
             adjusted += 1
         LOG.info(
-            "Proporciones por referencia: %d frames ajustados (%s).",
+            "Proporciones por referencia: %d frames ajustados, %d verificados "
+            "por cabeza (%s).",
             adjusted,
+            head_verified,
             ", ".join(f"{name}={count}" for name, count in sorted(counts.items())),
         )
 
