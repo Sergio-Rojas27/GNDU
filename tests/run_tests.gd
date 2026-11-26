@@ -13,6 +13,7 @@ func _initialize() -> void:
 	_test_no_reuse()
 	_test_snapshot_actions()
 	_test_project_root()
+	_test_ui_controles()
 	_test_special_moves_match_n3()
 	_test_contract()
 	_test_contract_artifacts()
@@ -552,7 +553,12 @@ func _test_project_root() -> void:
 		"res://scenes/report_viewer.tscn", "res://scripts/jugador.gd",
 		"res://controls_config.json", "res://icon.svg",
 		"res://nucleo4_interfaz/scenes/Menu_Principal.tscn",
-		"res://nucleo4_interfaz/scenes/pantalla_combate.tscn"
+		"res://nucleo4_interfaz/scenes/pantalla_combate.tscn",
+		"res://nucleo4_interfaz/scenes/MenuConfiguracion.tscn",
+		"res://nucleo4_interfaz/scenes/Pantalla_InfoControles.tscn",
+		"res://nucleo4_interfaz/scripts/MenuConfiguracion.gd",
+		"res://nucleo4_interfaz/scripts/mando_xbox.gd",
+		"res://nucleo4_interfaz/scripts/pantalla_InfoControles.gd",
 	]:
 		_check(ResourceLoader.exists(path) or FileAccess.file_exists(path), "existe %s" % path)
 	_check(ProjectSettings.has_setting("autoload/N2InputCore"), "N2InputCore esta como autoload")
@@ -561,6 +567,56 @@ func _test_project_root() -> void:
 	_check(ProjectSettings.has_setting("autoload/DatosGlobales"), "DatosGlobales esta como autoload")
 	for action in ["p1_salto", "p1_agarre", "p2_salto", "p2_agarre", "p1_puno", "p2_patada"]:
 		_check(InputMap.has_action(action), "el InputMap raiz define %s" % action)
+
+# Pruebas de la API que usa la nueva pantalla TECLADO / MANDO. Ninguna llama a
+# save(), asi que no modifican controls_config.json.
+func _test_ui_controles() -> void:
+	var Config = load("res://scripts/controls_config.gd")
+	var Mando = load("res://nucleo4_interfaz/scripts/mando_xbox.gd")
+	_check(Config != null, "se puede cargar controls_config.gd para la interfaz")
+	_check(Mando != null, "se puede cargar mando_xbox.gd")
+	if Config == null or Mando == null:
+		return
+
+	var config = Config.new()
+	_check(config.reload(), "la interfaz puede recargar la configuracion")
+	var mapa_inicial: Dictionary = config.get_joy_binding_map(1)
+	_check(mapa_inicial.get("a", "") == "punch", "por defecto A es puno en J1")
+	_check(mapa_inicial.get("x", "") == "jump" and mapa_inicial.get("y", "") == "jump", "por defecto X e Y son salto")
+
+	_check(config.set_joy_binding(1, "a", "jump", false), "se puede asignar A a salto")
+	var mapa_a: Dictionary = config.get_joy_binding_map(1)
+	_check(mapa_a.get("a", "") == "jump", "A queda asignado a salto")
+	_check(mapa_a.get("x", "") == "jump" and mapa_a.get("y", "") == "jump", "X e Y siguen siendo salto")
+
+	_check(config.set_joy_binding(1, "a", "", false), "se puede dejar A sin accion")
+	_check(not config.get_joy_binding_map(1).has("a"), "A desaparece del mapeo al dejarlo sin accion")
+
+	_check(config.reset_joy_bindings(false), "se puede restablecer el mando sin guardar")
+	var mapa_reset: Dictionary = config.get_joy_binding_map(1)
+	_check(mapa_reset.get("a", "") == "punch", "el reset devuelve A a puno")
+	_check(mapa_reset.get("x", "") == "jump" and mapa_reset.get("y", "") == "jump", "el reset conserva X e Y en salto")
+
+	_check(config.get_key_code(1, "left") == KEY_A, "la interfaz lee la tecla real de izquierda")
+	_check(config.set_key_binding(1, "left", KEY_Z, false), "se puede cambiar la tecla de izquierda")
+	_check(config.get_key_code(1, "left") == KEY_Z, "la nueva tecla se refleja en la API")
+	_check(config.get_joy_binding_map(1).get("dpad_left", "") == "left", "cambiar la tecla conserva el mando")
+	_check(config.reset_key_bindings(false), "se puede restablecer el teclado sin guardar")
+	_check(config.get_key_code(1, "left") == KEY_A, "el reset devuelve A a izquierda")
+
+	var mando = Mando.new()
+	_check(Mando.ELEMENTOS.size() >= 14, "el mando expone todos sus elementos")
+	_check(Mando.ETIQUETAS.has("a") and Mando.ETIQUETAS.has("trigger_left"), "el mando traduce botones y gatillos")
+	mando.free()
+	config.free()
+
+	var escena = load("res://nucleo4_interfaz/scenes/MenuConfiguracion.tscn")
+	_check(escena != null, "la escena de configuracion se puede cargar")
+	if escena != null:
+		var instancia = escena.instantiate()
+		_check(instancia != null, "la escena de configuracion se puede instanciar")
+		if instancia != null:
+			instancia.free()
 
 func _test_special_moves_match_n3() -> void:
 	var file := FileAccess.open("res://scripts/jugador.gd", FileAccess.READ)

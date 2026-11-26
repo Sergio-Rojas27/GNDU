@@ -278,6 +278,33 @@ diagnóstico.
 }
 ```
 
+### Cambiar el mapeo desde el juego
+
+Además de editar el JSON a mano, el proyecto incluye una pantalla gráfica:
+
+**Menú principal → Configuración → TECLADO / MANDO**
+
+- **TECLADO**: misma tabla de siempre. `ENTER` sobre una acción espera la
+  tecla nueva; se guarda en `controls_config.json` y se aplica al instante.
+- **MANDO**: dos mandos Xbox dibujados lado a lado, **J1** y **J2**. Solo uno
+  está activo (borde amarillo). `TAB` cambia de jugador; `WASD`/flechas
+  recorren los botones; `ENTER` abre el selector de acción; `ESC` cancela.
+  El botón enfocado se ilumina en el dibujo.
+- Acciones disponibles: **Sin acción, Izquierda, Derecha, Arriba, Abajo,
+  Salto, Puño, Patada, Bloqueo, Agarre y Pausa**.
+- Se pueden asignar varios botones a la misma acción (por ejemplo `X` e `Y`
+  para Salto). El stick izquierdo sigue moviendo siempre; sus clics (`L3`/`R3`)
+  sí son reasignables.
+- `RESTABLECER` actúa solo sobre la pestaña abierta (audio, teclado o mando).
+
+Cada cambio llama a `N2ControlsConfig.save()`, que reescribe
+`controls_config.json` y recarga la configuración; `N2InputCore` aplica el
+nuevo mapeo sin reiniciar. La pantalla de pausa → **Movimientos** lee este
+mismo mapeo real.
+
+> Escribir `res://controls_config.json` funciona ejecutando el proyecto desde
+> Godot. En un export habría que añadir un override en `user://`.
+
 ### `device.type`
 
 | Valor | Significado |
@@ -545,9 +572,9 @@ flatpak run org.godotengine.Godot --headless \
 
 ## 11. Limitaciones conocidas
 
-- No hay interfaz gráfica de remapeo; el mapeo se edita en el JSON y se
-  recarga automáticamente al guardar. (El documento pedía JSON+recarga como
-  obligatorio; la UI era un extra.)
+- Sí hay interfaz gráfica de remapeo: **Configuración → TECLADO / MANDO**.
+  El JSON sigue siendo la fuente de verdad y se puede editar a mano; la
+  pantalla lo reescribe y se recarga automáticamente.
 - La auto-recarga se implementa con polling del MD5 del archivo cada 0.5 s
   (no con `FileSystemWatcher`). `F1`, el botón o `N2ControlsConfig.reload()`
   permiten forzarla.

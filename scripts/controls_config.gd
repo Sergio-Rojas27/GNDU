@@ -7,6 +7,17 @@ const CONFIG_PATH := "res://controls_config.json"
 const AUTO_RELOAD_INTERVAL := 0.5
 const ACTIONS := ["left", "right", "up", "down", "jump", "punch", "kick", "block", "grab", "pause"]
 
+# Elementos del mando que la interfaz puede reasignar.
+# Los gatillos son ejes analógicos; el resto son botones.
+const JOY_BUTTON_ELEMENTS := [
+	"a", "b", "x", "y",
+	"dpad_up", "dpad_down", "dpad_left", "dpad_right",
+	"left_shoulder", "right_shoulder",
+	"left_stick", "right_stick",
+	"start", "back", "guide",
+]
+const JOY_AXIS_ELEMENTS := ["trigger_left", "trigger_right"]
+
 var data: Dictionary = {}
 var last_error: String = ""
 var _auto_reload_timer := 0.0
@@ -182,6 +193,230 @@ func get_binding_summary(player_id: int) -> String:
 				labels.append(describe_source(source))
 		parts.append("%s=%s" % [action, "/".join(labels)])
 	return "  ".join(parts)
+
+# Devuelve un diccionario elemento_del_mando -> accion. Los elementos sin
+# asignar no aparecen. Se usa en la pantalla de configuracion y en Movimientos.
+func get_joy_binding_map(player_id: int) -> Dictionary:
+	var out := {}
+	var bindings: Dictionary = get_player(player_id).get("bindings", {})
+	for action in ACTIONS:
+		var sources = bindings.get(action, [])
+		if not (sources is Array):
+			continue
+		for source in sources:
+			if not (source is Dictionary):
+				continue
+			var stype := str(source.get("type", ""))
+			if stype == "joy_button":
+				var element := str(source.get("button", ""))
+				if not element.is_empty() and not out.has(element):
+					out[element] = action
+			elif stype == "joy_axis":
+				var axis := str(source.get("axis", ""))
+				if axis in JOY_AXIS_ELEMENTS and not out.has(axis):
+					out[axis] = action
+	return out
+
+# Devuelve la primera tecla configurada para una accion, o KEY_NONE.
+func get_key_code(player_id: int, action: String) -> int:
+	for source in get_bindings(player_id, action):
+		if source is Dictionary and str(source.get("type", "")) == "key":
+			var code := OS.find_keycode_from_string(str(source.get("code", "")))
+			if code != KEY_NONE:
+				return code
+	return KEY_NONE
+
+# Asigna (o quita, con action == "") un boton/gatillo del mando a una accion.
+# Se conservan las teclas y los ejes del stick. Varios botones pueden compartir
+# una misma accion (por ejemplo X e Y para salto).
+func set_joy_binding(player_id: int, element: String, action: String, guardar := true) -> bool:
+	if not (element in JOY_BUTTON_ELEMENTS or element in JOY_AXIS_ELEMENTS):
+		_fail("Elemento de mando desconocido: %s" % element)
+		return false
+	var pid := str(player_id)
+	if not data.has("players") or not (data["players"] is Dictionary) or not data["players"].has(pid):
+		_fail("No existe el jugador %s en la configuracion" % pid)
+		return false
+	var player: Dictionary = data["players"][pid]
+	if not (player.get("bindings", {}) is Dictionary):
+		player["bindings"] = {}
+	var bindings: Dictionary = player["bindings"]
+
+	_remove_element_from_bindings(bindings, element)
+
+	if action != "":
+		if not (action in ACTIONS):
+			_fail("Accion desconocida: %s" % action)
+			return false
+		if not bindings.has(action) or not (bindings[action] is Array) or bindings[action].is_empty():
+			bindings[action] = _default_action_bindings(player_id, action)
+			_remove_element_from_bindings(bindings, element)
+		var source := _joy_source_for_element(element)
+		var sources: Array = bindings[action]
+		if not _has_source(sources, source):
+			sources.append(source)
+		bindings[action] = sources
+
+	if guardar:
+		return save()
+	return true
+
+# Restaura solo los bindings de mando de fabrica, sin tocar las teclas ni los
+# ejes del stick izquierdo.
+func reset_joy_bindings(guardar := true) -> bool:
+	var defaults: Dictionary = _default_config()
+	for pid in ["1", "2"]:
+		if not data.has("players") or not (data["players"] is Dictionary) or not data["players"].has(pid):
+			continue
+		var player: Dictionary = data["players"][pid]
+		if not (player.get("bindings", {}) is Dictionary):
+			player["bindings"] = {}
+		var bindings: Dictionary = player["bindings"]
+		var default_bindings: Dictionary = defaults["players"][pid]["bindings"]
+		for action in ACTIONS:
+			var current = bindings.get(action, [])
+			if not (current is Array):
+				current = []
+			var kept: Array = []
+			for source in current:
+				if not (source is Dictionary):
+					continue
+				if str(source.get("type", "")) == "joy_button":
+					continue
+				if str(source.get("type", "")) == "joy_axis" and str(source.get("axis", "")) in JOY_AXIS_ELEMENTS:
+					continue
+				kept.append(source)
+			for source in default_bindings.get(action, []):
+				if not (source is Dictionary):
+					continue
+				var stype := str(source.get("type", ""))
+				if stype != "joy_button" and stype != "joy_axis":
+					continue
+				if not _has_source(kept, source):
+					kept.append(source.duplicate(true))
+			if kept.is_empty():
+				kept = default_bindings.get(action, []).duplicate(true)
+			bindings[action] = kept
+	if guardar:
+		return save()
+	return true
+
+# Cambia la tecla de una accion. El resto de fuentes (mando) se conserva.
+func set_key_binding(player_id: int, action: String, key_code: int, guardar := true) -> bool:
+	if key_code == KEY_NONE or not (action in ACTIONS):
+		return false
+	var pid := str(player_id)
+	if not data.has("players") or not (data["players"] is Dictionary) or not data["players"].has(pid):
+		_fail("No existe el jugador %s en la configuracion" % pid)
+		return false
+	var player: Dictionary = data["players"][pid]
+	if not (player.get("bindings", {}) is Dictionary):
+		player["bindings"] = {}
+	var bindings: Dictionary = player["bindings"]
+	if not bindings.has(action) or not (bindings[action] is Array) or bindings[action].is_empty():
+		bindings[action] = _default_action_bindings(player_id, action)
+	var sources: Array = bindings[action]
+	var filtered: Array = []
+	for source in sources:
+		if source is Dictionary and str(source.get("type", "")) == "key":
+			continue
+		filtered.append(source)
+	filtered.append({"type": "key", "code": OS.get_keycode_string(key_code as Key)})
+	bindings[action] = filtered
+	if guardar:
+		return save()
+	return true
+
+# Restaura solo las teclas de fabrica, conservando el mapeo del mando.
+func reset_key_bindings(guardar := true) -> bool:
+	var defaults: Dictionary = _default_config()
+	for pid in ["1", "2"]:
+		if not data.has("players") or not (data["players"] is Dictionary) or not data["players"].has(pid):
+			continue
+		var player: Dictionary = data["players"][pid]
+		if not (player.get("bindings", {}) is Dictionary):
+			player["bindings"] = {}
+		var bindings: Dictionary = player["bindings"]
+		var default_bindings: Dictionary = defaults["players"][pid]["bindings"]
+		for action in ACTIONS:
+			var current = bindings.get(action, [])
+			if not (current is Array):
+				current = []
+			var kept: Array = []
+			for source in current:
+				if source is Dictionary and str(source.get("type", "")) == "key":
+					continue
+				kept.append(source)
+			for source in default_bindings.get(action, []):
+				if source is Dictionary and str(source.get("type", "")) == "key":
+					kept.append(source.duplicate(true))
+			if kept.is_empty():
+				kept = default_bindings.get(action, []).duplicate(true)
+			bindings[action] = kept
+	if guardar:
+		return save()
+	return true
+
+# Escribe la configuracion validada en controls_config.json y la recarga.
+# Al recargar, N2InputCore reconstruye sus bindings y aplica el cambio.
+func save() -> bool:
+	var file := FileAccess.open(CONFIG_PATH, FileAccess.WRITE)
+	if file == null:
+		_fail("No se pudo escribir %s (error %d)" % [CONFIG_PATH, FileAccess.get_open_error()])
+		return false
+	file.store_string(JSON.stringify(data, "  ") + "\n")
+	file.close()
+	return reload()
+
+func _joy_source_for_element(element: String) -> Dictionary:
+	if element in JOY_AXIS_ELEMENTS:
+		return {"type": "joy_axis", "axis": element, "direction": 1, "deadzone": 0.4}
+	return {"type": "joy_button", "button": element}
+
+func _source_matches_element(source: Dictionary, element: String) -> bool:
+	var stype := str(source.get("type", ""))
+	if stype == "joy_button":
+		return str(source.get("button", "")) == element
+	if stype == "joy_axis":
+		return str(source.get("axis", "")) == element
+	return false
+
+func _remove_element_from_bindings(bindings: Dictionary, element: String) -> void:
+	for action in ACTIONS:
+		var sources = bindings.get(action, [])
+		if not (sources is Array):
+			continue
+		var filtered: Array = []
+		for source in sources:
+			if source is Dictionary and _source_matches_element(source, element):
+				continue
+			filtered.append(source)
+		bindings[action] = filtered
+
+func _has_source(sources: Array, source: Dictionary) -> bool:
+	var stype := str(source.get("type", ""))
+	for existing in sources:
+		if not (existing is Dictionary):
+			continue
+		if str(existing.get("type", "")) != stype:
+			continue
+		match stype:
+			"key":
+				if str(existing.get("code", "")) == str(source.get("code", "")):
+					return true
+			"joy_button":
+				if str(existing.get("button", "")) == str(source.get("button", "")):
+					return true
+			"joy_axis":
+				var same_axis := str(existing.get("axis", "")) == str(source.get("axis", ""))
+				var same_direction := int(existing.get("direction", 1)) == int(source.get("direction", 1))
+				if same_axis and same_direction:
+					return true
+	return false
+
+func _default_action_bindings(player_id: int, action: String) -> Array:
+	var defaults: Dictionary = _default_config()
+	return defaults["players"][str(player_id)]["bindings"].get(action, []).duplicate(true)
 
 func _default_config() -> Dictionary:
 	return {
