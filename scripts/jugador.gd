@@ -105,6 +105,11 @@ const ESCALA_ANIMACIONES: Dictionary = {
 	"Tatsumaki": Vector2(1.6, 1.6),
 }
 
+# Escala efectiva del sprite. Los packs generados usan celdas de 256 px y
+# necesitan una escala uniforme distinta a la del sprite base.
+var escala_sprite: Vector2 = ESCALA_SPRITE_BASE
+var frames_personalizados: bool = false
+
 @export_group("Datos del Jugador")
 @export var player_id: int = 1
 @export var max_hp: float = 100.0
@@ -1422,10 +1427,28 @@ func _resolver_pushbox() -> void:
 
 
 # --- ANIMACIONES Y FOTOGRAMAS ---
+func usar_spriteframes_personalizados(frames: SpriteFrames, escala: float = 1.39) -> void:
+	if not sprite:
+		return
+	sprite.sprite_frames = frames
+	sprite.centered = false
+	sprite.offset = Vector2(-128, -252)
+	sprite.position = Vector2(-5, 129)
+	escala_sprite = Vector2(escala, escala)
+	frames_personalizados = true
+	sprite.scale = escala_sprite
+	if frames.has_animation("Reposo"):
+		sprite.play("Reposo")
+
 func actualizar_animacion(nombre_anim: String, forzar: bool = false) -> void:
 	if not sprite:
 		return
-	sprite.scale = ESCALA_ANIMACIONES.get(nombre_anim, ESCALA_SPRITE_BASE)
+	if frames_personalizados:
+		if not sprite.sprite_frames.has_animation(nombre_anim):
+			nombre_anim = "Reposo"
+		sprite.scale = escala_sprite
+	else:
+		sprite.scale = ESCALA_ANIMACIONES.get(nombre_anim, escala_sprite)
 	if forzar:
 		sprite.play(nombre_anim)
 		sprite.frame = 0

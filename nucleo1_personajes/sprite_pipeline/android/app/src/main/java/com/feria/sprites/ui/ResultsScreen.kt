@@ -64,6 +64,7 @@ fun ColumnScope.ResultsScreen(
 
     val person = state.people.firstOrNull { it.person == personId }
     val masterPath = person?.masterSheet ?: "master_sheet_180.png"
+    val sheetCount = (((person?.frameCount ?: 180) + 35) / 36).coerceAtLeast(1)
     var fullUrl by remember { mutableStateOf<String?>(null) }
     var reloadKey by remember { mutableIntStateOf(0) }
     val lifecycleOwner = LocalLifecycleOwner.current
@@ -163,7 +164,7 @@ fun ColumnScope.ResultsScreen(
             ) {
                 for (column in 0 until 2) {
                     val index = row * 2 + column + 1
-                    if (index <= 5) {
+                    if (index <= sheetCount) {
                         val sheetUrl = retry(
                             ApiClient.fileUrl(
                                 personId,

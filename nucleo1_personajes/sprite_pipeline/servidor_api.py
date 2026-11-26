@@ -41,6 +41,7 @@ DEFAULT_PORT = 8765
 STATIC_TOP_LEVEL = {
     "anchor.png",
     "master_sheet_180.png",
+    "master_sheet_108.png",
     "guia_movimientos.png",
     "portrait.png",
     "preview.png",

@@ -148,6 +148,14 @@ SCALE_OVERRIDES = {
     "Patada_Abajo": 1.0,
 }
 
+# El catálogo compacto recorta punch_air/kick_air a 2 frames. Los índices del
+# motor [0,2] se salían de rango y perdían el segundo frame; en compacto se
+# usan los dos frames disponibles.
+COMPACT_SPEC_OVERRIDES = {
+    "Punio_Aire": [0, 1],
+    "Patada_Aire": [0, 1],
+}
+
 
 def utc_now() -> str:
     return datetime.now(timezone.utc).isoformat(timespec="seconds")  # noqa: UP017
@@ -243,6 +251,11 @@ def publicar(config: dict, sheet_path: Path, persona: str) -> tuple[Path, Path]:
     sheet_res = f"res://assets/Fighters/{persona}/spritesheet.png"
     tres_path = assets_dir / "spriteframes.tres"
     tres_path.write_text(generar_tres(config, sheet_res), encoding="utf-8")
+    base = SPRITES_SALIDA / persona
+    for name in ("preview.png", "portrait.png"):
+        source = base / name
+        if source.exists():
+            shutil.copy2(source, assets_dir / name)
     return dest_sheet, tres_path
 
 
@@ -265,6 +278,7 @@ def empaquetar(
         raise SystemExit(f"[error] {persona}: falta {frames_dir}.")
 
     manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+    compact = manifest.get("catalog") == "compact"
     animations_by_id = {
         animation["id"]: animation
         for animation in manifest.get("animations", [])
@@ -285,8 +299,12 @@ def empaquetar(
     frame_paths = sorted(frames_dir.glob("frame_*.png"))
     if not frame_paths:
         raise SystemExit(f"[error] {persona}: no hay frames en {frames_dir}.")
-    if len(frame_paths) != 180:
-        print(f"[aviso] {persona}: {len(frame_paths)} frames (se esperaban 180).")
+    expected_frames = int(manifest.get("frame_count") or 180)
+    if len(frame_paths) != expected_frames:
+        print(
+            f"[aviso] {persona}: {len(frame_paths)} frames "
+            f"(el manifest declara {expected_frames})."
+        )
     images = {
         int(path.stem.split("_")[1]): Image.open(path).convert("RGBA")
         for path in frame_paths
@@ -317,6 +335,8 @@ def empaquetar(
     warnings: list[str] = []
     resolved: list[dict] = []
     for name, source_id, spec, loop, duration_s in ENGINE_ANIMATIONS:
+        if compact and name in COMPACT_SPEC_OVERRIDES:
+            spec = COMPACT_SPEC_OVERRIDES[name]
         source_parts: list[dict] = []
         if source_id == "mixed":
             source_frames = [int(frame) for frame in spec]

@@ -85,6 +85,9 @@ func instanciar_jugadores() -> void:
 	add_child(jugador1)
 	add_child(jugador2)
 
+	_aplicar_pack_generado(jugador1, DatosGlobales.p1_fighter_id)
+	_aplicar_pack_generado(jugador2, DatosGlobales.p2_fighter_id)
+
 	jugador1.global_position = pos_inicial_j1
 	jugador2.global_position = pos_inicial_j2
 
@@ -270,3 +273,16 @@ func cargar_escenario() -> void:
 		print("Escenario cargado exitosamente: ", stage_id)
 	else:
 		print("ERROR: No se encontró el archivo del escenario en: ", stage_path)
+
+func _aplicar_pack_generado(jugador: CharacterBody2D, fighter_id: String) -> void:
+	if fighter_id.is_empty():
+		return
+	var path := "res://assets/Fighters/%s/spriteframes.tres" % fighter_id
+	if not ResourceLoader.exists(path):
+		return
+	var frames := load(path) as SpriteFrames
+	if frames == null:
+		return
+	if jugador.has_method("usar_spriteframes_personalizados"):
+		jugador.usar_spriteframes_personalizados(frames, 1.39)
+		print("[pack] ", fighter_id, " -> ", path)

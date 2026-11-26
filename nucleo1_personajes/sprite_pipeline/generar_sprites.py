@@ -2,21 +2,29 @@
 """
 generar_sprites.py — pipeline automático de sprites para una feria.
 
-Arquitectura fija:
-    1 sprite ancla de 512x512
-    + 5 hojas 6x6 de 1536x1536 (36 celdas de 256x256 por hoja)
-    = 180 frames únicos de 37 animaciones
+Catálogo estándar:
+    compacto: 1 ancla + 3 hojas 6x6 = 108 frames / 24 animaciones fuente.
+              Mantiene las 26 animaciones del motor. Es el modo de las fotos
+              sueltas y de las carpetas especiales profesor_/estudiante_ con
+              1.* y 2.*; estas últimas generan un preview aparte inspirado
+              solo en la foto 2.
+
+Modo legacy:
+    normal:   1 ancla + 5 hojas 6x6 = 180 frames / 37 animaciones.
+              Solo se usa con --full para una foto suelta.
 
 Flujo:
     fotos_entrada/  ->  DeepSeek (rasgos + expresión)  ->  sprite ancla
-                    ->  5 hojas de cuadrícula          ->  180 PNG RGBA
-                    ->  master_sheet_180.png (3072x3840)
+                    ->  hojas de cuadrícula             ->  PNG RGBA
+                    ->  master_sheet_<n>.png
                     ->  fotos_procesadas/
 
 Uso:
     python generar_sprites.py                 # vigila la carpeta de forma continua
     python generar_sprites.py --once          # procesa lo que haya y termina
-    python generar_sprites.py --photo ruta.jpg
+    python generar_sprites.py --photo ruta.jpg              # compacto estándar
+    python generar_sprites.py --photo ruta.jpg --full       # legacy 180/5
+    python generar_sprites.py --photo fotos_entrada/profesor_oswuald
     python generar_sprites.py --force         # regenera aunque exista caché/salida
 """
 
@@ -863,6 +871,7 @@ class Frame:
     anim_id: str
     anim_label: str
     pose: str
+    legacy_frame: int | None = None
 
 
 def _build_frames() -> tuple[Frame, ...]:
@@ -976,12 +985,164 @@ POSE_TARGET_PX: dict[str, float] = {
     "lying": 220.0,
 }
 HORIZONTAL_POSE_CLASSES = frozenset({"lying", "sit"})
+
+
+@dataclass(frozen=True)
+class Catalog:
+    """Catálogo completo (180) o compacto (108) de un trabajo."""
+
+    name: str
+    compact: bool
+    animations: tuple[Animation, ...]
+    frames: tuple[Frame, ...]
+    sheet_count: int
+    master_rows: int
+    legacy_to_compact: dict[int, int]
+    reference_poses: tuple[tuple[int, str], ...]
+
+    @property
+    def total_frames(self) -> int:
+        return len(self.frames)
+
+    @property
+    def sheet_rows(self) -> int:
+        return self.sheet_count * SHEET_ROWS
+
+    @property
+    def master_width(self) -> int:
+        return MASTER_COLUMNS * CELL_SIZE
+
+    @property
+    def master_height(self) -> int:
+        return self.master_rows * CELL_SIZE
+
+    @property
+    def master_name(self) -> str:
+        return f"master_sheet_{self.total_frames}.png"
+
+    @property
+    def frame_by_number(self) -> dict[int, Frame]:
+        return {frame.number: frame for frame in self.frames}
+
+    @property
+    def animation_by_id(self) -> dict[str, Animation]:
+        return {animation.id: animation for animation in self.animations}
+
+
+ANIMATION_BY_ID = {animation.id: animation for animation in ANIMATIONS}
+NORMAL_CATALOG = Catalog(
+    name="full",
+    compact=False,
+    animations=ANIMATIONS,
+    frames=FRAMES,
+    sheet_count=SHEET_COUNT,
+    master_rows=MASTER_ROWS,
+    legacy_to_compact={},
+    reference_poses=REFERENCE_POSES,
+)
+
+
+# Catálogo compacto validado: 24 animaciones fuente, 108 frames y 3 hojas 6x6.
+# Las 26 animaciones del motor siguen completas; se eliminan 72 frames que el
+# motor no usaba y se conservan 30 frames extra para QA/preview.
+COMPACT_ANIMATION_SPECS: tuple[tuple[str, tuple[int, ...]], ...] = (
+    ("idle", (1, 2, 3, 4, 5, 6)),
+    ("idle_long", (7, 8, 9, 10, 11, 12, 13, 14, 15, 16)),
+    ("walk_forward", (17, 18, 19, 20, 21, 22, 23)),
+    ("walk_backward", (24, 25, 26, 27, 28, 29, 30)),
+    ("dash", (31, 32, 33, 34)),
+    ("jump_vertical", (35, 36, 37, 38, 39)),
+    ("jump_forward", (40, 41, 42, 43, 44)),
+    ("jump_backward", (45, 46, 47, 48, 49)),
+    ("block_standing", (99, 100, 101)),
+    ("block_crouching", (102, 103, 104)),
+    ("grab", (85, 86, 87, 88)),
+    ("grabbed", (89, 90, 91)),
+    ("stun", (94, 95, 96, 97, 98)),
+    ("knockdown", (123, 124, 125, 126, 127)),
+    ("punch_neutral", (50, 51, 52, 53)),
+    ("punch_crouch", (62, 63)),
+    ("punch_air", (58, 60)),
+    ("kick_neutral", (66, 67, 68)),
+    ("kick_high", (71, 72)),
+    ("kick_sweep", (76, 77)),
+    ("kick_air", (81, 83)),
+    ("special_1", (133, 134, 135, 136, 137, 138)),
+    ("special_3", (146, 147, 148, 149, 150, 151, 152)),
+    ("special_4", (153, 154, 155, 156, 157, 158)),
+)
+
+
+def _build_compact_catalog() -> Catalog:
+    animations: list[Animation] = []
+    frames: list[Frame] = []
+    legacy_to_compact: dict[int, int] = {}
+    expected = 1
+    normal_animation_by_id = NORMAL_CATALOG.animation_by_id
+    normal_frame_by_number = NORMAL_CATALOG.frame_by_number
+    for anim_id, legacy_frames in COMPACT_ANIMATION_SPECS:
+        source = normal_animation_by_id[anim_id]
+        poses = tuple(
+            normal_frame_by_number[legacy].pose for legacy in legacy_frames
+        )
+        animation = Animation(
+            anim_id,
+            source.label,
+            expected,
+            expected + len(legacy_frames) - 1,
+            poses,
+            loop=source.loop,
+        )
+        animations.append(animation)
+        for offset, legacy in enumerate(legacy_frames):
+            number = expected + offset
+            if legacy in legacy_to_compact:
+                raise RuntimeError(f"Frame legacy duplicado en compacto: {legacy}")
+            legacy_to_compact[legacy] = number
+            frames.append(
+                Frame(
+                    number,
+                    anim_id,
+                    source.label,
+                    normal_frame_by_number[legacy].pose,
+                    legacy_frame=legacy,
+                )
+            )
+        expected += len(legacy_frames)
+
+    if len(frames) != 108 or len(animations) != 24:
+        raise RuntimeError(
+            f"Catálogo compacto inválido: {len(animations)} animaciones, "
+            f"{len(frames)} frames (se esperaban 24/108)."
+        )
+    if len(frames) % FRAMES_PER_SHEET != 0:
+        raise RuntimeError("El catálogo compacto no llena hojas 6x6 completas.")
+    compact = Catalog(
+        name="compact",
+        compact=True,
+        animations=tuple(animations),
+        frames=tuple(frames),
+        sheet_count=len(frames) // FRAMES_PER_SHEET,
+        master_rows=len(frames) // MASTER_COLUMNS,
+        legacy_to_compact=legacy_to_compact,
+        reference_poses=tuple(
+            (legacy_to_compact[number], pose_class)
+            for number, pose_class in REFERENCE_POSES
+            if number in legacy_to_compact
+        ),
+    )
+    if compact.total_frames != 108 or compact.sheet_count != 3:
+        raise RuntimeError("El catálogo compacto no quedó en 108 frames / 3 hojas.")
+    return compact
+
+
+COMPACT_CATALOG = _build_compact_catalog()
+
 BODY_SILHOUETTE_GRID = 20
 SHEETS: tuple[tuple[Frame, ...], ...] = tuple(
     tuple(FRAMES[index * FRAMES_PER_SHEET : (index + 1) * FRAMES_PER_SHEET])
     for index in range(SHEET_COUNT)
 )
-ANIMATION_BY_ID = {animation.id: animation for animation in ANIMATIONS}
 SHEET_NAMES = (
     "Locomoción y saltos",
     "Saltos y ataques básicos",
@@ -1173,11 +1334,31 @@ def build_anchor_prompt(appearance: str, expression: str, has_reference: bool) -
     )
 
 
+def build_special_preview_prompt(appearance: str, expression: str) -> str:
+    """Preview separado: la foto 2 inspira la pose; la identidad viene del análisis."""
+    return (
+        f"{STYLE_LOCK}"
+        "Use the supplied photograph ONLY as a pose and attitude reference of the SAME person. "
+        "Do not copy the photo background, lighting or exact pose. Strongly inspire a fun preview "
+        "or victory pose from its gesture, arm position, lean and energy, adapted to the arcade "
+        "sprite; it must not be an exact copy. "
+        f"IDENTITY AND OUTFIT, MUST REMAIN EXACT: {appearance} "
+        f"{_facial_hair_clause(appearance)} "
+        f"CHARACTER EXPRESSION: {expression}. "
+        "Create exactly ONE single full-body preview sprite, centered, entire body from head to "
+        f"feet, about 88% of the frame height, flat uniform neutral gray {BG_HEX} background. "
+        f"STYLE: {BASE_STYLE} "
+        "No text, no logo, no floor, no shadow, no border, no extra people, no duplicate limbs. "
+        "Output one 512x512 sprite."
+    )
+
+
 def build_sheet_prompt(
     sheet_number: int,
     frames: Sequence[Frame],
     appearance: str,
     expression: str,
+    sheet_count: int = SHEET_COUNT,
 ) -> str:
     if len(frames) != FRAMES_PER_SHEET:
         raise ValueError("Una hoja debe contener exactamente 36 frames")
@@ -1198,7 +1379,7 @@ def build_sheet_prompt(
 
     return (
         f"{STYLE_LOCK}"
-        f"Create sprite sheet {sheet_number} of {SHEET_COUNT} for the SAME character as "
+        f"Create sprite sheet {sheet_number} of {sheet_count} for the SAME character as "
         "the supplied anchor image. The anchor is the absolute visual reference: copy "
         "the exact face structure, eyes, eyebrows, nose, skin tone, hair, glasses, "
         "apparent age, body build, every clothing item, collar, buttons, "
@@ -1251,6 +1432,7 @@ def build_batch_prompt(
     grid_rows: int | None = None,
     batches_per_sheet: int | None = None,
     canvas_size: int | None = None,
+    sheet_count: int | None = None,
 ) -> str:
     """Prompt dinámico para una cuadrícula configurable (4x3, 6x3, etc.)."""
     cols = grid_cols or BATCH_GRID_COLS
@@ -1261,6 +1443,7 @@ def build_batch_prompt(
         else BATCHES_PER_SHEET
     )
     canvas = canvas_size or BATCH_CANVAS_SIZE
+    total_sheets = sheet_count or SHEET_COUNT
     expected_count = cols * rows
     if len(frames) != expected_count:
         raise ValueError(
@@ -1290,7 +1473,7 @@ def build_batch_prompt(
         f"LAYOUT LOCK: exactly {cols} columns by {rows} rows, "
         f"{expected_count} characters total. "
         f"{'Do not use 4 columns. ' if cols != 4 else ''}"
-        f"Create a sprite batch for sheet {sheet_number} of {SHEET_COUNT}. This is batch "
+        f"Create a sprite batch for sheet {sheet_number} of {total_sheets}. This is batch "
         f"{batch_number} of {batches} with {expected_count} consecutive poses.\n"
         f"{retry_note}"
         "Use the supplied character anchor image as the ABSOLUTE identity and costume "
@@ -2735,25 +2918,42 @@ class FairSpritePipeline:
     def __init__(self, settings: Settings, force: bool = False) -> None:
         self.settings = settings
         self.force = force
+        self.catalog = NORMAL_CATALOG
         self.vision = VisionClient(settings.opencode_key)
         self.pollinations = PollinationsClient(
             settings.pollinations_key,
             settings.upload_references,
         )
 
-    def process_photo(self, source: Path) -> Path:
+    def process_photo(
+        self,
+        source: Path | PhotoJob,
+        preview_source: Path | None = None,
+    ) -> Path:
         started = time.monotonic()
-        source = source.expanduser().resolve()
+        job = source if isinstance(source, PhotoJob) else PhotoJob(source, preview_source)
+        self.catalog = COMPACT_CATALOG if job.compact else NORMAL_CATALOG
+        catalog = self.catalog
+        source = job.source.expanduser().resolve()
+        preview_source = job.preview
         wait_for_stable_image(source)
 
         photo_hash = sha256_file(source)
-        person = slugify_person(source.stem, photo_hash)
+        person = job.person or slugify_person(source.stem, photo_hash)
         final_dir = SPRITES_SALIDA / person
         log_queue_position = ""
         write_status(person, "queued", "Foto recibida", 0.0)
 
         LOG.info("=" * 78)
-        LOG.info("PERSONA: %s | archivo: %s%s", person, source.name, log_queue_position)
+        LOG.info(
+            "PERSONA: %s | archivo: %s | catálogo: %s (%d frames, %d hojas)%s",
+            person,
+            source.name,
+            catalog.name,
+            catalog.total_frames,
+            catalog.sheet_count,
+            log_queue_position,
+        )
         LOG.info("=" * 78)
 
         if not self.force and self._output_is_complete(final_dir, photo_hash):
@@ -2769,7 +2969,7 @@ class FairSpritePipeline:
                 1.0,
                 final_dir,
             )
-            self._archive_source(source)
+            self._archive_source(job)
             return final_dir
 
         # La foto compacta se usa tanto para visión como para el modelo de imágenes.
@@ -2793,28 +2993,58 @@ class FairSpritePipeline:
             LOG.info("[2/4] Ancla lista: %s", relative(anchor_path))
             write_status(person, "anchor", "Ancla lista", 0.30)
 
-            write_status(person, "generating", "Generando 5 hojas", 0.35)
+            write_status(
+                person,
+                "generating",
+                f"Generando {catalog.sheet_count} hojas",
+                0.35,
+            )
 
             LOG.info(
-                "[3/4] Generando %d lotes %dx%d (5 hojas × %d lotes), "
-                "concurrencia %d, y recortando los 180 personajes…",
-                SHEET_COUNT * BATCHES_PER_SHEET,
+                "[3/4] Generando %d lotes %dx%d (%d hojas × %d lotes), "
+                "concurrencia %d, y recortando los %d personajes…",
+                catalog.sheet_count * BATCHES_PER_SHEET,
                 BATCH_GRID_COLS,
                 BATCH_GRID_ROWS,
+                catalog.sheet_count,
                 BATCHES_PER_SHEET,
                 BATCH_CONCURRENCY,
+                catalog.total_frames,
             )
             sheet_paths = self._get_sheets(stage, analysis, anchor_path)
-            LOG.info("[3/4] Las 5 hojas limpias están compuestas.")
-            write_status(person, "generating", "5 hojas compuestas", 0.85)
+            self._apply_size_corrections(stage / "frames")
+            # Las hojas se recomponen con los frames ya corregidos.
+            for sheet_index in range(catalog.sheet_count):
+                self._compose_clean_sheet(
+                    stage / "frames",
+                    sheet_index,
+                    stage / "hojas" / f"hoja_{sheet_index + 1:02d}.png",
+                )
+            LOG.info(
+                "[3/4] Las %d hojas limpias están compuestas con tamaños corregidos.",
+                catalog.sheet_count,
+            )
+            write_status(
+                person,
+                "generating",
+                f"{catalog.sheet_count} hojas compuestas",
+                0.85,
+            )
 
             write_status(person, "assembling", "Montando frames y atlas", 0.90)
-            LOG.info("[4/4] Montando los 180 frames y el atlas maestro…")
+            LOG.info(
+                "[4/4] Montando los %d frames y el atlas maestro…",
+                catalog.total_frames,
+            )
             self._assemble(stage, person, source, photo_hash, analysis, anchor_path, sheet_paths)
             if not self.settings.keep_raw_batches:
                 self._discard_raw_batches(stage)
             self._finalize(stage, final_dir, person, source, photo_hash)
             self._package_output(person)
+            if preview_source is not None and preview_source.exists():
+                self._generate_special_preview(
+                    final_dir, person, analysis, preview_source
+                )
             write_status(person, "done", "Set publicado", 1.0, final_dir)
         except Exception as exc:
             write_status(
@@ -2834,19 +3064,23 @@ class FairSpritePipeline:
         elapsed = time.monotonic() - started
         minutes, seconds = divmod(int(elapsed), 60)
         LOG.info(
-            "[OK] %s completado en %dm %02ds. 180 frames + master 3072x3840.",
+            "[OK] %s completado en %dm %02ds. %d frames + master %dx%d.",
             person,
             minutes,
             seconds,
+            catalog.total_frames,
+            catalog.master_width,
+            catalog.master_height,
         )
         LOG.info("     Frames : %s", relative(final_dir / "frames"))
-        LOG.info("     Atlas  : %s", relative(final_dir / "master_sheet_180.png"))
-        self._archive_source(source)
+        LOG.info("     Atlas  : %s", relative(final_dir / catalog.master_name))
+        self._archive_source(job)
         return final_dir
 
     def _prepare_stage(self, person: str, photo_hash: str) -> Path:
         WORK_DIR.mkdir(parents=True, exist_ok=True)
-        stage = WORK_DIR / f"{person}_{photo_hash[:12]}"
+        suffix = "_compact" if self.catalog.compact else ""
+        stage = WORK_DIR / f"{person}_{photo_hash[:12]}{suffix}"
         if self.force and stage.exists():
             shutil.rmtree(stage)
         if stage.exists():
@@ -2864,14 +3098,17 @@ class FairSpritePipeline:
             return False
         if not run.get("completed") or run.get("photo_sha256") != photo_hash:
             return False
+        if run.get("catalog", "full") != self.catalog.name:
+            return False
 
+        catalog = self.catalog
         frames = sorted((final_dir / "frames").glob("frame_*.png"))
-        master = final_dir / "master_sheet_180.png"
-        if len(frames) != TOTAL_FRAMES or not master.exists():
+        master = final_dir / catalog.master_name
+        if len(frames) != catalog.total_frames or not master.exists():
             return False
         try:
             with Image.open(master) as image:
-                return image.size == (MASTER_WIDTH, MASTER_HEIGHT)
+                return image.size == (catalog.master_width, catalog.master_height)
         except (UnidentifiedImageError, OSError):
             return False
 
@@ -3192,10 +3429,12 @@ class FairSpritePipeline:
             )
         return figures
 
-    @staticmethod
-    def _frame_scale_for_crop(number: int, crop: Image.Image) -> tuple[float, str]:
+    def _frame_scale_for_crop(
+        self, number: int, crop: Image.Image
+    ) -> tuple[float, str]:
         """Escala cada pose a una altura coherente, sin depender de la fila del lote."""
-        frame = FRAME_BY_NUMBER.get(number)
+        catalog = self.catalog
+        frame = catalog.frame_by_number.get(number)
         if frame is None:
             raise PipelineError(f"No existe el frame F{number:03d}.")
         horizontal = frame.anim_id in HORIZONTAL_ANIMATIONS or (
@@ -3206,7 +3445,7 @@ class FairSpritePipeline:
                 max(HORIZONTAL_TARGET_PX / max(crop.width, crop.height), 0.01),
                 "horizontal",
             )
-        animation = ANIMATION_BY_ID.get(frame.anim_id)
+        animation = catalog.animation_by_id.get(frame.anim_id)
         relative = frame.number - animation.start if animation else -1
         target = FRAME_HEIGHT_TARGETS.get(frame.anim_id, {}).get(
             relative, UPRIGHT_TARGET_PX
@@ -3317,6 +3556,7 @@ class FairSpritePipeline:
         frame por frame midiendo la cabeza contra la del frame 1. La clase
         solo queda como respaldo para poses con la cara tapada.
         """
+        catalog = self.catalog
         references: list[
             tuple[
                 int,
@@ -3324,7 +3564,7 @@ class FairSpritePipeline:
                 tuple[np.ndarray, float, float, tuple[int, int, int, int]],
             ]
         ] = []
-        for number, pose_class in REFERENCE_POSES:
+        for number, pose_class in catalog.reference_poses:
             path = frames_dir / f"frame_{number:03d}.png"
             if not path.exists():
                 continue
@@ -3352,7 +3592,7 @@ class FairSpritePipeline:
         counts: dict[str, int] = {}
         adjusted = 0
         head_verified = 0
-        for number in range(1, TOTAL_FRAMES + 1):
+        for number in range(1, catalog.total_frames + 1):
             path = frames_dir / f"frame_{number:03d}.png"
             if not path.exists():
                 return
@@ -3375,8 +3615,8 @@ class FairSpritePipeline:
                 continue
             pose_class = best[1]
             target = POSE_TARGET_PX[pose_class]
-            frame = FRAME_BY_NUMBER.get(number)
-            animation = ANIMATION_BY_ID.get(frame.anim_id) if frame else None
+            frame = catalog.frame_by_number.get(number)
+            animation = catalog.animation_by_id.get(frame.anim_id) if frame else None
             relative = frame.number - animation.start if animation else -1
             map_target = (
                 FRAME_HEIGHT_TARGETS.get(frame.anim_id, {}).get(relative)
@@ -3443,12 +3683,13 @@ class FairSpritePipeline:
         )
 
     def _finalize_frames_from_crops(self, stage: Path) -> None:
-        """Normaliza cada pose y escribe los 180 frames finales 256x256."""
+        """Normaliza cada pose y escribe los frames finales 256x256."""
         crops_dir = stage / "crops"
         frames_dir = stage / "frames"
         frames_dir.mkdir(parents=True, exist_ok=True)
         expected = [
-            f"frame_{number:03d}.png" for number in range(1, TOTAL_FRAMES + 1)
+            f"frame_{number:03d}.png"
+            for number in range(1, self.catalog.total_frames + 1)
         ]
         actual = sorted(path.name for path in crops_dir.glob("frame_*.png"))
         if actual != expected:
@@ -3459,7 +3700,7 @@ class FairSpritePipeline:
             )
 
         entries: list[dict[str, Any]] = []
-        for number in range(1, TOTAL_FRAMES + 1):
+        for number in range(1, self.catalog.total_frames + 1):
             crop = open_png(crops_dir / f"frame_{number:03d}.png")
             scale, mode = self._frame_scale_for_crop(number, crop)
             frame = _render_crop_to_frame(crop, scale)
@@ -3500,8 +3741,9 @@ class FairSpritePipeline:
         )
         shutil.rmtree(crops_dir, ignore_errors=True)
         LOG.info(
-            "Escala por frame: 180 poses normalizadas (226 px de pie, "
-            "166 px agachado, 220 px horizontal)."
+            "Escala por frame: %d poses normalizadas (226 px de pie, "
+            "166 px agachado, 220 px horizontal).",
+            self.catalog.total_frames,
         )
 
     def _compose_clean_sheet(
@@ -3554,7 +3796,10 @@ class FairSpritePipeline:
         canvas = canvas_size or BATCH_CANVAS_SIZE
         sheet_number = sheet_index + 1
         batch_number = batch_index + 1
-        label = f"hoja {sheet_number}/5 lote {batch_number}/{batches}"
+        label = (
+            f"hoja {sheet_number}/{self.catalog.sheet_count} "
+            f"lote {batch_number}/{batches}"
+        )
         first_frame = batch_frames[0].number
         last_frame = batch_frames[-1].number
 
@@ -3582,8 +3827,9 @@ class FairSpritePipeline:
                         compress_level=6,
                     )
                 LOG.info(
-                    "[Hoja %d/5] Lote %d/%d reutilizado desde caché.",
+                    "[Hoja %d/%d] Lote %d/%d reutilizado desde caché.",
                     sheet_number,
+                    self.catalog.sheet_count,
                     batch_number,
                     batches,
                 )
@@ -3609,12 +3855,14 @@ class FairSpritePipeline:
                     grid_rows=rows,
                     batches_per_sheet=batches,
                     canvas_size=canvas,
+                    sheet_count=self.catalog.sheet_count,
                 )
                 try:
                     LOG.info(
-                        "[Hoja %d/5] Lote %d/%d | F%03d-F%03d | "
+                        "[Hoja %d/%d] Lote %d/%d | F%03d-F%03d | "
                         "generando %d poses %dx%d…",
                         sheet_number,
+                        self.catalog.sheet_count,
                         batch_number,
                         batches,
                         first_frame,
@@ -3670,8 +3918,9 @@ class FairSpritePipeline:
                         compress_level=6,
                     )
                 LOG.info(
-                    "[Hoja %d/5] Lote %d/%d OK en %.1f s.",
+                    "[Hoja %d/%d] Lote %d/%d OK en %.1f s.",
                     sheet_number,
+                    self.catalog.sheet_count,
                     batch_number,
                     batches,
                     time.monotonic() - started,
@@ -3705,7 +3954,7 @@ class FairSpritePipeline:
                 sheet_index * FRAMES_PER_SHEET
                 + batch_index * frames_per_batch
             )
-            batch_frames = FRAMES[first : first + frames_per_batch]
+            batch_frames = self.catalog.frames[first : first + frames_per_batch]
             global_batch = (
                 sheet_index * batches_per_sheet + batch_index + 1
             )
@@ -3753,7 +4002,7 @@ class FairSpritePipeline:
                     LOG.error(
                         "Hoja %d/%d falló en un lote %dx%d: %s",
                         sheet_index + 1,
-                        SHEET_COUNT,
+                        self.catalog.sheet_count,
                         grid_cols,
                         grid_rows,
                         exc,
@@ -3786,7 +4035,7 @@ class FairSpritePipeline:
             except (OSError, ValueError):
                 LOG.warning("sheet_grids.json inválido; se reconstruye.")
 
-        if not self._frames_ready(frames_dir, 1, TOTAL_FRAMES):
+        if not self._frames_ready(frames_dir, 1, self.catalog.total_frames):
             anchor_bytes = anchor_path.read_bytes()
             anchor_url: str | None = None
             if self.settings.upload_references:
@@ -3797,7 +4046,7 @@ class FairSpritePipeline:
             chain = " → ".join(f"{cols}x{rows}" for cols, rows in SHEET_FALLBACK_GRIDS)
             LOG.info("Fallback por hoja activo: %s", chain)
 
-            for sheet_index in range(SHEET_COUNT):
+            for sheet_index in range(self.catalog.sheet_count):
                 first_frame = sheet_index * FRAMES_PER_SHEET + 1
                 last_frame = first_frame + FRAMES_PER_SHEET - 1
                 ready = all(
@@ -3806,8 +4055,9 @@ class FairSpritePipeline:
                 )
                 if ready:
                     LOG.info(
-                        "[Hoja %d/5] Recortes ya presentes; se reutiliza.",
+                        "[Hoja %d/%d] Recortes ya presentes; se reutiliza.",
                         sheet_index + 1,
+                        self.catalog.sheet_count,
                     )
                     sheet_grids.setdefault(
                         f"hoja_{sheet_index + 1:02d}", "cache"
@@ -3823,8 +4073,9 @@ class FairSpritePipeline:
                 success = False
                 for grid_cols, grid_rows in SHEET_FALLBACK_GRIDS:
                     LOG.info(
-                        "[Hoja %d/5] Probando grid %dx%d…",
+                        "[Hoja %d/%d] Probando grid %dx%d…",
                         sheet_index + 1,
+                        self.catalog.sheet_count,
                         grid_cols,
                         grid_rows,
                     )
@@ -3849,8 +4100,9 @@ class FairSpritePipeline:
                             }
                         )
                         LOG.warning(
-                            "[Hoja %d/5] Grid %dx%d rechazado: %s",
+                            "[Hoja %d/%d] Grid %dx%d rechazado: %s",
                             sheet_index + 1,
+                            self.catalog.sheet_count,
                             grid_cols,
                             grid_rows,
                             exc,
@@ -3861,8 +4113,9 @@ class FairSpritePipeline:
                             )
                         continue
                     LOG.info(
-                        "[Hoja %d/5] OK con grid %dx%d.",
+                        "[Hoja %d/%d] OK con grid %dx%d.",
                         sheet_index + 1,
+                        self.catalog.sheet_count,
                         grid_cols,
                         grid_rows,
                     )
@@ -3877,11 +4130,17 @@ class FairSpritePipeline:
                         + "; ".join(errors)
                     )
 
-            LOG.info("Aplicando escala por frame y escribiendo 180 frames…")
+            LOG.info(
+                "Aplicando escala por frame y escribiendo %d frames…",
+                self.catalog.total_frames,
+            )
             self._finalize_frames_from_crops(stage)
             self._normalize_frame_proportions(stage / "frames")
         else:
-            LOG.info("Los 180 frames ya existen; se reutilizan.")
+            LOG.info(
+                "Los %d frames ya existen; se reutilizan.",
+                self.catalog.total_frames,
+            )
 
         write_json(
             sheet_grids_path,
@@ -3895,16 +4154,72 @@ class FairSpritePipeline:
         )
 
         sheet_paths: list[Path] = []
-        for sheet_index in range(SHEET_COUNT):
+        for sheet_index in range(self.catalog.sheet_count):
             path = sheets_dir / f"hoja_{sheet_index + 1:02d}.png"
             self._compose_clean_sheet(frames_dir, sheet_index, path)
             sheet_paths.append(path)
             LOG.info(
-                "[Hoja %d/5] Compuesta limpia: %s",
+                "[Hoja %d/%d] Compuesta limpia: %s",
                 sheet_index + 1,
+                self.catalog.sheet_count,
                 relative(path),
             )
         return sheet_paths
+
+    def _apply_size_corrections(self, frames_dir: Path) -> None:
+        """Aplica, repara y verifica la corrección contra F001."""
+        try:
+            import reescalar_referencia as size_correction
+
+            entries, _info = size_correction.rescale_frames_dir(
+                frames_dir,
+                self.catalog,
+            )
+            violations = size_correction.verify_frames_dir(
+                frames_dir,
+                self.catalog,
+            )
+            repaired: list[dict] = []
+            if violations:
+                repaired = size_correction.repair_frames_dir(
+                    frames_dir,
+                    self.catalog,
+                )
+                violations = size_correction.verify_frames_dir(
+                    frames_dir,
+                    self.catalog,
+                )
+            write_json(
+                frames_dir.parent / "size_verification.json",
+                {
+                    "tolerance_px": 12,
+                    "frame_count": len(entries),
+                    "repaired": repaired,
+                    "violations": violations,
+                },
+            )
+            if violations:
+                LOG.warning(
+                    "Quedan %d frames fuera de target tras reparar: %s. "
+                    "El set se publica igual; revisar size_verification.json.",
+                    len(violations),
+                    ", ".join(
+                        item["frame"] for item in violations[:8]
+                    ),
+                )
+            else:
+                LOG.info(
+                    "Corrección de tamaños verificada: %d frames "
+                    "(reparados %d).",
+                    len(entries),
+                    len(repaired),
+                )
+        except Exception as exc:  # noqa: BLE001
+            LOG.warning(
+                "No se pudo aplicar/verificar la corrección de tamaños: %s. "
+                "El set se conserva sin esa pasada.",
+                exc,
+            )
 
     def _get_sheets(
         self,
@@ -3912,7 +4227,7 @@ class FairSpritePipeline:
         analysis: Analysis,
         anchor_path: Path,
     ) -> list[Path]:
-        """Genera lotes en paralelo, recorta caras y compone las 5 hojas."""
+        """Genera lotes en paralelo, recorta caras y compone las hojas."""
         if SHEET_FALLBACK_GRIDS:
             return self._get_sheets_with_fallback(stage, analysis, anchor_path)
         sheets_dir = stage / "hojas"
@@ -3924,16 +4239,16 @@ class FairSpritePipeline:
         crops_dir.mkdir(parents=True, exist_ok=True)
         batches_dir.mkdir(parents=True, exist_ok=True)
 
-        if not self._frames_ready(frames_dir, 1, TOTAL_FRAMES):
+        if not self._frames_ready(frames_dir, 1, self.catalog.total_frames):
             missing: list[tuple[int, int, Sequence[Frame]]] = []
-            for sheet_index in range(SHEET_COUNT):
+            for sheet_index in range(self.catalog.sheet_count):
                 for batch_index in range(BATCHES_PER_SHEET):
                     first_frame = (
                         sheet_index * FRAMES_PER_SHEET
                         + batch_index * BATCH_FRAMES
                         + 1
                     )
-                    batch_frames = FRAMES[
+                    batch_frames = self.catalog.frames[
                         first_frame - 1 : first_frame - 1 + BATCH_FRAMES
                     ]
                     if not self._crops_ready(crops_dir, first_frame):
@@ -3993,20 +4308,27 @@ class FairSpritePipeline:
                         "Fallaron uno o más lotes: " + "; ".join(errors)
                     )
 
-            LOG.info("Aplicando escala global y escribiendo 180 frames…")
+            LOG.info(
+                "Aplicando escala global y escribiendo %d frames…",
+                self.catalog.total_frames,
+            )
             self._finalize_frames_from_crops(stage)
             self._normalize_frame_proportions(stage / "frames")
         else:
-            LOG.info("Los 180 frames ya existen; se reutilizan.")
+            LOG.info(
+                "Los %d frames ya existen; se reutilizan.",
+                self.catalog.total_frames,
+            )
 
         sheet_paths: list[Path] = []
-        for sheet_index in range(SHEET_COUNT):
+        for sheet_index in range(self.catalog.sheet_count):
             path = sheets_dir / f"hoja_{sheet_index + 1:02d}.png"
             self._compose_clean_sheet(frames_dir, sheet_index, path)
             sheet_paths.append(path)
             LOG.info(
-                "[Hoja %d/5] Compuesta limpia: %s",
+                "[Hoja %d/%d] Compuesta limpia: %s",
                 sheet_index + 1,
+                self.catalog.sheet_count,
                 relative(path),
             )
         return sheet_paths
@@ -4021,9 +4343,13 @@ class FairSpritePipeline:
         anchor_path: Path,
         sheet_paths: Sequence[Path],
     ) -> None:
-        """Ensambla el atlas y el manifiesto a partir de los 180 frames limpios."""
+        """Ensambla el atlas y el manifiesto a partir de los frames limpios."""
+        catalog = self.catalog
         frames_dir = stage / "frames"
-        expected = [f"frame_{number:03d}.png" for number in range(1, TOTAL_FRAMES + 1)]
+        expected = [
+            f"frame_{number:03d}.png"
+            for number in range(1, catalog.total_frames + 1)
+        ]
         actual = sorted(path.name for path in frames_dir.glob("frame_*.png"))
         if actual != expected:
             missing = sorted(set(expected) - set(actual))
@@ -4037,9 +4363,13 @@ class FairSpritePipeline:
         empty_frames: list[int] = []
         duplicates: list[str] = []
         seen_hashes: dict[str, int] = {}
-        master = Image.new("RGBA", (MASTER_WIDTH, MASTER_HEIGHT), (0, 0, 0, 0))
+        master = Image.new(
+            "RGBA",
+            (catalog.master_width, catalog.master_height),
+            (0, 0, 0, 0),
+        )
 
-        for number in range(1, TOTAL_FRAMES + 1):
+        for number in range(1, catalog.total_frames + 1):
             path = frames_dir / f"frame_{number:03d}.png"
             frame_image = open_png(path)
             if frame_image.size != (CELL_SIZE, CELL_SIZE):
@@ -4084,15 +4414,15 @@ class FairSpritePipeline:
                 len(duplicates),
             )
 
-        master_path = stage / "master_sheet_180.png"
+        master_path = stage / catalog.master_name
         save_png_atomic(master, master_path)
         LOG.info(
             "Master sheet: %s (%dx%d, %dx%d celdas).",
             relative(master_path),
-            MASTER_WIDTH,
-            MASTER_HEIGHT,
+            catalog.master_width,
+            catalog.master_height,
             MASTER_COLUMNS,
-            MASTER_ROWS,
+            catalog.master_rows,
         )
 
         self._build_movement_guides(stage, person)
@@ -4154,14 +4484,15 @@ class FairSpritePipeline:
         guide_dir = stage / "qa" / "animaciones"
         guide_dir.mkdir(parents=True, exist_ok=True)
 
+        catalog = self.catalog
         thumb = 96
         gap = 4
         label_width = 315
         header_height = 52
         row_height = thumb + 6
-        max_frames = max(animation.frame_count for animation in ANIMATIONS)
+        max_frames = max(animation.frame_count for animation in catalog.animations)
         width = label_width + max_frames * (thumb + gap) + gap
-        height = header_height + len(ANIMATIONS) * row_height + gap
+        height = header_height + len(catalog.animations) * row_height + gap
         overview = Image.new("RGB", (width, height), (30, 30, 30))
         draw = ImageDraw.Draw(overview)
         title_font = _load_font(18, bold=True)
@@ -4169,14 +4500,14 @@ class FairSpritePipeline:
         label_font = _load_font(12)
         draw.text(
             (12, 14),
-            f"GUÍA DE MOVIMIENTOS · {person} · {len(ANIMATIONS)} animaciones · "
-            f"{TOTAL_FRAMES} frames",
+            f"GUÍA DE MOVIMIENTOS · {person} · {len(catalog.animations)} "
+            f"animaciones · {catalog.total_frames} frames",
             fill=(245, 245, 245),
             font=title_font,
         )
 
         y = header_height
-        for index, animation in enumerate(ANIMATIONS):
+        for index, animation in enumerate(catalog.animations):
             row_color = (42, 42, 42) if index % 2 == 0 else (36, 36, 36)
             draw.rectangle((0, y, width, y + row_height - 1), fill=row_color)
             draw.text(
@@ -4210,7 +4541,7 @@ class FairSpritePipeline:
         overview_path = stage / "guia_movimientos.png"
         save_png_atomic(overview, overview_path)
 
-        for animation in ANIMATIONS:
+        for animation in catalog.animations:
             strip_width = animation.frame_count * CELL_SIZE
             strip = Image.new(
                 "RGB",
@@ -4283,27 +4614,33 @@ class FairSpritePipeline:
         anchor_path: Path,
         warnings: list[str],
     ) -> None:
+        catalog = self.catalog
         animations_payload: list[dict[str, Any]] = []
-        for animation in ANIMATIONS:
+        for animation in catalog.animations:
             sheet_numbers = sorted(
                 {
                     (frame.number - 1) // FRAMES_PER_SHEET + 1
-                    for frame in FRAMES
+                    for frame in catalog.frames
                     if frame.anim_id == animation.id
                 }
             )
-            animations_payload.append(
-                {
-                    "id": animation.id,
-                    "label": animation.label,
-                    "start_frame": animation.start,
-                    "end_frame": animation.end,
-                    "frame_count": animation.frame_count,
-                    "sheets": sheet_numbers,
-                    "loop": animation.loop,
-                    "guide": f"qa/animaciones/{animation.id}.png",
-                }
-            )
+            entry: dict[str, Any] = {
+                "id": animation.id,
+                "label": animation.label,
+                "start_frame": animation.start,
+                "end_frame": animation.end,
+                "frame_count": animation.frame_count,
+                "sheets": sheet_numbers,
+                "loop": animation.loop,
+                "guide": f"qa/animaciones/{animation.id}.png",
+            }
+            if catalog.compact:
+                entry["legacy_frames"] = [
+                    frame.legacy_frame
+                    for frame in catalog.frames
+                    if frame.anim_id == animation.id
+                ]
+            animations_payload.append(entry)
 
         actual_grids: dict[str, str] = {}
         rejected_attempts: list[dict[str, str]] = []
@@ -4350,7 +4687,7 @@ class FairSpritePipeline:
                 "batch_concurrency": BATCH_CONCURRENCY,
                 "frames_per_batch": BATCH_FRAMES,
                 "batches_per_sheet": BATCHES_PER_SHEET,
-                "total_batches": SHEET_COUNT * BATCHES_PER_SHEET,
+                "total_batches": catalog.sheet_count * BATCHES_PER_SHEET,
                 "sheet_fallback_grids": [
                     f"{cols}x{rows}" for cols, rows in SHEET_FALLBACK_GRIDS
                 ],
@@ -4365,19 +4702,22 @@ class FairSpritePipeline:
                 "kept": self.settings.keep_raw_batches,
                 "cleanup_flag": "--discard-raw-batches",
             },
-            "frame_count": TOTAL_FRAMES,
-            "animation_count": len(ANIMATIONS),
+            "frame_count": catalog.total_frames,
+            "animation_count": len(catalog.animations),
             "frame_pattern": "frames/frame_{frame:03d}.png",
             "anchor": "anchor.png",
             "movement_guide": "guia_movimientos.png",
             "animation_guides_dir": "qa/animaciones",
-            "source_sheets": [f"hojas/hoja_{index + 1:02d}.png" for index in range(5)],
+            "source_sheets": [
+                f"hojas/hoja_{index + 1:02d}.png"
+                for index in range(catalog.sheet_count)
+            ],
             "master_sheet": {
-                "file": "master_sheet_180.png",
-                "width": MASTER_WIDTH,
-                "height": MASTER_HEIGHT,
+                "file": catalog.master_name,
+                "width": catalog.master_width,
+                "height": catalog.master_height,
                 "columns": MASTER_COLUMNS,
-                "rows": MASTER_ROWS,
+                "rows": catalog.master_rows,
                 "cell_width": CELL_SIZE,
                 "cell_height": CELL_SIZE,
             },
@@ -4388,11 +4728,17 @@ class FairSpritePipeline:
                 "cell_height": CELL_SIZE,
                 "sheet_width": SHEET_SIZE,
                 "sheet_height": SHEET_SIZE,
-                "sheet_count": SHEET_COUNT,
+                "sheet_count": catalog.sheet_count,
             },
             "animations": animations_payload,
             "warnings": warnings,
         }
+        if catalog.compact:
+            manifest["catalog"] = "compact"
+            manifest["legacy_to_compact"] = {
+                str(legacy): compact
+                for legacy, compact in sorted(catalog.legacy_to_compact.items())
+            }
         write_json(stage / "manifest.json", manifest)
         if not anchor_path.exists():
             raise PipelineError("Falta anchor.png antes de finalizar.")
@@ -4418,18 +4764,18 @@ class FairSpritePipeline:
         source: Path,
         photo_hash: str,
     ) -> None:
-        write_json(
-            stage / "run.json",
-            {
-                "completed": True,
-                "person": person,
-                "source_photo": source.name,
-                "photo_sha256": photo_hash,
-                "completed_utc": utc_now(),
-                "frame_count": TOTAL_FRAMES,
-                "master_sheet": "master_sheet_180.png",
-            },
-        )
+        run_payload = {
+            "completed": True,
+            "person": person,
+            "source_photo": source.name,
+            "photo_sha256": photo_hash,
+            "completed_utc": utc_now(),
+            "frame_count": self.catalog.total_frames,
+            "master_sheet": self.catalog.master_name,
+        }
+        if self.catalog.compact:
+            run_payload["catalog"] = "compact"
+        write_json(stage / "run.json", run_payload)
 
         final_dir.parent.mkdir(parents=True, exist_ok=True)
         backup: Path | None = None
@@ -4482,7 +4828,117 @@ class FairSpritePipeline:
             return
         LOG.info("Portrait, preview y pack generados para %s.", person)
 
-    def _archive_source(self, source: Path) -> None:
+    def _generate_special_preview(
+        self,
+        final_dir: Path,
+        person: str,
+        analysis: Analysis,
+        preview_source: Path,
+    ) -> None:
+        """Genera un preview aparte usando SOLO la foto 2 como inspiración de pose."""
+        try:
+            preview_bytes = prepare_photo_for_api(preview_source)
+            prompt = build_special_preview_prompt(
+                analysis.appearance, analysis.expression
+            )
+            hero = self.pollinations.generate_image(
+                prompt=prompt,
+                width=512,
+                height=512,
+                model=IMAGE_MODEL,
+                label=f"preview especial {person}",
+                seed=IMAGE_SEED,
+                reference_bytes=preview_bytes,
+                reference_mime="image/jpeg",
+            )
+            hero_path = final_dir / "preview_hero.png"
+            hero.save(hero_path, format="PNG", compress_level=6)
+            preview = self._preview_256(hero)
+            preview_path = final_dir / "preview.png"
+            preview.save(preview_path, format="PNG", compress_level=6)
+
+            assets_dir = ROOT.parent.parent / "assets" / "Fighters" / person
+            if assets_dir.is_dir():
+                shutil.copy2(preview_path, assets_dir / "preview.png")
+
+            pack_path = final_dir / "pack.json"
+            if pack_path.exists():
+                try:
+                    pack = json.loads(pack_path.read_text(encoding="utf-8"))
+                except (OSError, ValueError):
+                    pack = {}
+                pack["preview"] = {
+                    "file": "preview.png",
+                    "size_px": 256,
+                    "mode": "special_preview",
+                    "source": relative(preview_source),
+                    "sheet": None,
+                    "row": None,
+                    "column": None,
+                    "animation": None,
+                    "index": None,
+                    "frame": None,
+                    "pose": "special_preview",
+                    "pose_label": "Preview especial (foto 2)",
+                    "configured_by": "flujo especial 1/2",
+                    "background": "transparent",
+                    "hero_file": "preview_hero.png",
+                }
+                write_json(pack_path, pack)
+            LOG.info(
+                "Preview especial generado con %s (1 imagen).",
+                relative(preview_source),
+            )
+        except Exception as exc:
+            LOG.warning(
+                "No se pudo generar el preview especial de %s: %s. "
+                "Se conserva el preview del set.",
+                person,
+                exc,
+            )
+
+    @staticmethod
+    def _preview_256(image: Image.Image) -> Image.Image:
+        """Recorta el fondo plano del preview y lo deja en una celda 256x256."""
+        rgb = image.convert("RGB")
+        array = np.asarray(rgb).astype(np.int16)
+        corners = np.concatenate(
+            [
+                array[:16, :16].reshape(-1, 3),
+                array[:16, -16:].reshape(-1, 3),
+                array[-16:, :16].reshape(-1, 3),
+                array[-16:, -16:].reshape(-1, 3),
+            ]
+        )
+        background = np.median(corners, axis=0)
+        mask = (np.abs(array - background).max(axis=2) > 26).astype(np.uint8) * 255
+        rgba = np.dstack((np.asarray(rgb, dtype=np.uint8), mask))
+        figure = Image.fromarray(rgba, "RGBA")
+        bbox = figure.getchannel("A").point(
+            lambda value: 255 if value >= 96 else 0
+        ).getbbox()
+        if bbox:
+            figure = figure.crop(bbox)
+        scale = min(250 / max(1, figure.width), 250 / max(1, figure.height))
+        figure = figure.resize(
+            (
+                max(1, round(figure.width * scale)),
+                max(1, round(figure.height * scale)),
+            ),
+            Image.Resampling.NEAREST,
+        )
+        canvas = Image.new("RGBA", (CELL_SIZE, CELL_SIZE), (0, 0, 0, 0))
+        canvas.alpha_composite(
+            figure,
+            (
+                (CELL_SIZE - figure.width) // 2,
+                CELL_SIZE - 3 - figure.height,
+            ),
+        )
+        return canvas
+
+    def _archive_source(self, job: PhotoJob) -> None:
+        source = job.root or job.source
         try:
             source.relative_to(FOTOS_ENTRADA)
         except ValueError:
@@ -4495,7 +4951,7 @@ class FairSpritePipeline:
             FOTOS_PROCESADAS.mkdir(parents=True, exist_ok=True)
             target = unique_path(FOTOS_PROCESADAS / source.name)
             shutil.move(str(source), str(target))
-            LOG.info("Foto original movida a %s", relative(target))
+            LOG.info("Origen movido a %s", relative(target))
         except OSError as exc:
             LOG.error(
                 "No se pudo mover la foto a fotos_procesadas: %s. "
@@ -4517,21 +4973,96 @@ def is_photo_candidate(path: Path) -> bool:
     return path.suffix.lower() in IMAGE_EXTENSIONS
 
 
-def pending_photos() -> list[Path]:
+@dataclass(frozen=True)
+class PhotoJob:
+    """Una foto suelta o una carpeta especial con 1.* para frames y 2.* para preview.
+
+    El set compacto es el modo estándar de ambos flujos; ``compact=False`` queda
+    solo como opción legacy.
+    """
+
+    source: Path
+    preview: Path | None = None
+    person: str | None = None
+    root: Path | None = None
+    compact: bool = True
+
+
+def _special_pair(folder: Path) -> tuple[Path, Path] | None:
+    main: Path | None = None
+    preview: Path | None = None
     try:
-        candidates = [
-            path for path in FOTOS_ENTRADA.iterdir() if is_photo_candidate(path)
-        ]
+        entries = list(folder.iterdir())
+    except OSError:
+        return None
+    for path in entries:
+        if not path.is_file() or path.suffix.lower() not in IMAGE_EXTENSIONS:
+            continue
+        if path.stem == "1":
+            main = path
+        elif path.stem == "2":
+            preview = path
+    if main is None or preview is None:
+        return None
+    return main, preview
+
+
+def special_job_for_folder(
+    folder: Path, require_gate: bool = True
+) -> PhotoJob | None:
+    """Devuelve un job especial si la carpeta profesor_/estudiante_ tiene 1 y 2.
+
+    Requiere ESPECIALES_AUTO=1 para que el vigilante no procese estas carpetas
+    por accidente. Los archivos sueltos siguen funcionando igual que siempre.
+    El modo explícito ``--photo carpeta`` puede saltarse la compuerta.
+    """
+    if require_gate and os.environ.get("ESPECIALES_AUTO", "0").strip().lower() not in {
+        "1",
+        "true",
+        "yes",
+        "on",
+    }:
+        return None
+    if not folder.is_dir():
+        return None
+    name = folder.name.lower()
+    if not (name.startswith("profesor_") or name.startswith("estudiante_")):
+        return None
+    pair = _special_pair(folder)
+    if pair is None:
+        return None
+    main, preview = pair
+    return PhotoJob(
+        source=main.resolve(),
+        preview=preview.resolve(),
+        person=slugify_person(folder.name, "00000000"),
+        root=folder.resolve(),
+        compact=True,
+    )
+
+
+def pending_photos() -> list[PhotoJob]:
+    try:
+        entries = list(FOTOS_ENTRADA.iterdir())
     except OSError:
         return []
 
-    def sort_key(path: Path) -> tuple[int, str]:
-        try:
-            return (path.stat().st_mtime_ns, path.name)
-        except OSError:
-            return (0, path.name)
+    jobs: list[PhotoJob] = []
+    for path in entries:
+        if path.is_dir():
+            job = special_job_for_folder(path)
+            if job is not None:
+                jobs.append(job)
+        elif is_photo_candidate(path):
+            jobs.append(PhotoJob(source=path))
 
-    return sorted(candidates, key=sort_key)
+    def sort_key(job: PhotoJob) -> tuple[int, str]:
+        try:
+            return (job.source.stat().st_mtime_ns, job.source.name)
+        except OSError:
+            return (0, job.source.name)
+
+    return sorted(jobs, key=sort_key)
 
 
 class PhotoEventHandler(FileSystemEventHandler):
@@ -4539,14 +5070,12 @@ class PhotoEventHandler(FileSystemEventHandler):
         self.service = service
 
     def on_created(self, event: FileSystemEvent) -> None:
-        if not event.is_directory:
-            self.service.enqueue(Path(event.src_path))
+        self.service.enqueue(Path(event.src_path))
 
     def on_moved(self, event: FileSystemEvent) -> None:
-        if not event.is_directory:
-            destination = getattr(event, "dest_path", "")
-            if destination:
-                self.service.enqueue(Path(destination))
+        destination = getattr(event, "dest_path", "")
+        if destination:
+            self.service.enqueue(Path(destination))
 
 
 class WatcherService:
@@ -4554,7 +5083,7 @@ class WatcherService:
         self.pipeline = pipeline
         self.stop_event = threading.Event()
         self.observer = Observer()
-        self.queue: queue.Queue[Path | None] = queue.Queue()
+        self.queue: queue.Queue[PhotoJob | None] = queue.Queue()
         self.pending: set[Path] = set()
         self.pending_lock = threading.Lock()
         self.worker = threading.Thread(
@@ -4568,18 +5097,33 @@ class WatcherService:
             resolved = path.expanduser().resolve()
         except OSError:
             return
-        if not is_photo_candidate(resolved):
-            return
+        job: PhotoJob | None = None
+        if resolved.is_dir():
+            job = special_job_for_folder(resolved)
+        elif resolved.is_file():
+            parent = resolved.parent
+            if parent != FOTOS_ENTRADA and (
+                parent.name.lower().startswith("profesor_")
+                or parent.name.lower().startswith("estudiante_")
+            ):
+                job = special_job_for_folder(parent)
+            elif parent == FOTOS_ENTRADA and is_photo_candidate(resolved):
+                job = PhotoJob(source=resolved)
+        if job is not None:
+            self.enqueue_job(job)
+
+    def enqueue_job(self, job: PhotoJob) -> None:
+        key = job.root or job.source
         with self.pending_lock:
-            if resolved in self.pending:
+            if key in self.pending:
                 return
-            self.pending.add(resolved)
+            self.pending.add(key)
         LOG.info(
-            "Foto detectada: %s (%d en cola).",
-            resolved.name,
+            "Origen detectado: %s (%d en cola).",
+            key.name,
             self.queue.qsize() + 1,
         )
-        self.queue.put(resolved)
+        self.queue.put(job)
 
     def _worker(self) -> None:
         while not self.stop_event.is_set():
@@ -4589,29 +5133,30 @@ class WatcherService:
                 continue
             if item is None:
                 break
+            key = item.root or item.source
             if self.stop_event.is_set():
                 with self.pending_lock:
-                    self.pending.discard(item)
+                    self.pending.discard(key)
                 continue
             try:
                 self.pipeline.process_photo(item)
             except Exception as exc:
                 LOG.error(
-                    "[FALLO] %s: %s. La foto queda en fotos_entrada para reintentar.",
-                    item.name,
+                    "[FALLO] %s: %s. El origen queda en fotos_entrada para reintentar.",
+                    key.name,
                     exc,
                 )
                 LOG.debug("Detalle del fallo", exc_info=True)
             finally:
                 with self.pending_lock:
-                    self.pending.discard(item)
+                    self.pending.discard(key)
 
-    def _scan_existing(self) -> None:
+    def _scan_existing(self, silent: bool = False) -> None:
         candidates = pending_photos()
-        if not candidates:
+        if not candidates and not silent:
             LOG.info("No hay fotos pendientes al arrancar.")
-        for path in candidates:
-            self.enqueue(path)
+        for job in candidates:
+            self.enqueue_job(job)
 
     def _handle_signal(self, signum: int, _frame: Any) -> None:
         LOG.info("Señal %s recibida; cerrando el vigilante…", signum)
@@ -4620,7 +5165,9 @@ class WatcherService:
     def run(self, process_existing: bool = True) -> None:
         FOTOS_ENTRADA.mkdir(parents=True, exist_ok=True)
         handler = PhotoEventHandler(self)
-        self.observer.schedule(handler, str(FOTOS_ENTRADA), recursive=False)
+        # Recursivo: una carpeta copiada puede crear el directorio antes que
+        # 1.jpg y 2.jpg; los eventos internos permiten reintentar el job.
+        self.observer.schedule(handler, str(FOTOS_ENTRADA), recursive=True)
         self.observer.start()
         self.worker.start()
 
@@ -4728,8 +5275,9 @@ def configure_logging(level: str) -> None:
 def parse_args(argv: Sequence[str] | None = None) -> argparse.Namespace:
     parser = argparse.ArgumentParser(
         description=(
-            "Convierte fotos de feria en 180 sprites de pelea usando 1 ancla "
-            "y 5 hojas 6x6."
+            "Convierte fotos de feria en sprites de pelea. El modo estándar es "
+            "el set compacto de 108 frames/3 hojas; --full genera el set legacy "
+            "de 180 frames/5 hojas."
         )
     )
     parser.add_argument(
@@ -4742,6 +5290,22 @@ def parse_args(argv: Sequence[str] | None = None) -> argparse.Namespace:
         type=Path,
         default=None,
         help="procesa una sola foto concreta y termina",
+    )
+    parser.add_argument(
+        "--compact",
+        action="store_true",
+        help=(
+            "compatibilidad: el set compacto de 108 frames/3 hojas ya es el "
+            "modo predeterminado para fotos sueltas y carpetas especiales"
+        ),
+    )
+    parser.add_argument(
+        "--full",
+        action="store_true",
+        help=(
+            "legacy: para una foto suelta, genera el set completo de 180 "
+            "frames/5 hojas en lugar del compacto"
+        ),
     )
     parser.add_argument(
         "--force",
@@ -4780,14 +5344,14 @@ def parse_args(argv: Sequence[str] | None = None) -> argparse.Namespace:
     return parser.parse_args(argv)
 
 
-def process_batch(pipeline: FairSpritePipeline, sources: Iterable[Path]) -> int:
+def process_batch(pipeline: FairSpritePipeline, sources: Iterable[PhotoJob]) -> int:
     failures = 0
-    for source in sources:
+    for job in sources:
         try:
-            pipeline.process_photo(source)
+            pipeline.process_photo(job)
         except Exception as exc:
             failures += 1
-            LOG.error("[FALLO] %s: %s", source.name, exc)
+            LOG.error("[FALLO] %s: %s", job.source.name, exc)
             LOG.debug("Detalle del fallo", exc_info=True)
     return 1 if failures else 0
 
@@ -4797,13 +5361,28 @@ def run_pipeline_mode(pipeline: FairSpritePipeline, args: argparse.Namespace) ->
         source = args.photo.expanduser()
         if not source.is_absolute():
             source = (Path.cwd() / source).resolve()
-        if not source.exists() or not source.is_file():
-            LOG.error("La foto indicada no existe o no es un archivo: %s", source)
+        if not source.exists():
+            LOG.error("La foto indicada no existe: %s", source)
+            return 2
+        if source.is_dir():
+            job = special_job_for_folder(source, require_gate=False)
+            if job is None:
+                LOG.error(
+                    "La carpeta %s no es un caso especial válido: debe empezar "
+                    "por profesor_/estudiante_ y tener 1.* y 2.*.",
+                    source,
+                )
+                return 2
+            return process_batch(pipeline, [job])
+        if not source.is_file():
+            LOG.error("La foto indicada no es un archivo: %s", source)
             return 2
         if source.suffix.lower() not in IMAGE_EXTENSIONS:
             LOG.error("Formato de imagen no soportado: %s", source.suffix)
             return 2
-        return process_batch(pipeline, [source])
+        return process_batch(
+            pipeline, [PhotoJob(source=source, compact=not args.full)]
+        )
 
     if args.once:
         sources = pending_photos()
@@ -4821,10 +5400,19 @@ def run_pipeline_mode(pipeline: FairSpritePipeline, args: argparse.Namespace) ->
 def log_project_config() -> None:
     LOG.info("Proyecto: %s", ROOT)
     LOG.info(
-        "Catálogo validado: %d animaciones, %d frames, %d hojas de %dx%d.",
+        "Catálogo normal: %d animaciones, %d frames, %d hojas de %dx%d.",
         len(ANIMATIONS),
         len(FRAMES),
         SHEET_COUNT,
+        SHEET_COLUMNS,
+        SHEET_ROWS,
+    )
+    LOG.info(
+        "Catálogo compacto estándar: %d animaciones, %d frames, %d hojas de "
+        "%dx%d (fotos sueltas y carpetas especiales 1/2).",
+        len(COMPACT_CATALOG.animations),
+        COMPACT_CATALOG.total_frames,
+        COMPACT_CATALOG.sheet_count,
         SHEET_COLUMNS,
         SHEET_ROWS,
     )
@@ -4917,6 +5505,33 @@ def dry_run_report() -> int:
                 "6x3 es experimental: valida hoja por hoja antes de lanzar el set "
                 "completo."
             )
+    compact_grids = SHEET_FALLBACK_GRIDS or (
+        (BATCH_GRID_COLS, BATCH_GRID_ROWS),
+    )
+    first_grid = compact_grids[0]
+    last_grid = compact_grids[-1]
+    first_batches = COMPACT_CATALOG.sheet_count * (
+        FRAMES_PER_SHEET // (first_grid[0] * first_grid[1])
+    )
+    last_batches = COMPACT_CATALOG.sheet_count * (
+        FRAMES_PER_SHEET // (last_grid[0] * last_grid[1])
+    )
+    # Incluye ancla + preview especial de la foto 2.
+    compact_best = first_batches + 2
+    compact_worst = last_batches + 2
+    LOG.info(
+        "Compacto estándar (108 frames/3 hojas, fotos sueltas y especiales): "
+        "%d imágenes ≈ USD %.3f con %dx%d; %d imágenes ≈ USD %.3f con %dx%d "
+        "(ancla + preview).",
+        compact_best,
+        compact_best * IMAGE_PRICE_USD,
+        first_grid[0],
+        first_grid[1],
+        compact_worst,
+        compact_worst * IMAGE_PRICE_USD,
+        last_grid[0],
+        last_grid[1],
+    )
     LOG.info(
         "Fallback recomendado: 4x3/1536 (15 lotes, ~USD 0.256) o "
         "3x3/1536 (20 lotes, ~USD 0.336)."

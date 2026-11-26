@@ -311,6 +311,37 @@ func crear_boton_luchador(fighter_data: Dictionary) -> TextureButton:
 	btn.texture_normal = load_texture_runtime(fighter_data["icon_path"], "portrait.png")
 	return btn
 
+func _input(event: InputEvent) -> void:
+	if event is InputEventJoypadButton:
+		_manejar_boton_mando(event as InputEventJoypadButton)
+
+func _manejar_boton_mando(event: InputEventJoypadButton) -> void:
+	if not event.pressed or total_fighters.is_empty() or p1_confirmed:
+		return
+	var movio := false
+	match event.button_index:
+		JOY_BUTTON_DPAD_LEFT:
+			p1_index = mover_indice_2d(p1_index, "IZQUIERDA")
+			movio = true
+		JOY_BUTTON_DPAD_RIGHT:
+			p1_index = mover_indice_2d(p1_index, "DERECHA")
+			movio = true
+		JOY_BUTTON_DPAD_UP:
+			p1_index = mover_indice_2d(p1_index, "ARRIBA")
+			movio = true
+		JOY_BUTTON_DPAD_DOWN:
+			p1_index = mover_indice_2d(p1_index, "ABAJO")
+			movio = true
+		JOY_BUTTON_A, JOY_BUTTON_START:
+			confirmar_p1()
+			marcar_entrada_manejada()
+			return
+	if movio:
+		p1_pending_id = ""
+		actualizar_vista_p1()
+		actualizar_instrucciones()
+		marcar_entrada_manejada()
+
 func _unhandled_input(event: InputEvent) -> void:
 	if total_fighters.is_empty():
 		return
@@ -393,11 +424,11 @@ func actualizar_vista_p2() -> void:
 
 func actualizar_instrucciones() -> void:
 	if not p1_confirmed and not p2_confirmed:
-		instructions_label.text = "P1: W/A/S/D + Espacio  |  P2: Flechas + Enter"
+		instructions_label.text = "P1: W/A/S/D + Espacio o cruceta/Cross  |  P2: Flechas + Enter"
 	elif p1_confirmed and not p2_confirmed:
 		instructions_label.text = "P1 LISTO — Esperando a P2 (Flechas + Enter)"
 	elif not p1_confirmed and p2_confirmed:
-		instructions_label.text = "P2 LISTO — Esperando a P1 (W/A/S/D + Espacio)"
+		instructions_label.text = "P2 LISTO — Esperando a P1 (W/A/S/D + Espacio o mando)"
 
 func confirmar_p1() -> void:
 	var current_fighter: Dictionary = total_fighters[p1_index]

@@ -31,6 +31,8 @@ fi
 
 echo "== Feria Sprites =="
 echo "API local: http://127.0.0.1:8765"
+echo "[modo] compacto 108 frames / 3 hojas por defecto (--full = legacy 180/5)"
+echo "[especiales] ESPECIALES_AUTO=${ESPECIALES_AUTO:-0} (1 = procesar carpetas 1/2)"
 
 if command -v adb >/dev/null 2>&1; then
     DEVICE="$(adb devices | awk 'NR > 1 && $2 == "device" {print $1; exit}')"

@@ -1,10 +1,11 @@
 #!/usr/bin/env python3
-"""Empaqueta un luchador desde las 5 hojas 6x6 ya generadas.
+"""Empaqueta un luchador desde las hojas 6x6 ya generadas.
 
-Salida por defecto en sprites_salida/<persona>/:
+El manifest decide el tamaño: set normal (5 hojas/180 frames) o compacto
+(3 hojas/108 frames). Salida por defecto en sprites_salida/<persona>/:
   - portrait.png      256x256 RGBA, busto desde la celda 1,1 de hoja_01
-  - preview.png       256x256 RGBA, pose de presentación desde hoja_02
-  - spritesheet.png   1536x7680 RGBA, layout A: 6 columnas x 30 filas
+  - preview.png       256x256 RGBA, pose de presentación
+  - spritesheet.png   layout A: 6 columnas x (6 filas por hoja x hojas)
   - pack.json         metadatos de escala, layout y fuentes
 
 Preview: por defecto la celda (3,3) de hoja_02, que corresponde al frame 51
@@ -12,6 +13,12 @@ y a la pose extendida de punch_neutral. La celda se elige en .env:
 
     PREVIEW_SHEET=2
     PREVIEW_CELL=3,3        # fila,columna (también acepta 3.3 o 3x3)
+
+También se puede elegir por animación + índice, que sobrevive a reordenar
+las hojas (necesario para el set compacto):
+
+    PREVIEW_ANIMATION=special_1
+    PREVIEW_INDEX=2         # índice 0-based dentro de la animación
 
 Así todos los luchadores pueden usar el mismo encuadre salvo que se cambie
 explícitamente la configuración; el pack.json registra la celda usada.
@@ -204,6 +211,45 @@ def pose_for_frame(base: Path, frame_number: int) -> dict:
     return {}
 
 
+def resolve_preview(
+    base: Path,
+    default_frame: int,
+    total_frames: int,
+) -> tuple[int, dict, str]:
+    """Resuelve el frame de preview por animación+índice o por hoja/celda."""
+    animation_id = os.environ.get("PREVIEW_ANIMATION", "").strip()
+    if not animation_id:
+        return (
+            default_frame,
+            pose_for_frame(base, default_frame),
+            "PREVIEW_SHEET / PREVIEW_CELL (.env)",
+        )
+    index = _env_int("PREVIEW_INDEX", 0, 0, total_frames - 1)
+    manifest_path = base / "manifest.json"
+    if not manifest_path.exists():
+        raise SystemExit(
+            f"[error] falta {manifest_path} para resolver el preview especial."
+        )
+    manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+    animation = next(
+        (a for a in manifest.get("animations", []) if a.get("id") == animation_id),
+        None,
+    )
+    if animation is None:
+        raise SystemExit(
+            f"[error] preview: no existe la animación {animation_id!r} en el manifest."
+        )
+    count = int(animation.get("frame_count", 0))
+    if not 0 <= index < count:
+        raise SystemExit(
+            f"[error] preview: índice {index} fuera de rango para "
+            f"{animation_id} (0..{count - 1})."
+        )
+    frame = int(animation.get("start_frame", 1)) + index
+    pose = {"id": animation_id, "label": animation.get("label", "")}
+    return frame, pose, "PREVIEW_ANIMATION / PREVIEW_INDEX (.env)"
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--person", required=True)
@@ -230,11 +276,51 @@ def main() -> int:
 
     base = SPRITES_SALIDA / args.person
     frames_dir = base / "frames"
+    manifest_path = base / "manifest.json"
+    if not manifest_path.exists():
+        raise SystemExit(f"[error] {args.person}: falta {manifest_path}.")
+    manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+    total_frames = int(manifest.get("frame_count") or TOTAL_FRAMES)
+    sheet_grid = manifest.get("sheet_grid") or {}
+    rows_per_sheet = int(sheet_grid.get("rows") or ROWS_PER_SHEET)
+    sheet_count = int(sheet_grid.get("sheet_count") or SHEET_COUNT)
+    sheet_rows = rows_per_sheet * sheet_count
+    legacy_to_compact = manifest.get("legacy_to_compact") or {}
+
     frames = sorted(frames_dir.glob("frame_*.png"))
-    if len(frames) != TOTAL_FRAMES:
+    if len(frames) != total_frames:
         raise SystemExit(
-            f"[error] {args.person}: hay {len(frames)} frames; se esperan {TOTAL_FRAMES}."
+            f"[error] {args.person}: hay {len(frames)} frames; "
+            f"se esperan {total_frames}."
         )
+
+    # La celda de preview por defecto es la misma pose que el set normal
+    # (punch_neutral extendido). En un manifest compacto se traduce del frame
+    # legacy al frame compacto equivalente.
+    default_preview_frame = PREVIEW_FRAME
+    if legacy_to_compact:
+        mapped = legacy_to_compact.get(str(PREVIEW_FRAME))
+        if mapped is None:
+            raise SystemExit(
+                f"[error] preview por defecto F{PREVIEW_FRAME:03d} no existe "
+                "en el set compacto; configurá PREVIEW_ANIMATION/PREVIEW_INDEX."
+            )
+        default_preview_frame = int(mapped)
+    if not 1 <= default_preview_frame <= total_frames:
+        raise SystemExit(
+            f"[error] preview F{default_preview_frame:03d} fuera del set "
+            f"de {total_frames} frames."
+        )
+
+    preview_frame, preview_pose, preview_configured_by = resolve_preview(
+        base, default_preview_frame, total_frames
+    )
+    preview_animation = os.environ.get("PREVIEW_ANIMATION", "").strip()
+    preview_index = (
+        _env_int("PREVIEW_INDEX", 0, 0, total_frames - 1)
+        if preview_animation
+        else None
+    )
 
     images = [Image.open(path).convert("RGBA") for path in frames]
     heights = upright_heights(images)
@@ -261,7 +347,7 @@ def main() -> int:
 
     sheet = Image.new(
         "RGBA",
-        (COLS * CELL, SHEET_ROWS * CELL),
+        (COLS * CELL, sheet_rows * CELL),
         (0, 0, 0, 0),
     )
     frame_meta: list[dict] = []
@@ -280,10 +366,9 @@ def main() -> int:
     if portrait.getchannel("A").getbbox() is None:
         raise SystemExit("[error] el portrait salió vacío.")
 
-    preview, preview_meta = render_cell(images[PREVIEW_FRAME - 1], scale)
+    preview, preview_meta = render_cell(images[preview_frame - 1], scale)
     if preview.getchannel("A").getbbox() is None:
         raise SystemExit("[error] el preview salió vacío.")
-    preview_pose = pose_for_frame(base, PREVIEW_FRAME)
     if preview_meta["limited"]:
         warnings.append(
             f"preview: limitado a 250 px por {preview_meta['limited']}"
@@ -299,6 +384,12 @@ def main() -> int:
     preview.save(preview_path, format="PNG", compress_level=6)
     sheet.save(sheet_path, format="PNG", compress_level=6)
 
+    preview_sheet = (preview_frame - 1) // (COLS * ROWS_PER_SHEET) + 1
+    preview_row = (
+        (preview_frame - 1) % (COLS * ROWS_PER_SHEET)
+    ) // COLS + 1
+    preview_column = (preview_frame - 1) % COLS + 1
+
     payload = {
         "schema_version": 1,
         "person": args.person,
@@ -313,11 +404,11 @@ def main() -> int:
             "file": "spritesheet.png",
             "layout": "A",
             "columns": COLS,
-            "rows": SHEET_ROWS,
+            "rows": sheet_rows,
             "cell_px": CELL,
             "width": COLS * CELL,
-            "height": SHEET_ROWS * CELL,
-            "frame_count": TOTAL_FRAMES,
+            "height": sheet_rows * CELL,
+            "frame_count": total_frames,
             "background": "transparent",
             "bottom_margin_px": BOTTOM_MARGIN,
             "foot_baseline_y": CELL - BOTTOM_MARGIN - 1,
@@ -332,17 +423,24 @@ def main() -> int:
             "file": "preview.png",
             "size_px": CELL,
             "source": (
-                f"hojas/hoja_0{PREVIEW_SHEET}.png celda "
-                f"{PREVIEW_ROW},{PREVIEW_COLUMN} "
-                f"(frames/frame_{PREVIEW_FRAME:03d}.png)"
+                f"manifest:{preview_animation} indice {preview_index} "
+                f"(frames/frame_{preview_frame:03d}.png)"
+                if preview_animation
+                else (
+                    f"hojas/hoja_{preview_sheet:02d}.png celda "
+                    f"{preview_row},{preview_column} "
+                    f"(frames/frame_{preview_frame:03d}.png)"
+                )
             ),
-            "sheet": PREVIEW_SHEET,
-            "row": PREVIEW_ROW,
-            "column": PREVIEW_COLUMN,
-            "frame": PREVIEW_FRAME,
+            "sheet": None if preview_animation else preview_sheet,
+            "row": None if preview_animation else preview_row,
+            "column": None if preview_animation else preview_column,
+            "animation": preview_animation or None,
+            "index": preview_index,
+            "frame": preview_frame,
             "pose": preview_pose.get("id", ""),
             "pose_label": preview_pose.get("label", ""),
-            "configured_by": "PREVIEW_SHEET / PREVIEW_CELL (.env)",
+            "configured_by": preview_configured_by,
             "background": "transparent",
             "cell_rect": preview_meta["cell_rect"],
             "bottom_y": preview_meta["bottom_y"],
@@ -350,6 +448,8 @@ def main() -> int:
         "frames": frame_meta,
         "warnings": warnings[:20],
     }
+    if "catalog" in manifest:
+        payload["catalog"] = manifest["catalog"]
     pack_path.write_text(
         json.dumps(payload, ensure_ascii=False, indent=2) + "\n",
         encoding="utf-8",

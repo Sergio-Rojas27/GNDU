@@ -1,7 +1,9 @@
 package com.feria.sprites.ui
 
 import android.Manifest
+import android.content.Context
 import android.content.pm.PackageManager
+import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.camera.core.CameraSelector
@@ -25,6 +27,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -47,6 +50,7 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.feria.sprites.Role
 import com.feria.sprites.UiState
 import java.io.File
+import java.io.IOException
 
 @Composable
 fun ColumnScope.CameraScreen(
@@ -71,6 +75,17 @@ fun ColumnScope.CameraScreen(
         if (!granted) onError("Se necesita permiso de cámara.")
     }
     var imageCapture by remember { mutableStateOf<ImageCapture?>(null) }
+    val galleryLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.GetContent()
+    ) { uri ->
+        if (uri != null) {
+            try {
+                onCaptured(copyGalleryImage(context, uri))
+            } catch (error: Exception) {
+                onError(error.message ?: "No se pudo abrir la imagen de la galería.")
+            }
+        }
+    }
 
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         Role.entries.forEach { role ->
@@ -152,6 +167,14 @@ fun ColumnScope.CameraScreen(
         Text("Capturar foto")
     }
 
+    OutlinedButton(
+        onClick = { galleryLauncher.launch("image/*") },
+        enabled = state.name.isNotBlank(),
+        modifier = Modifier.fillMaxWidth(),
+    ) {
+        Text("Cargar desde galería")
+    }
+
     Text(
         text = "La foto se envía al render cuando la aceptes.",
         style = MaterialTheme.typography.bodySmall,
@@ -164,6 +187,29 @@ fun ColumnScope.CameraScreen(
         modifier = Modifier.fillMaxWidth(),
     ) {
         Text("Ver resultados")
+    }
+}
+
+private fun copyGalleryImage(context: Context, uri: Uri): File {
+    val file = File(context.cacheDir, "galeria_${System.currentTimeMillis()}.jpg")
+    try {
+        val input = context.contentResolver.openInputStream(uri)
+            ?: throw IOException("No se pudo leer la imagen seleccionada.")
+        input.use { source ->
+            file.outputStream().use { destination ->
+                source.copyTo(destination)
+            }
+        }
+        if (file.length() == 0L) {
+            throw IOException("La imagen seleccionada está vacía.")
+        }
+        if (file.length() > 25L * 1024L * 1024L) {
+            throw IOException("La imagen es demasiado grande; elegí otra.")
+        }
+        return file
+    } catch (error: Exception) {
+        file.delete()
+        throw error
     }
 }
 
