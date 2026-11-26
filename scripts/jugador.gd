@@ -39,7 +39,7 @@ const DANIOS_ATAQUE: Dictionary = {
 
 # Empuje base (x, y) de cada ataque. La X se invierte según la mirada.
 const EMPUJES_ATAQUE: Dictionary = {
-	"ataque_golpe": Vector2(-110.0, 0.0),
+	"ataque_golpe": Vector2(160.0, 0.0),
 	"ataque_patada": Vector2(280.0, 0.0),
 	"ataque_punio_arriba": Vector2(180.0, -300.0),
 	"ataque_patada_arriba": Vector2(160.0, -300.0),
@@ -1696,8 +1696,16 @@ func _physics_process(delta: float) -> void:
 				actualizar_animacion("Tumbar")
 			elif rebotes_restantes > 0:
 				rebotes_restantes -= 1
-				velocity.y = -400.0
-				velocity.x *= 0.5
+				velocity.y = -480.0
+				var dir_rebote := 1.0
+				if rival and is_instance_valid(rival):
+					dir_rebote = 1.0 if global_position.x >= rival.global_position.x else -1.0
+				else:
+					dir_rebote = -1.0 if (sprite and sprite.flip_h) else 1.0
+				if absf(velocity.x) < 80.0:
+					velocity.x = dir_rebote * 260.0
+				else:
+					velocity.x = dir_rebote * maxf(absf(velocity.x) * 0.6, 200.0)
 				estado_actual = "caida_rebote"
 			else:
 				_iniciar_levantarse_del_suelo()
@@ -1719,7 +1727,8 @@ func _physics_process(delta: float) -> void:
 			if input_nucleo2["move_y"] == 1: 
 				direccion_lanzamiento = Vector2(0, -900)
 			elif input_nucleo2["move_y"] == -1: 
-				direccion_lanzamiento = Vector2(0, 1000) 
+				# Lanzamiento contra el piso con impulso diagonal para provocar rebote claro
+				direccion_lanzamiento = Vector2(240 * direccion_mirada, 1000) 
 			elif input_nucleo2["move_x"] != 0: 
 				var empuja_adelante = (input_nucleo2["move_x"] > 0) == mirando_derecha
 				if empuja_adelante:
@@ -1736,12 +1745,14 @@ func _physics_process(delta: float) -> void:
 				var m_lanz := clampf(multiplicador_personaje, 0.5, 1.0)
 				rival_agarrado.ser_lanzado(direccion_lanzamiento * m_lanz, _danio_lanzamiento_final)
 				_limpiar_movimientos_especiales()
+				_cooldown_ataque = 0.15
 				estado_actual = "reposo"
 				actualizar_animacion("Reposo")
 				rival_agarrado = null
-			elif tiempo_agarre >= 1.5: 
+			elif tiempo_agarre >= 0.8: 
 				rival_agarrado.liberar_agarre()
 				_limpiar_movimientos_especiales()
+				_cooldown_ataque = 0.15
 				estado_actual = "reposo"
 				actualizar_animacion("Reposo")
 				rival_agarrado = null
@@ -2159,7 +2170,11 @@ func _danio_segun_ataque() -> float:
 	return clampf(danio_base, min_permitido, max_permitido)
 
 func _empuje_segun_ataque() -> Vector2:
-	var direccion := -1.0 if (sprite and sprite.flip_h) else 1.0
+	var direccion := 1.0
+	if rival and is_instance_valid(rival):
+		direccion = 1.0 if rival.global_position.x >= global_position.x else -1.0
+	else:
+		direccion = -1.0 if (sprite and sprite.flip_h) else 1.0
 	if estado_actual == "ataque_doble_patada" and _fase_doble_patada == 1:
 		return Vector2(_empuje_doble_patada_f1_final.x * direccion, _empuje_doble_patada_f1_final.y)
 	var empuje_final: Vector2 = _empujes_ataque_final.get(estado_actual, Vector2(150.0, 0.0) * clampf(multiplicador_personaje, 0.5, 1.0))
@@ -2259,7 +2274,12 @@ func recibir_ataque(cantidad: float, empuje: Vector2, atacante_id: int, altura: 
 		var danio_aplicado := clampf(float(cantidad), DANIO_MINIMO * 0.5, DANIO_MAXIMO)
 		current_hp = maxf(0.0, current_hp - danio_aplicado)
 		estado_actual = "dano"
-		velocity = empuje
+		if not is_on_floor():
+			# Reacción de impacto en el aire (Air Juggle / daño aéreo)
+			var impulso_aereo_y = empuje.y if empuje.y < -120.0 else -320.0
+			velocity = Vector2(empuje.x, impulso_aereo_y)
+		else:
+			velocity = empuje
 		_en_mareo = (altura == "ROMPE_GUARDIA")
 		if altura == "REBOTE_SUAVE":
 			if not is_on_floor():
@@ -2283,6 +2303,7 @@ func recibir_ataque(cantidad: float, empuje: Vector2, atacante_id: int, altura: 
 			estado_actual = "derrota"
 			imprimir_evento_combate("KO", atacante_id, player_id, 0, combo_atacante)
 			actualizar_animacion("Tumbar")
+			_activar_efecto_golpe_final()
 		else:
 			_stun_seq += 1
 			if _en_mareo:
@@ -2319,11 +2340,12 @@ func ser_lanzado(fuerza_vector: Vector2, danio_recibido: float = DANIO_LANZAMIEN
 	if current_hp <= 0:
 		estado_actual = "derrota"
 		imprimir_evento_combate("KO", rival.player_id if rival else 0, player_id, 0, combo_atacante)
+		_activar_efecto_golpe_final()
 	else:
 		_seguridad_levantarse(_lanzamiento_seq)
 
 func _seguridad_levantarse(numero_lanzamiento: int) -> void:
-	await get_tree().create_timer(1.5).timeout
+	await get_tree().create_timer(1.0).timeout
 	if numero_lanzamiento != _lanzamiento_seq:
 		return
 	if estado_actual in ["lanzado", "caida_rebote"] and is_on_floor():
@@ -2337,12 +2359,28 @@ func _iniciar_levantarse_del_suelo() -> void:
 	desactivar_todas_hitboxes()
 	actualizar_animacion("Tumbar")
 	
-	await get_tree().create_timer(0.3).timeout
+	await get_tree().create_timer(0.2).timeout
 	if estado_actual != "en_suelo":
 		return
 		
 	estado_actual = "agachado" if input_nucleo2["move_y"] == -1 else "reposo"
 	actualizar_animacion("Agachado" if input_nucleo2["move_y"] == -1 else "Reposo")
+
+func _activar_efecto_golpe_final() -> void:
+	Engine.time_scale = 0.25
+	var esc = get_parent()
+	if esc and esc.has_method("activar_efecto_golpe_final"):
+		var es_victoria_definitiva := false
+		if "rounds_j1" in esc and "rounds_j2" in esc and "max_rounds" in esc:
+			var ganador_id = 2 if player_id == 1 else 1
+			var r1 = esc.rounds_j1 + (1 if ganador_id == 1 else 0)
+			var r2 = esc.rounds_j2 + (1 if ganador_id == 2 else 0)
+			if r1 >= esc.max_rounds or r2 >= esc.max_rounds:
+				es_victoria_definitiva = true
+		esc.activar_efecto_golpe_final(es_victoria_definitiva)
+	else:
+		await get_tree().create_timer(1.0, true, false, true).timeout
+		Engine.time_scale = 1.0
 
 func _aplicar_limites_camara() -> void:
 	var cam = get_viewport().get_camera_2d()
@@ -2484,6 +2522,7 @@ func _publicar_en_bus_central(evento_json: Dictionary) -> void:
 
 # --- REINICIO DE ROUND Y VISUALIZADOR DEBUG ---
 func reiniciar_para_round(posicion_inicial: Vector2) -> void:
+	Engine.time_scale = 1.0
 	global_position = posicion_inicial
 	velocity = Vector2.ZERO
 	current_hp = max_hp

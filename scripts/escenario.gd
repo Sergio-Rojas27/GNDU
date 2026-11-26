@@ -18,6 +18,7 @@ signal on_combat_event(evento: Dictionary)
 @export var label_rounds_j2: Label
 @export var boton_hitboxes: Button
 @export var boton_reiniciar: Button
+@export var fondo_rojo: ColorRect
 
 const MAX_ROUNDS: int = 2
 
@@ -73,6 +74,9 @@ func _ready() -> void:
 	if boton_reiniciar:
 		boton_reiniciar.visible = true
 		boton_reiniciar.pressed.connect(_on_boton_reiniciar_pressed)
+
+	if fondo_rojo:
+		fondo_rojo.visible = false
 		
 	_actualizar_labels_rounds()
 
@@ -116,6 +120,8 @@ func _finalizar_round(ganador_id: int) -> void:
 
 	var j1_gana_combate = (rounds_j1 >= max_rounds)
 	var j2_gana_combate = (rounds_j2 >= max_rounds)
+	var es_victoria_partida := (j1_gana_combate or j2_gana_combate)
+	activar_efecto_golpe_final(es_victoria_partida)
 
 	if j1_gana_combate and j2_gana_combate:
 		finalizar_combate("¡EMPATE DEFINITIVO!\n¡DOBLE KO!")
@@ -184,10 +190,24 @@ func finalizar_combate(mensaje: String) -> void:
 	if boton_reiniciar:
 		boton_reiniciar.visible = true
 
+func activar_efecto_golpe_final(es_victoria_partida: bool) -> void:
+	Engine.time_scale = 0.25
+	if es_victoria_partida and fondo_rojo:
+		fondo_rojo.visible = true
+	
+	# Usar un temporizador desacoplado de la escala de tiempo para durar 1 segundo exacto en tiempo real
+	await get_tree().create_timer(1.0, true, false, true).timeout
+	Engine.time_scale = 1.0
+	if fondo_rojo:
+		fondo_rojo.visible = false
+
 func _on_boton_reiniciar_pressed() -> void:
 	reiniciar_combate_completo()
 
 func reiniciar_combate_completo() -> void:
+	Engine.time_scale = 1.0
+	if fondo_rojo:
+		fondo_rojo.visible = false
 	_reinicio_seq += 1
 	var seq_actual := _reinicio_seq
 	combate_finalizado = false

@@ -656,7 +656,7 @@ size = Vector2(150, 247.75)
 size = Vector2(150, 121.5)
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_ukvfq"]
-size = Vector2(143, 124)
+size = Vector2(150, 180)
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_67qoh"]
 size = Vector2(114.75, 89)
@@ -716,7 +716,7 @@ debug_color = Color(0.9843137, 0, 0.33333334, 0.101960786)
 [node name="Hitbox-Alta" type="Area2D" parent="." unique_id=1655027874]
 
 [node name="HitboxArea" type="CollisionShape2D" parent="Hitbox-Alta" unique_id=4613849]
-position = Vector2(74, -100)
+position = Vector2(74, -125)
 shape = SubResource("RectangleShape2D_ukvfq")
 debug_color = Color(0, 0.5596874, 0.8895528, 0.41960785)
 

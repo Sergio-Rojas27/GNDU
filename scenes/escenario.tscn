@@ -42,7 +42,7 @@ corner_radius_bottom_left = 8
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_g4v7s"]
 size = Vector2(2032, 33)
 
-[node name="Escenario (Prueba)" type="Node2D" unique_id=1323861093 node_paths=PackedStringArray("jugador1", "jugador2", "texto_tiempo", "reloj_combate", "barra_vida_j1", "barra_vida_j2", "texto_victoria", "label_rounds_j1", "label_rounds_j2", "boton_hitboxes", "boton_reiniciar")]
+[node name="Escenario (Prueba)" type="Node2D" unique_id=1323861093 node_paths=PackedStringArray("jugador1", "jugador2", "texto_tiempo", "reloj_combate", "barra_vida_j1", "barra_vida_j2", "texto_victoria", "label_rounds_j1", "label_rounds_j2", "boton_hitboxes", "boton_reiniciar", "fondo_rojo")]
 position = Vector2(1, 0)
 script = ExtResource("1_5uytk")
 jugador1 = NodePath("Jugador")
@@ -56,6 +56,7 @@ label_rounds_j1 = NodePath("CanvasLayer/Control/Rounds_P1")
 label_rounds_j2 = NodePath("CanvasLayer/Control/Rounds_P2")
 boton_hitboxes = NodePath("CanvasLayer/Control/Boton_Hitboxes")
 boton_reiniciar = NodePath("CanvasLayer/Control/Boton_Reiniciar")
+fondo_rojo = NodePath("Fondo_Rojo")
 
 [node name="CanvasLayer" type="CanvasLayer" parent="." unique_id=1085862283]
 
@@ -163,6 +164,14 @@ texture = ExtResource("2_wynv6")
 position = Vector2(944.3605, 989.9668)
 scale = Vector2(3.1948586, 1.8756921)
 texture = ExtResource("3_okbv4")
+
+[node name="Fondo_Rojo" type="ColorRect" parent="." unique_id=777888999]
+visible = false
+offset_left = -1000.0
+offset_top = -600.0
+offset_right = 3000.0
+offset_bottom = 1800.0
+color = Color(0.85, 0.05, 0.08, 1)
 
 [node name="ColisionEscenario" type="StaticBody2D" parent="." unique_id=2063510594]
 
