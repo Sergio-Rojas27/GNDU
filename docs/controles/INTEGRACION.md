@@ -414,6 +414,24 @@ Si no tienes mando, puedes probar a ambos jugadores en el mismo teclado. Algunos
 teclados no registran todas las teclas a la vez (*ghosting*); en ese caso usa
 mandos. Para ver reportes sin hardware, abre el visor y pulsa **Cargar ejemplo**.
 
+### Cambiar teclas y botones desde el juego
+
+Abre **Menú principal → Configuración**. Hay tres pestañas:
+
+- **AUDIO**: volumen de Master, música y efectos.
+- **TECLADO**: la tabla de teclas de J1 y J2. `ENTER` sobre una tecla espera la
+  nueva; se guarda en `controls_config.json` y se aplica al instante.
+- **MANDO**: dos mandos Xbox lado a lado (J1 y J2). `TAB` cambia de jugador,
+  `WASD`/flechas recorren los botones, `ENTER` abre el selector de acción y
+  `ESC` cancela. El botón enfocado se ilumina en el dibujo.
+
+La pantalla de pausa → **Movimientos** muestra el mapeo real leído de
+`N2ControlsConfig`, no una tabla fija. Si editas el JSON a mano, la
+auto-recarga de 0.5 s también actualiza la pantalla.
+
+> El guardado escribe `res://controls_config.json`, así que solo funciona
+> ejecutando el proyecto desde Godot (no en un export con PCK).
+
 ---
 
 ## 10. Problemas comunes
