@@ -106,15 +106,15 @@ animations = [{
 }]
 
 [node name="Escenario_Playa" type="Node2D" unique_id=757112609]
-position = Vector2(191, -11)
+position = Vector2(51, -2)
 
 [node name="Parallax2D2" type="Parallax2D" parent="." unique_id=115238032]
 repeat_size = Vector2(1394, 0)
 autoscroll = Vector2(20, 0)
 
 [node name="Sprite2D" type="Sprite2D" parent="Parallax2D2" unique_id=1738461893]
-position = Vector2(146.5, 561.5)
-scale = Vector2(0.9060258, 1.3111979)
+position = Vector2(146.5, 525)
+scale = Vector2(0.9060258, 1.40625)
 texture = ExtResource("1_sgfa6")
 
 [node name="Sprite2D" type="Sprite2D" parent="Parallax2D2/Sprite2D" unique_id=34735680]
@@ -133,7 +133,7 @@ position = Vector2(1079, 988.25)
 shape = SubResource("RectangleShape2D_5rdk1")
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="StaticBody2D/CollisionShape2D" unique_id=942534362]
-position = Vector2(-1518.0001, -1710.2501)
+position = Vector2(-1517.0001, -1710.2502)
 rotation = -1.5767212
 shape = SubResource("RectangleShape2D_5rdk1")
 
