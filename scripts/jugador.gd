@@ -168,6 +168,8 @@ const ALIAS_ANIMACIONES: Dictionary = {
 	"ataque_ligero": "Golpear",
 	"punch": "Golpear",
 	"punio": "Golpear",
+	"puno": "Golpear",
+	"puño": "Golpear",
 	"golpe": "Golpear",
 	"golpear": "Golpear",
 	"ataque_golpe": "Golpear",
@@ -175,15 +177,28 @@ const ALIAS_ANIMACIONES: Dictionary = {
 	"patada": "Patada",
 	"ataque_patada": "Patada",
 	"punio_arriba": "Punio_Arriba",
+	"puno_arriba": "Punio_Arriba",
+	"puño_arriba": "Punio_Arriba",
 	"ataque_punio_arriba": "Punio_Arriba",
+	"ataque_puno_arriba": "Punio_Arriba",
+	"punch_up": "Punio_Arriba",
+	"high_punch": "Punio_Arriba",
+	"upper_punch": "Punio_Arriba",
+	"uppercut": "Punio_Arriba",
 	"patada_arriba": "Patada_Arriba",
 	"ataque_patada_arriba": "Patada_Arriba",
 	"punio_abajo": "Punio_Abajo",
+	"puno_abajo": "Punio_Abajo",
+	"puño_abajo": "Punio_Abajo",
 	"ataque_punio_abajo": "Punio_Abajo",
+	"ataque_puno_abajo": "Punio_Abajo",
 	"patada_abajo": "Patada_Abajo",
 	"ataque_patada_abajo": "Patada_Abajo",
 	"punio_aire": "Punio_Aire",
+	"puno_aire": "Punio_Aire",
+	"puño_aire": "Punio_Aire",
 	"ataque_aire_punio": "Punio_Aire",
+	"ataque_aire_puno": "Punio_Aire",
 	"patada_aire": "Patada_Aire",
 	"ataque_aire_patada": "Patada_Aire",
 	"grab": "Agarre",
@@ -193,6 +208,7 @@ const ALIAS_ANIMACIONES: Dictionary = {
 	"hit": "Stun",
 	"damage": "Stun",
 	"dano": "Stun",
+	"daño": "Stun",
 	"stun": "Stun",
 	"ko": "Tumbar",
 	"down": "Tumbar",
@@ -203,7 +219,7 @@ const ALIAS_ANIMACIONES: Dictionary = {
 	"ataque_especial": "Shoryuken",
 	"tatsumaki": "Tatsumaki",
 	"ataque_tatsumaki": "Tatsumaki",
-	# Alias de manifest.json (generador de master_sheet_180.png)
+	# Alias de manifest.json (generador de master_sheet_180.png / master_sheet_108.png)
 	"walk_forward": "Caminar_Adelante",
 	"walk_backward": "Caminar_Atras",
 	"jump_vertical": "Salto_Subida",
@@ -217,10 +233,15 @@ const ALIAS_ANIMACIONES: Dictionary = {
 	"kick_sweep": "Patada_Abajo",
 	"kick_air": "Patada_Aire",
 	"crouch_transition": "Agachado",
+	"crouch_idle": "Agachado",
+	"crouch_loop": "Agachado",
+	"agachar": "Agachado",
+	"agacharse": "Agachado",
 	"block_standing": "Bloqueo_Alto",
 	"block_crouching": "Bloqueo_Bajo",
 	"knockdown": "Tumbar",
 	"special_1": "Hadoken",
+	"special_2": "Punio_Arriba",
 	"special_3": "Shoryuken",
 	"special_4": "Tatsumaki",
 }
@@ -229,11 +250,30 @@ const ARCHIVOS_UI_IGNORADOS: Array[String] = [
 	"portrait",
 	"preview",
 	"preview - copia",
+	"preview_hero",
+	"preview_before",
 	"boton",
 	"icon",
 	"avatar",
 	"default",
 	"anchor",
+	"guia_movimientos",
+	"spritesheet",
+	"spritesheet_motor",
+	"master_sheet_108",
+	"master_sheet_180",
+	"pose_sheet",
+	"batch",
+]
+
+const SUBCARPETAS_AUXILIARES_IGNORADAS: Array[String] = [
+	"frames",
+	"hojas",
+	"lotes",
+	"qa",
+	"correccion_caminar",
+	"reescalado_referencia",
+	"figures",
 ]
 
 @export_group("Datos del Jugador")
@@ -509,15 +549,40 @@ func _es_animacion_en_bucle(nombre_anim: String, nombre_origen: String = "") -> 
 			return true
 	return false
 
+func _normalizar_clave_animacion(texto: String) -> String:
+	var s := texto.strip_edges().to_lower()
+	s = s.replace("-", "_").replace(" ", "_")
+	s = s.replace("á", "a").replace("é", "e").replace("í", "i").replace("ó", "o").replace("ú", "u").replace("ü", "u")
+	return s
+
 func _resolver_nombre_animacion(nombre_crudo: String) -> String:
 	var limpio := nombre_crudo.strip_edges()
-	for req in ANIMACIONES_REQUERIDAS:
-		if req.to_lower() == limpio.to_lower():
-			return req
-	var lower := limpio.to_lower()
-	if ALIAS_ANIMACIONES.has(lower):
-		return str(ALIAS_ANIMACIONES[lower])
+	if limpio == "":
+		return limpio
+	var norm := _normalizar_clave_animacion(limpio)
+	var candidatos: Array[String] = [limpio.to_lower(), norm]
+	if "ñ" in norm:
+		candidatos.append(norm.replace("ñ", "ni"))
+		candidatos.append(norm.replace("ñ", "n"))
+	for cand in candidatos:
+		for req in ANIMACIONES_REQUERIDAS:
+			if req.to_lower() == cand:
+				return req
+		if ALIAS_ANIMACIONES.has(cand):
+			return str(ALIAS_ANIMACIONES[cand])
 	return limpio
+
+func _es_nombre_animacion_reconocido(nombre_crudo: String) -> bool:
+	var resuelto := _resolver_nombre_animacion(nombre_crudo)
+	return resuelto in ANIMACIONES_REQUERIDAS
+
+func _es_archivo_auxiliar_ignorado(nombre_base: String) -> bool:
+	var lower := nombre_base.strip_edges().to_lower()
+	if lower in ARCHIVOS_UI_IGNORADOS:
+		return true
+	if lower.begins_with("master_sheet") or lower.begins_with("spritesheet") or lower.begins_with("hoja_") or lower.begins_with("lote_"):
+		return true
+	return false
 
 func _es_extension_imagen_valida(nombre_archivo: String) -> bool:
 	var lower := nombre_archivo.to_lower()
@@ -651,6 +716,66 @@ func _registrar_animacion_en_frames(
 		for tex in lista_texturas:
 			nuevo_frames.add_frame(nombre_destino, tex)
 
+func _cargar_desde_motor_config(ruta_carpeta: String, nuevo_frames: SpriteFrames) -> int:
+	var ruta_motor_cfg := ruta_carpeta.path_join("motor_config.json")
+	if not FileAccess.file_exists(ruta_motor_cfg):
+		return 0
+	var arch := FileAccess.open(ruta_motor_cfg, FileAccess.READ)
+	if arch == null:
+		return 0
+	var motor_cfg = JSON.parse_string(arch.get_as_text())
+	arch.close()
+	if not (motor_cfg is Dictionary):
+		return 0
+
+	var sheet_info: Dictionary = motor_cfg.get("spritesheet", {})
+	var nombre_sheet := str(sheet_info.get("file", "spritesheet_motor.png"))
+	var ruta_sheet := ruta_carpeta.path_join(nombre_sheet)
+	var tex_sheet := _cargar_textura_desde_ruta(ruta_sheet)
+	if tex_sheet == null:
+		return 0
+
+	var cell_px: int = maxi(1, int(sheet_info.get("cell_px", 256)))
+	var cell_w: int = maxi(1, int(sheet_info.get("cell_width", cell_px)))
+	var cell_h: int = maxi(1, int(sheet_info.get("cell_height", cell_px)))
+	var max_cols: int = maxi(1, tex_sheet.get_width() / cell_w)
+	var max_rows: int = maxi(1, tex_sheet.get_height() / cell_h)
+	tamano_frame = Vector2i(cell_w, cell_h)
+
+	var anims: Array = motor_cfg.get("animations", [])
+	var cargadas: int = 0
+	for item in anims:
+		if not (item is Dictionary):
+			continue
+		var anim_name := str(item.get("name", item.get("id", "")))
+		var row_idx := int(item.get("row", -1))
+		var frame_count := int(item.get("frame_count", 0))
+		if anim_name == "" or row_idx < 0 or row_idx >= max_rows:
+			continue
+
+		var frames_meta: Array = item.get("frames", [])
+		if frame_count <= 0:
+			frame_count = frames_meta.size()
+		if frame_count <= 0:
+			continue
+
+		var lista_frames: Array[Texture2D] = []
+		for i in range(frame_count):
+			var col_idx: int = i
+			if i < frames_meta.size() and (frames_meta[i] is Dictionary):
+				col_idx = int((frames_meta[i] as Dictionary).get("column", i))
+			if col_idx < 0 or col_idx >= max_cols:
+				continue
+			var atlas := AtlasTexture.new()
+			atlas.atlas = tex_sheet
+			atlas.region = Rect2(col_idx * cell_w, row_idx * cell_h, cell_w, cell_h)
+			lista_frames.append(atlas)
+
+		if not lista_frames.is_empty():
+			_registrar_animacion_en_frames(nuevo_frames, anim_name, lista_frames)
+			cargadas += 1
+	return cargadas
+
 func _cargar_desde_manifest_y_master_sheet(ruta_carpeta: String, nuevo_frames: SpriteFrames) -> int:
 	var ruta_manifest := ruta_carpeta.path_join("manifest.json")
 	if not FileAccess.file_exists(ruta_manifest):
@@ -665,14 +790,24 @@ func _cargar_desde_manifest_y_master_sheet(ruta_carpeta: String, nuevo_frames: S
 
 	var master_info: Dictionary = manifest.get("master_sheet", {})
 	var nombre_master := str(master_info.get("file", "master_sheet_180.png"))
-	var ruta_master := ruta_carpeta.path_join(nombre_master)
-	var tex_master := _cargar_textura_desde_ruta(ruta_master)
-	if tex_master == null:
-		return 0
-
+	var tex_master: Texture2D = null
 	var cols: int = maxi(1, int(master_info.get("columns", 12)))
 	var cell_w: int = maxi(1, int(master_info.get("cell_width", 256)))
 	var cell_h: int = maxi(1, int(master_info.get("cell_height", 256)))
+
+	for candidato in [nombre_master, "master_sheet_108.png", "master_sheet_180.png", "spritesheet.png"]:
+		if candidato == "":
+			continue
+		var tex_cand := _cargar_textura_desde_ruta(ruta_carpeta.path_join(candidato))
+		if tex_cand != null:
+			tex_master = tex_cand
+			if candidato == "spritesheet.png" and cell_w > 0:
+				cols = maxi(1, tex_master.get_width() / cell_w)
+			break
+
+	if tex_master == null:
+		return 0
+
 	tamano_frame = Vector2i(cell_w, cell_h)
 
 	var anims: Array = manifest.get("animations", [])
@@ -684,6 +819,10 @@ func _cargar_desde_manifest_y_master_sheet(ruta_carpeta: String, nuevo_frames: S
 		var start_f := int(item.get("start_frame", 0))
 		var end_f := int(item.get("end_frame", -1))
 		if anim_id == "" or start_f <= 0 or end_f < start_f:
+			continue
+		var nombre_canonico := _resolver_nombre_animacion(anim_id)
+		# Si ya fue cargada por motor_config.json, respetar la versión curada del motor
+		if nuevo_frames.has_animation(nombre_canonico):
 			continue
 		var lista_frames: Array[Texture2D] = []
 		for f_idx in range(start_f - 1, end_f):
@@ -697,6 +836,95 @@ func _cargar_desde_manifest_y_master_sheet(ruta_carpeta: String, nuevo_frames: S
 			_registrar_animacion_en_frames(nuevo_frames, anim_id, lista_frames)
 			cargadas += 1
 	return cargadas
+
+func _obtener_frames_de_animacion(frames_src: SpriteFrames, nombre_anim: String) -> Array[Texture2D]:
+	var resultado: Array[Texture2D] = []
+	if frames_src == null or not frames_src.has_animation(nombre_anim):
+		return resultado
+	var total := frames_src.get_frame_count(nombre_anim)
+	for i in range(total):
+		var tex := frames_src.get_frame_texture(nombre_anim, i)
+		if tex != null:
+			resultado.append(tex)
+	return resultado
+
+func _completar_animaciones_faltantes_desde_propias(nuevo_frames: SpriteFrames) -> void:
+	if nuevo_frames == null:
+		return
+
+	# 1. Agachado: en catálogos compactos (24 animaciones en manifest.json) no viene "crouch" separado;
+	# se construye a partir del primer fotograma agachado propio del personaje (Patada_Abajo, Bloqueo_Bajo o Punio_Abajo).
+	if not nuevo_frames.has_animation("Agachado"):
+		for origen_agachado in ["Patada_Abajo", "Bloqueo_Bajo", "Punio_Abajo"]:
+			var f_agachado := _obtener_frames_de_animacion(nuevo_frames, origen_agachado)
+			if not f_agachado.is_empty():
+				var unico_agachado: Array[Texture2D] = [f_agachado[0]]
+				_registrar_animacion_en_frames(nuevo_frames, "Agachado", unico_agachado)
+				break
+
+	# 2. Punio_Arriba: en catálogos compactos (24 animaciones en manifest.json) no viene "punch_high" separado;
+	# se construye igual que en motor_config.json: Golpear[0] -> Shoryuken[3] (uppercut) -> Golpear[último].
+	if not nuevo_frames.has_animation("Punio_Arriba"):
+		var f_golpear := _obtener_frames_de_animacion(nuevo_frames, "Golpear")
+		var f_shoryuken := _obtener_frames_de_animacion(nuevo_frames, "Shoryuken")
+		var f_punio_arriba: Array[Texture2D] = []
+		if not f_golpear.is_empty() and not f_shoryuken.is_empty():
+			f_punio_arriba.append(f_golpear[0])
+			var idx_upper := mini(3, f_shoryuken.size() - 1)
+			f_punio_arriba.append(f_shoryuken[idx_upper])
+			f_punio_arriba.append(f_golpear[f_golpear.size() - 1])
+		elif not f_shoryuken.is_empty():
+			var hasta := mini(3, f_shoryuken.size())
+			for i in range(hasta):
+				f_punio_arriba.append(f_shoryuken[i])
+		elif not f_golpear.is_empty():
+			f_punio_arriba.append_array(f_golpear)
+		if not f_punio_arriba.is_empty():
+			_registrar_animacion_en_frames(nuevo_frames, "Punio_Arriba", f_punio_arriba)
+
+	# 3. Bloqueo_Bajo / Bloqueo_Alto
+	if not nuevo_frames.has_animation("Bloqueo_Bajo"):
+		for origen_bb in ["Agachado", "Punio_Abajo", "Patada_Abajo"]:
+			var f_bb := _obtener_frames_de_animacion(nuevo_frames, origen_bb)
+			if not f_bb.is_empty():
+				var unico_bb: Array[Texture2D] = [f_bb[0]]
+				_registrar_animacion_en_frames(nuevo_frames, "Bloqueo_Bajo", unico_bb)
+				break
+
+	if not nuevo_frames.has_animation("Bloqueo_Alto"):
+		var f_rep := _obtener_frames_de_animacion(nuevo_frames, "Reposo")
+		if not f_rep.is_empty():
+			var unico_ba: Array[Texture2D] = [f_rep[0]]
+			_registrar_animacion_en_frames(nuevo_frames, "Bloqueo_Alto", unico_ba)
+
+	# 4. Dash_Atras / Dash_Adelante / Caminar_Atras
+	if not nuevo_frames.has_animation("Dash_Atras"):
+		var f_salto_atras := _obtener_frames_de_animacion(nuevo_frames, "Salto_Atras")
+		if f_salto_atras.size() > 1:
+			var f_da: Array[Texture2D] = []
+			for i in range(1, f_salto_atras.size()):
+				f_da.append(f_salto_atras[i])
+			_registrar_animacion_en_frames(nuevo_frames, "Dash_Atras", f_da)
+		else:
+			for origen_da in ["Dash_Adelante", "Caminar_Atras", "Caminar_Adelante"]:
+				var f_alt := _obtener_frames_de_animacion(nuevo_frames, origen_da)
+				if not f_alt.is_empty():
+					_registrar_animacion_en_frames(nuevo_frames, "Dash_Atras", f_alt)
+					break
+
+	if not nuevo_frames.has_animation("Dash_Adelante"):
+		for origen_df in ["Dash_Atras", "Caminar_Adelante"]:
+			var f_df := _obtener_frames_de_animacion(nuevo_frames, origen_df)
+			if not f_df.is_empty():
+				_registrar_animacion_en_frames(nuevo_frames, "Dash_Adelante", f_df)
+				break
+
+	if not nuevo_frames.has_animation("Caminar_Atras"):
+		var f_cam := _obtener_frames_de_animacion(nuevo_frames, "Caminar_Adelante")
+		if not f_cam.is_empty():
+			var f_inv: Array[Texture2D] = f_cam.duplicate()
+			f_inv.reverse()
+			_registrar_animacion_en_frames(nuevo_frames, "Caminar_Atras", f_inv)
 
 func _ajustar_escala_y_posicion_visual(nuevo_frames: SpriteFrames) -> void:
 	var nombre_ref := "Reposo" if nuevo_frames.has_animation("Reposo") else ""
@@ -770,10 +998,11 @@ func _cargar_sprites_personaje() -> void:
 	while entrada != "":
 		if not entrada.begins_with(".") and not entrada.ends_with(".import") and not entrada.ends_with(".uid"):
 			if dir.current_is_dir():
-				subcarpetas.append(entrada)
+				if not (entrada.to_lower() in SUBCARPETAS_AUXILIARES_IGNORADAS):
+					subcarpetas.append(entrada)
 			elif _es_extension_imagen_valida(entrada):
 				var nombre_base := entrada.get_basename()
-				if not (nombre_base.to_lower() in ARCHIVOS_UI_IGNORADOS):
+				if not _es_archivo_auxiliar_ignorado(nombre_base):
 					hojas_png.append(entrada)
 		entrada = dir.get_next()
 	dir.list_dir_end()
@@ -787,56 +1016,93 @@ func _cargar_sprites_personaje() -> void:
 	if nuevo_frames.has_animation("default"):
 		nuevo_frames.remove_animation("default")
 
-	var animaciones_cargadas: int = _cargar_desde_manifest_y_master_sheet(ruta_carpeta, nuevo_frames)
+	# 1. Priorizar motor_config.json + spritesheet_motor.png (contiene las 26 animaciones completas del motor)
+	var animaciones_cargadas: int = _cargar_desde_motor_config(ruta_carpeta, nuevo_frames)
 
+	# 2. Complementar o cargar desde manifest.json + master_sheet_*.png
+	animaciones_cargadas += _cargar_desde_manifest_y_master_sheet(ruta_carpeta, nuevo_frames)
+
+	# 3. Si no había hojas maestras pero existe qa/animaciones, cargar las tiras desde qa/animaciones
 	if animaciones_cargadas == 0:
-		# Caso A: Hojas de sprites (spritesheets) individuales en la carpeta (ej. idle.png, Reposo.png, Golpear.png)
-		for archivo_png in hojas_png:
-			var ruta_png := ruta_carpeta.path_join(archivo_png)
-			var textura := _cargar_textura_desde_ruta(ruta_png)
-			if textura == null:
-				push_warning("Player [ID %d]: No se pudo cargar la hoja de sprites '%s'." % [player_id, ruta_png])
-				continue
-			var fotogramas := _recortar_spritesheet(textura)
-			if not fotogramas.is_empty():
-				var nombre_anim := archivo_png.get_basename()
-				_registrar_animacion_en_frames(nuevo_frames, nombre_anim, fotogramas)
-				animaciones_cargadas += 1
+		var ruta_qa_anims := ruta_carpeta.path_join("qa/animaciones")
+		var dir_qa := DirAccess.open(ruta_qa_anims)
+		if dir_qa != null:
+			var archivos_qa: Array[String] = []
+			dir_qa.list_dir_begin()
+			var arch_qa := dir_qa.get_next()
+			while arch_qa != "":
+				if not dir_qa.current_is_dir() and not arch_qa.begins_with(".") and not arch_qa.ends_with(".import") and _es_extension_imagen_valida(arch_qa):
+					archivos_qa.append(arch_qa)
+				arch_qa = dir_qa.get_next()
+			dir_qa.list_dir_end()
+			archivos_qa.sort()
+			for archivo_qa in archivos_qa:
+				var tex_qa := _cargar_textura_desde_ruta(ruta_qa_anims.path_join(archivo_qa))
+				if tex_qa != null:
+					var frames_qa := _recortar_spritesheet(tex_qa)
+					if not frames_qa.is_empty():
+						_registrar_animacion_en_frames(nuevo_frames, archivo_qa.get_basename(), frames_qa)
+						animaciones_cargadas += 1
 
-		# Caso B: Subcarpetas por animación con PNGs sueltos (ej. carpeta_personaje/Reposo/0.png, 1.png...)
-		for sub in subcarpetas:
-			var ruta_sub := ruta_carpeta.path_join(sub)
-			var dir_sub := DirAccess.open(ruta_sub)
-			if dir_sub == null:
-				continue
-			var archivos_frames: Array[String] = []
-			dir_sub.list_dir_begin()
-			var arch := dir_sub.get_next()
-			while arch != "":
-				if not dir_sub.current_is_dir() and not arch.begins_with(".") and not arch.ends_with(".import") and _es_extension_imagen_valida(arch):
-					archivos_frames.append(arch)
-				arch = dir_sub.get_next()
-			dir_sub.list_dir_end()
-			archivos_frames.sort()
+	# 4. Caso A: Hojas de sprites (spritesheets) individuales en la carpeta (ej. idle.png, Reposo.png, Punio_Arriba.png).
+	# Se cargan siempre que su nombre corresponda a una animación (permitiendo añadir o sobreescribir animaciones sueltas)
+	# o cuando la carpeta no usa hojas maestras (animaciones_cargadas == 0).
+	var tenia_hoja_maestra := (animaciones_cargadas > 0)
+	for archivo_png in hojas_png:
+		var nombre_anim := archivo_png.get_basename()
+		if tenia_hoja_maestra and not _es_nombre_animacion_reconocido(nombre_anim):
+			continue
+		var ruta_png := ruta_carpeta.path_join(archivo_png)
+		var textura := _cargar_textura_desde_ruta(ruta_png)
+		if textura == null:
+			push_warning("Player [ID %d]: No se pudo cargar la hoja de sprites '%s'." % [player_id, ruta_png])
+			continue
+		var fotogramas := _recortar_spritesheet(textura)
+		if not fotogramas.is_empty():
+			_registrar_animacion_en_frames(nuevo_frames, nombre_anim, fotogramas)
+			animaciones_cargadas += 1
 
-			var lista_tex: Array[Texture2D] = []
-			for arch_frame in archivos_frames:
-				var tex_frame := _cargar_textura_desde_ruta(ruta_sub.path_join(arch_frame))
-				if tex_frame != null:
-					if tex_frame.get_width() > tamano_frame.x and tamano_frame.x > 0 and archivos_frames.size() == 1:
-						lista_tex.append_array(_recortar_spritesheet(tex_frame))
-					else:
-						var atlas_f := AtlasTexture.new()
-						atlas_f.atlas = tex_frame
-						atlas_f.region = Rect2(0, 0, tex_frame.get_width(), tex_frame.get_height())
-						lista_tex.append(atlas_f)
-			if not lista_tex.is_empty():
-				_registrar_animacion_en_frames(nuevo_frames, sub, lista_tex)
-				animaciones_cargadas += 1
+	# 5. Caso B: Subcarpetas por animación con PNGs sueltos (ej. carpeta_personaje/Agachado/frame_001.png).
+	# Se cargan también aunque exista manifest.json o motor_config.json si el nombre de la subcarpeta es una animación válida.
+	for sub in subcarpetas:
+		if tenia_hoja_maestra and not _es_nombre_animacion_reconocido(sub):
+			continue
+		var ruta_sub := ruta_carpeta.path_join(sub)
+		var dir_sub := DirAccess.open(ruta_sub)
+		if dir_sub == null:
+			continue
+		var archivos_frames: Array[String] = []
+		dir_sub.list_dir_begin()
+		var arch := dir_sub.get_next()
+		while arch != "":
+			if not dir_sub.current_is_dir() and not arch.begins_with(".") and not arch.ends_with(".import") and _es_extension_imagen_valida(arch):
+				archivos_frames.append(arch)
+			arch = dir_sub.get_next()
+		dir_sub.list_dir_end()
+		archivos_frames.sort()
+
+		var lista_tex: Array[Texture2D] = []
+		for arch_frame in archivos_frames:
+			var tex_frame := _cargar_textura_desde_ruta(ruta_sub.path_join(arch_frame))
+			if tex_frame != null:
+				if tex_frame.get_width() > tamano_frame.x and tamano_frame.x > 0 and archivos_frames.size() == 1 and tex_frame.get_width() > tex_frame.get_height():
+					lista_tex.append_array(_recortar_spritesheet(tex_frame))
+				else:
+					var atlas_f := AtlasTexture.new()
+					atlas_f.atlas = tex_frame
+					atlas_f.region = Rect2(0, 0, tex_frame.get_width(), tex_frame.get_height())
+					lista_tex.append(atlas_f)
+		if not lista_tex.is_empty():
+			_registrar_animacion_en_frames(nuevo_frames, sub, lista_tex)
+			animaciones_cargadas += 1
 
 	if animaciones_cargadas == 0:
 		push_warning("Player [ID %d]: La carpeta de personaje '%s' está vacía o no contiene animaciones PNG válidas. Se usarán los sprites base." % [player_id, ruta_carpeta])
 		return
+
+	# 6. Sintetizar cualquier animación requerida faltante (como Agachado o Punio_Arriba en catálogos compactos de 24 animaciones)
+	# usando los propios fotogramas del personaje antes de recurrir a las animaciones base por defecto.
+	_completar_animaciones_faltantes_desde_propias(nuevo_frames)
 
 	# Completar con las animaciones del personaje base cualquier animación que falte en la carpeta,
 	# emitiendo push_warning para avisar qué animación faltó sin dejar al personaje invisible
@@ -1871,14 +2137,14 @@ func _physics_process(delta: float) -> void:
 				_reset_combo()
 				_golpe_conectado_en_ataque = false
 				estado_actual = "ataque_punio_abajo"
-				actualizar_animacion("Punio_Abajo")
+				actualizar_animacion("Punio_Abajo", true)
 				desactivar_todas_hitboxes()
 			elif (input_nucleo2["kick"] or _buffer_activo("kick")) and _puede_iniciar_ataque():
 				_consumir_buffer("kick")
 				_reset_combo()
 				_golpe_conectado_en_ataque = false
 				estado_actual = "ataque_patada_abajo"
-				actualizar_animacion("Patada_Abajo")
+				actualizar_animacion("Patada_Abajo", true)
 				activar_hitbox("BAJO")
 			else:
 				estado_actual = "agachado"
@@ -1893,7 +2159,7 @@ func _physics_process(delta: float) -> void:
 				_reset_combo()
 				_golpe_conectado_en_ataque = false
 				estado_actual = "ataque_punio_arriba"
-				actualizar_animacion("Punio_Arriba")
+				actualizar_animacion("Punio_Arriba", true)
 				desactivar_todas_hitboxes()
 			else:
 				_iniciar_combo("punio")
@@ -1904,7 +2170,7 @@ func _physics_process(delta: float) -> void:
 				_reset_combo()
 				_golpe_conectado_en_ataque = false
 				estado_actual = "ataque_patada_arriba"
-				actualizar_animacion("Patada_Arriba")
+				actualizar_animacion("Patada_Arriba", true)
 				desactivar_todas_hitboxes()
 			else:
 				_iniciar_combo("patada")
@@ -2408,6 +2674,9 @@ func _iniciar_levantarse_del_suelo() -> void:
 
 func _activar_efecto_golpe_final() -> void:
 	Engine.time_scale = 0.25
+	var musica = get_node_or_null("/root/MusicaGlobal")
+	if musica:
+		musica.aplicar_ralentizacion(0.25)
 	var esc = get_parent()
 	if esc and esc.has_method("activar_efecto_golpe_final"):
 		var es_victoria_definitiva := false
@@ -2421,6 +2690,8 @@ func _activar_efecto_golpe_final() -> void:
 	else:
 		await get_tree().create_timer(1.0, true, false, true).timeout
 		Engine.time_scale = 1.0
+		if musica:
+			musica.restablecer_velocidad()
 
 func _aplicar_limites_camara() -> void:
 	var cam = get_viewport().get_camera_2d()
@@ -2564,6 +2835,9 @@ func _publicar_en_bus_central(evento_json: Dictionary) -> void:
 # --- REINICIO DE ROUND Y VISUALIZADOR DEBUG ---
 func reiniciar_para_round(posicion_inicial: Vector2) -> void:
 	Engine.time_scale = 1.0
+	var musica = get_node_or_null("/root/MusicaGlobal")
+	if musica:
+		musica.restablecer_velocidad()
 	global_position = posicion_inicial
 	velocity = Vector2.ZERO
 	current_hp = max_hp

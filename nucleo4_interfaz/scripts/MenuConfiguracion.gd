@@ -125,6 +125,11 @@ var etiqueta_ayuda: Label
 var etiqueta_estado: Label
 
 func _ready() -> void:
+	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	var musica = get_node_or_null("/root/MusicaGlobal")
+	if musica:
+		musica.reproducir_musica("MENU")
+		
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT) # 1920x1080
 	texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST        # pixel art nítido
 	_inicializar_acciones()
@@ -374,6 +379,7 @@ func _construir_interfaz() -> void:
 		fila.alignment = BoxContainer.ALIGNMENT_CENTER
 		fila.add_theme_constant_override("separation", 32)
 
+		var lbl_nombre := _crear_etiqueta(item[1], Vector2(360, 0))
 		var slider := HSlider.new()
 		slider.min_value = 0.0
 		slider.max_value = 1.0
@@ -382,18 +388,31 @@ func _construir_interfaz() -> void:
 		slider.custom_minimum_size = Vector2(560, 44)
 		slider.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		slider.focus_mode = Control.FOCUS_ALL
-		slider.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		slider.mouse_filter = Control.MOUSE_FILTER_STOP
 
-		var pct := _crear_etiqueta("%d%%" % int(slider.value * 100.0), Vector2(120, 0))
+		var pct := _crear_etiqueta("%d%%" % roundi(slider.value * 100.0), Vector2(120, 0))
 		slider.value_changed.connect(func(val: float):
 			_cambiar_volumen(bus, val)
-			pct.text = "%d%%" % int(val * 100.0)
+			pct.text = "%d%%" % roundi(val * 100.0)
 			_guardar_datos()
+		)
+		slider.focus_entered.connect(func():
+			lbl_nombre.add_theme_color_override("font_color", COL_ACENTO)
+			pct.add_theme_color_override("font_color", COL_ACENTO)
+			for r in range(filas.size()):
+				if filas[r].size() > 0 and filas[r][0] == slider:
+					fila_i = r
+					col_i = 0
+					break
+		)
+		slider.focus_exited.connect(func():
+			lbl_nombre.add_theme_color_override("font_color", COL_TEXTO)
+			pct.add_theme_color_override("font_color", COL_TEXTO)
 		)
 		sliders_audio[bus] = slider
 		etiquetas_porcentaje[bus] = pct
 
-		fila.add_child(_crear_etiqueta(item[1], Vector2(360, 0)))
+		fila.add_child(lbl_nombre)
 		fila.add_child(slider)
 		fila.add_child(pct)
 		tab_audio.add_child(fila)
@@ -830,8 +849,15 @@ func _activar() -> void:
 		ctl.pressed.emit()
 
 func _input(event: InputEvent) -> void:
-	# Todo se maneja con el teclado: se bloquean ratón y trackpad
+	# En la pestaña de audio se permite usar ratón sobre los sliders además del teclado
 	if event is InputEventMouseButton or event is InputEventMouseMotion:
+		if tab_actual == 0 and not picker_abierto and accion_esperando == "":
+			if Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT):
+				return
+			for bus in sliders_audio:
+				var sl: HSlider = sliders_audio[bus]
+				if sl and sl.is_visible_in_tree() and sl.get_global_rect().has_point(get_global_mouse_position()):
+					return
 		get_viewport().set_input_as_handled()
 		return
 	if not (event is InputEventKey and event.pressed):
@@ -917,7 +943,7 @@ func _volumen_actual(bus_nombre: String) -> float:
 func _cambiar_volumen(bus_nombre: String, valor: float) -> void:
 	var idx := AudioServer.get_bus_index(bus_nombre)
 	if idx != -1:
-		AudioServer.set_bus_volume_db(idx, linear_to_db(valor))
+		AudioServer.set_bus_volume_db(idx, linear_to_db(valor) if valor > 0.001 else -80.0)
 		AudioServer.set_bus_mute(idx, valor <= 0.001)
 
 func _actualizar_botones_teclas() -> void:
@@ -1007,7 +1033,7 @@ func _cargar_datos() -> void:
 		for bus in sliders_audio:
 			var val: float = float(cfg.get_value("audio", bus, sliders_audio[bus].value))
 			sliders_audio[bus].value = val
-			etiquetas_porcentaje[bus].text = "%d%%" % int(val * 100.0)
+			etiquetas_porcentaje[bus].text = "%d%%" % roundi(val * 100.0)
 			_cambiar_volumen(bus, val)
 	_leer_teclas_desde_n2()
 	if hay_archivo and not bool(cfg.get_value("controles", "json_unificado", false)):

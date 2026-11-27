@@ -104,39 +104,83 @@ func _es_archivo_imagen_sprite(nombre_archivo: String) -> bool:
 	var lower := nombre_archivo.to_lower()
 	return lower.ends_with(".png") or lower.ends_with(".jpg") or lower.ends_with(".jpeg") or lower.ends_with(".webp")
 
-func _configurar_personaje_seleccionado(jugador: CharacterBody2D, fighter_id: String) -> void:
-	if fighter_id == "":
-		return
-	var ruta_fighter := "res://assets/Fighters/" + fighter_id
-	if not DirAccess.dir_exists_absolute(ruta_fighter):
-		if DirAccess.dir_exists_absolute("res://assets/fighters/" + fighter_id):
-			ruta_fighter = "res://assets/fighters/" + fighter_id
-		else:
-			return
-	# Solo asignamos carpeta_personaje si esa carpeta en Fighters ya tiene hojas de animación
-	# (además de portrait / preview / boton). Si solo tiene portrait/preview,
-	# el jugador conserva los sprites base de jugador.tscn para que nunca quede vacío.
+func _carpeta_tiene_sprites_combate(ruta_fighter: String) -> bool:
 	var dir := DirAccess.open(ruta_fighter)
 	if dir == null:
-		return
-	var tiene_sprites_combate := false
-	var ignorados := ["portrait", "preview", "preview - copia", "boton", "icon", "avatar", "default"]
+		return false
+	if FileAccess.file_exists(ruta_fighter.path_join("motor_config.json")) or FileAccess.file_exists(ruta_fighter.path_join("manifest.json")):
+		return true
+	var ignorados := ["portrait", "preview", "preview - copia", "preview_hero", "preview_before", "boton", "icon", "avatar", "default", "anchor"]
 	dir.list_dir_begin()
 	var item := dir.get_next()
 	while item != "":
 		if not item.begins_with(".") and not item.ends_with(".import") and not item.ends_with(".uid"):
 			if dir.current_is_dir():
-				tiene_sprites_combate = true
-				break
+				dir.list_dir_end()
+				return true
 			elif _es_archivo_imagen_sprite(item) and not (item.get_basename().to_lower() in ignorados):
-				tiene_sprites_combate = true
-				break
+				dir.list_dir_end()
+				return true
 		item = dir.get_next()
 	dir.list_dir_end()
+	return false
 
-	if tiene_sprites_combate:
-		jugador.carpeta_personaje = ruta_fighter
-		jugador.tamano_frame = Vector2i(64, 96)
+func _buscar_carpeta_alternativa_con_sprites(ruta_base_fighters: String, fighter_id: String) -> String:
+	var dir := DirAccess.open(ruta_base_fighters)
+	if dir == null:
+		return ""
+	var id_lower := fighter_id.strip_edges().to_lower()
+	var candidatos: Array[String] = []
+	dir.list_dir_begin()
+	var carpeta := dir.get_next()
+	while carpeta != "":
+		if dir.current_is_dir() and not carpeta.begins_with(".") and carpeta != fighter_id:
+			var c_lower := carpeta.to_lower()
+			var ruta_cand := ruta_base_fighters.path_join(carpeta)
+			if c_lower.begins_with(id_lower + " ") or c_lower.begins_with(id_lower + "_"):
+				if _carpeta_tiene_sprites_combate(ruta_cand):
+					candidatos.append(ruta_cand)
+			else:
+				for json_name in ["motor_config.json", "manifest.json"]:
+					var ruta_json := ruta_cand.path_join(json_name)
+					if FileAccess.file_exists(ruta_json):
+						var arch := FileAccess.open(ruta_json, FileAccess.READ)
+						if arch != null:
+							var data = JSON.parse_string(arch.get_as_text())
+							arch.close()
+							if data is Dictionary and str(data.get("person", "")).to_lower() == id_lower:
+								if _carpeta_tiene_sprites_combate(ruta_cand):
+									candidatos.append(ruta_cand)
+									break
+		carpeta = dir.get_next()
+	dir.list_dir_end()
+	candidatos.sort()
+	return candidatos[0] if not candidatos.is_empty() else ""
+
+func _configurar_personaje_seleccionado(jugador: CharacterBody2D, fighter_id: String) -> void:
+	if fighter_id == "":
+		return
+	var ruta_base := "res://assets/Fighters"
+	var ruta_fighter := ruta_base.path_join(fighter_id)
+	if not DirAccess.dir_exists_absolute(ruta_fighter):
+		if DirAccess.dir_exists_absolute("res://assets/fighters/" + fighter_id):
+			ruta_base = "res://assets/fighters"
+			ruta_fighter = ruta_base.path_join(fighter_id)
+		else:
+			return
+	# Solo asignamos carpeta_personaje si esa carpeta en Fighters ya tiene hojas de animación
+	# (además de portrait / preview / boton). Si solo tiene portrait/preview, buscamos si existe
+	# una carpeta hermana con los sprites generados (ej. "estudiante_angel (2)" para "estudiante_angel");
+	# de lo contrario, el jugador conserva los sprites base de jugador.tscn para que nunca quede vacío.
+	if not _carpeta_tiene_sprites_combate(ruta_fighter):
+		var alternativa := _buscar_carpeta_alternativa_con_sprites(ruta_base, fighter_id)
+		if alternativa != "":
+			ruta_fighter = alternativa
+		else:
+			return
+
+	jugador.carpeta_personaje = ruta_fighter
+	jugador.tamano_frame = Vector2i(64, 96)
 
 func _detectar_limites_escenario() -> Dictionary:
 	var mejor_floor_y: float = 950.0
@@ -308,5 +352,9 @@ func cargar_escenario() -> void:
 		var stage_instance: Node = stage_scene.instantiate()
 		stage_container.add_child(stage_instance)
 		print("Escenario cargado exitosamente: ", stage_id)
+		
+		var musica = get_node_or_null("/root/MusicaGlobal")
+		if musica:
+			musica.reproducir_musica(stage_id)
 	else:
 		print("ERROR: No se encontró el archivo del escenario en: ", stage_path)

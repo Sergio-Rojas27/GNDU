@@ -21,6 +21,7 @@ N2ControlsConfig="*res://scripts/controls_config.gd"
 N2InputCore="*res://scripts/input_core.gd"
 EventBus="*res://nucleo4_interfaz/scripts/event_bus.gd"
 DatosGlobales="*res://nucleo4_interfaz/scripts/DatosGlobales.gd"
+MusicaGlobal="*res://scripts/musica_global.gd"
 
 [display]
 

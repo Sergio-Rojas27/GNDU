@@ -14,6 +14,10 @@ func _ready():
 	# Deshabilitar trackpad/ratón en esta pantalla
 	Input.mouse_mode = Input.MOUSE_MODE_HIDDEN
 
+	var musica = get_node_or_null("/root/MusicaGlobal")
+	if musica:
+		musica.reproducir_musica("MENU")
+
 	# Configurar y registrar los tres botones navegables
 	for btn in [btn_revancha, btn_cambiar_pj, btn_menu]:
 		if btn:

@@ -51,6 +51,10 @@ func _ready() -> void:
 	randomize()
 	Input.mouse_mode = Input.MOUSE_MODE_HIDDEN
 	
+	var musica = get_node_or_null("/root/MusicaGlobal")
+	if musica:
+		musica.reproducir_musica("MENU")
+	
 	# Carga inicial forzada
 	refrescar_luchadores_si_hubo_cambios(true)
 	

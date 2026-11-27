@@ -11,6 +11,10 @@ func _ready():
 	# Deshabilitar trackpad/ratón en esta pantalla
 	Input.mouse_mode = Input.MOUSE_MODE_HIDDEN
 
+	var musica = get_node_or_null("/root/MusicaGlobal")
+	if musica:
+		musica.reproducir_musica("MENU")
+
 	# Obtener IDs desde el Singleton
 	var p1 = DatosGlobales.p1_fighter_id
 	var p2 = DatosGlobales.p2_fighter_id
