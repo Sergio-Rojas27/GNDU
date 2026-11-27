@@ -186,6 +186,10 @@ func obtener_escenario_aleatorio() -> Dictionary:
 	return {"id": "", "name": ""}
 
 func load_stage_texture(path: String) -> Texture2D:
+	var cached := DatosGlobales.obtener_textura_precargada(path)
+	if cached != null:
+		return cached
+
 	if ResourceLoader.exists(path):
 		return load(path) as Texture2D
 	

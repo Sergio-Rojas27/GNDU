@@ -508,6 +508,10 @@ func obtener_random() -> String:
 
 # Intenta cargar una imagen específica desde disco o recurso; devuelve null si no existe
 func _cargar_imagen_directa(path: String) -> Texture2D:
+	var cached := DatosGlobales.obtener_textura_precargada(path)
+	if cached != null:
+		return cached
+
 	var ruta_fisica: String = ProjectSettings.globalize_path(path) if path.begins_with("res://") else path
 	
 	if FileAccess.file_exists(ruta_fisica):

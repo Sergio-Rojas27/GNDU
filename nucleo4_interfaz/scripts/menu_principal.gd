@@ -54,8 +54,8 @@ func cambiar_foco(direccion: int) -> void:
 
 func _on_btn_jugar_pressed() -> void:
 	DatosGlobales.cambiar_estado(
-		DatosGlobales.AppState.MENU_SELECCION_ESCENARIO,
-		"res://nucleo4_interfaz/scenes/menu_seleccion_escenario.tscn"
+		DatosGlobales.AppState.PANTALLA_CARGA,
+		"res://nucleo4_interfaz/scenes/Pantalla_Carga.tscn"
 	)
 
 func _on_btn_salir_pressed() -> void:

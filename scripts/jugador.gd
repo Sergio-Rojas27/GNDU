@@ -321,6 +321,7 @@ var current_hp: float = 100.0
 
 var rival_agarrado: CharacterBody2D = null
 var tiempo_agarre: float = 0.0
+var _tiempo_agarrado: float = 0.0
 var rebotes_restantes: int = 0
 var _stun_seq: int = 0
 var _lanzamiento_seq: int = 0
@@ -1654,6 +1655,16 @@ func _physics_process(delta: float) -> void:
 		if hitbox_baja: hitbox_baja.scale.x = dir_x
 	# 2. ESTADOS RESTRICTIVOS
 	if estado_actual == "agarrado":
+		_tiempo_agarrado += delta
+		var agarre_valido: bool = (
+			rival != null
+			and is_instance_valid(rival)
+			and rival.get("estado_actual") == "agarrando"
+			and rival.get("rival_agarrado") == self
+			and _tiempo_agarrado < 1.2
+		)
+		if not agarre_valido:
+			liberar_agarre()
 		return
 
 	if estado_actual in ["dano", "derrota", "lanzado", "caida_rebote", "en_suelo"]:
@@ -1716,6 +1727,14 @@ func _physics_process(delta: float) -> void:
 	# 3. LÓGICA DE AGARRE (Atacante)
 	if estado_actual == "agarrando":
 		tiempo_agarre += delta
+		if not rival_agarrado or not is_instance_valid(rival_agarrado) or rival_agarrado.get("estado_actual") != "agarrado":
+			_limpiar_movimientos_especiales()
+			_cooldown_ataque = 0.15
+			estado_actual = "agachado" if input_nucleo2["move_y"] == -1 else "reposo"
+			actualizar_animacion("Agachado" if input_nucleo2["move_y"] == -1 else "Reposo")
+			rival_agarrado = null
+			tiempo_agarre = 0.0
+			return
 		
 		if rival_agarrado:
 			var direccion_mirada = 1 if mirando_derecha else -1
@@ -2146,6 +2165,8 @@ func _on_sprite_animation_finished() -> void:
 func _verificar_colision_hitboxes_activas() -> void:
 	if _golpe_conectado_en_ataque:
 		return
+	if not (estado_actual.begins_with("ataque_") or estado_actual == "intentar_agarre"):
+		return
 	for par in [
 		[hitbox_alta, hitbox_alta_collision],
 		[hitbox_media, hitbox_media_collision],
@@ -2183,12 +2204,18 @@ func _empuje_segun_ataque() -> Vector2:
 func _on_hitbox_area_entered(area_rival: Area2D) -> void:
 	if _golpe_conectado_en_ataque:
 		return
+	if not (estado_actual.begins_with("ataque_") or estado_actual == "intentar_agarre"):
+		return
 	var es_hurtbox = area_rival.name in ["Hurtbox-Estandar", "Hurtbox-Baja", "Hurtbox"]
 	if es_hurtbox and area_rival.get_parent() != self:
 		var rival_atacado = area_rival.get_parent()
 		if rival_atacado and rival_atacado.has_method("recibir_ataque"):
-			_golpe_conectado_en_ataque = true
 			var es_agarre = (estado_actual == "intentar_agarre")
+			var estados_no_agarrables = ["agarrado", "derrota", "en_suelo", "lanzado", "caida_rebote"]
+			if es_agarre and (not rival_atacado.is_on_floor() or rival_atacado.estado_actual in estados_no_agarrables):
+				return
+
+			_golpe_conectado_en_ataque = true
 			var danio_ataque := 0.0 if es_agarre else _danio_segun_ataque()
 			var empuje_ataque = Vector2.ZERO if es_agarre else _empuje_segun_ataque()
 			var altura_ataque = "MEDIO" 
@@ -2209,8 +2236,7 @@ func _on_hitbox_area_entered(area_rival: Area2D) -> void:
 			
 			var estado_objetivo_antes: String = rival_atacado.estado_actual
 			var estaba_en_stun := estado_objetivo_antes == "dano"
-			var estados_no_agarrables = ["agarrado", "derrota", "en_suelo", "lanzado", "caida_rebote"]
-			if es_agarre and rival_atacado.is_on_floor() and rival_atacado.estado_actual not in estados_no_agarrables:
+			if es_agarre:
 				_limpiar_movimientos_especiales()
 				estado_actual = "agarrando"
 				rival_agarrado = rival_atacado
@@ -2221,9 +2247,21 @@ func _on_hitbox_area_entered(area_rival: Area2D) -> void:
 			if not es_agarre and rival_atacado.get("rival") != self and estado_objetivo_antes not in ["derrota", "en_suelo", "agarrado"]:
 				registrar_golpe_externo(rival_atacado, estaba_en_stun)
 
+func _liberar_rival_agarrado() -> void:
+	if rival_agarrado and is_instance_valid(rival_agarrado):
+		if rival_agarrado.get("estado_actual") == "agarrado" and rival_agarrado.has_method("liberar_agarre"):
+			rival_agarrado.liberar_agarre()
+	rival_agarrado = null
+	tiempo_agarre = 0.0
+
 func recibir_ataque(cantidad: float, empuje: Vector2, atacante_id: int, altura: String, es_agarre: bool) -> void:
 	if estado_actual in ["derrota", "en_suelo", "agarrado"]:
 		return
+	if es_agarre and (not is_on_floor() or estado_actual in ["lanzado", "caida_rebote"]):
+		return
+
+	if estado_actual == "agarrando" or rival_agarrado != null:
+		_liberar_rival_agarrado()
 
 	var estaba_en_stun := (estado_actual == "dano")
 	_castigo_shoryuken_pendiente = false
@@ -2231,9 +2269,9 @@ func recibir_ataque(cantidad: float, empuje: Vector2, atacante_id: int, altura: 
 	_reset_combo()
 
 	if es_agarre:
-		if not is_on_floor() or estado_actual == "agarrado": return 
 		_en_mareo = false
 		_rebote_suave_pendiente = false
+		_tiempo_agarrado = 0.0
 		estado_actual = "agarrado"
 		velocity = Vector2.ZERO
 		collision_layer = 0 
@@ -2314,6 +2352,8 @@ func recibir_ataque(cantidad: float, empuje: Vector2, atacante_id: int, altura: 
 				_tiempo_stun = DURACION_STUN
 
 func ser_lanzado(fuerza_vector: Vector2, danio_recibido: float = DANIO_LANZAMIENTO) -> void:
+	if estado_actual == "agarrando" or rival_agarrado != null:
+		_liberar_rival_agarrado()
 	var estaba_en_stun := (estado_actual == "dano")
 	estado_actual = "lanzado"
 	_tiempo_stun = 0.0
@@ -2437,6 +2477,7 @@ func _aplicar_limites_camara() -> void:
 			velocity.x = 0
 
 func liberar_agarre() -> void:
+	_tiempo_agarrado = 0.0
 	estado_actual = "reposo"
 	rebotes_restantes = 0
 	actualizar_animacion("Reposo")
@@ -2529,8 +2570,8 @@ func reiniciar_para_round(posicion_inicial: Vector2) -> void:
 	estado_actual = "reposo"
 	collision_layer = CAPA_JUGADOR
 	collision_mask = MASCARA_MUNDO
-	rival_agarrado = null
-	tiempo_agarre = 0.0
+	_liberar_rival_agarrado()
+	_tiempo_agarrado = 0.0
 	rebotes_restantes = 0
 	_tiempo_dash = 0.0
 	_doble_toque_pendiente = 0.0
