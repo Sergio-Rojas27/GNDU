@@ -232,26 +232,28 @@ expand_mode = 1
 
 [node name="ComboLabelP1" type="Label" parent="Control" unique_id=2026776657]
 layout_mode = 0
-offset_left = 204.0
+offset_left = 259.0
 offset_top = 444.0
-offset_right = 404.0
+offset_right = 459.0
 offset_bottom = 488.0
 theme_override_constants/outline_size = 7
 theme_override_constants/shadow_outline_size = 3
 theme_override_fonts/font = ExtResource("6_a3qfq")
 theme_override_font_sizes/font_size = 50
+text = "hits"
 
 [node name="NumHitP1" type="Label" parent="Control/ComboLabelP1" unique_id=1383422028]
 layout_mode = 0
-offset_left = -57.0
+offset_left = -107.0
 offset_top = -22.0
-offset_right = -10.0
-offset_bottom = 123.0
+offset_right = -13.0
+offset_bottom = 197.0
 theme_override_constants/outline_size = 7
 theme_override_constants/shadow_outline_size = 3
 theme_override_fonts/font = ExtResource("6_a3qfq")
 theme_override_font_sizes/font_size = 80
-text = "
+text = "01
+
 "
 
 [node name="ComboLabelP2" type="Label" parent="Control" unique_id=1966838693]
@@ -264,12 +266,12 @@ theme_override_constants/outline_size = 7
 theme_override_constants/shadow_outline_size = 3
 theme_override_fonts/font = ExtResource("6_a3qfq")
 theme_override_font_sizes/font_size = 50
-text = "
+text = "Hits
 "
 
 [node name="NumHitP2" type="Label" parent="Control/ComboLabelP2" unique_id=1418857217]
 layout_mode = 0
-offset_left = -59.0
+offset_left = -106.0
 offset_top = -25.0
 offset_right = -12.0
 offset_bottom = 46.0
@@ -278,6 +280,7 @@ theme_override_constants/outline_size = 7
 theme_override_constants/shadow_outline_size = 3
 theme_override_fonts/font = ExtResource("6_a3qfq")
 theme_override_font_sizes/font_size = 80
+text = "01"
 
 [node name="MarcoBarra" type="TextureRect" parent="Control" unique_id=682536830]
 layout_mode = 0

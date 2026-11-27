@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://fkk57cap2xde"
-path="res://.godot/imported/Piedra_playa2.png-b6e7b05fb3b1e82f38e16ed06685e1ec.ctex"
+uid="uid://b6rod1pa4h5ue"
+path="res://.godot/imported/Arena_Playa.jpeg-967f605d5018f8625e535240fc995ebd.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/Escenarios/Escenario_Playa/Piedra_playa2.png"
-dest_files=["res://.godot/imported/Piedra_playa2.png-b6e7b05fb3b1e82f38e16ed06685e1ec.ctex"]
+source_file="res://assets/Escenarios/Escenario_Playa/Arena_Playa.jpeg"
+dest_files=["res://.godot/imported/Arena_Playa.jpeg-967f605d5018f8625e535240fc995ebd.ctex"]
 
 [params]
 

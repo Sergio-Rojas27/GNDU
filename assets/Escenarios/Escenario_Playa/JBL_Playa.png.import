@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://b8m7rfqc1j5xq"
-path="res://.godot/imported/palmera2.png-48c15964255f4d4dbd6b03496e30fced.ctex"
+uid="uid://cs1khr73gvwd8"
+path="res://.godot/imported/JBL_Playa.png-4b93f40091db5fadd85917df99b99036.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/Escenarios/Escenario_Playa/palmera2.png"
-dest_files=["res://.godot/imported/palmera2.png-48c15964255f4d4dbd6b03496e30fced.ctex"]
+source_file="res://assets/Escenarios/Escenario_Playa/JBL_Playa.png"
+dest_files=["res://.godot/imported/JBL_Playa.png-4b93f40091db5fadd85917df99b99036.ctex"]
 
 [params]
 

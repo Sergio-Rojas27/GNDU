@@ -10,7 +10,7 @@
 [ext_resource type="Texture2D" uid="uid://i6aqvhi4nmna" path="res://assets/Escenarios/Escenario_Navidad/copo.png" id="8_xuvfx"]
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_ffvw0"]
-size = Vector2(3539, 117)
+size = Vector2(3539, 108)
 
 [sub_resource type="CanvasItemMaterial" id="CanvasItemMaterial_w6ekv"]
 
@@ -57,7 +57,7 @@ texture = ExtResource("3_2eokr")
 flip_h = true
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="StaticBody2D" unique_id=143017568]
-position = Vector2(1030.5, 1102.5)
+position = Vector2(1030.5, 1025)
 shape = SubResource("RectangleShape2D_ffvw0")
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="StaticBody2D/CollisionShape2D" unique_id=1371851316]
@@ -97,7 +97,7 @@ texture = ExtResource("5_0e8lr")
 flip_h = true
 
 [node name="faro" type="Sprite2D" parent="Sprite2D2" unique_id=866654763]
-position = Vector2(474.2378, 228.51828)
+position = Vector2(474.2378, 154.00696)
 scale = Vector2(0.53169334, 0.43411723)
 texture = ExtResource("6_6na2s")
 

@@ -12,7 +12,7 @@
 [ext_resource type="Texture2D" uid="uid://d1s5a1b3yxko2" path="res://assets/Escenarios/Escenario_Espacio/Estrella_Espacio/Estrella1_Espacio.png" id="11_d4xav"]
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_t0fkw"]
-size = Vector2(3534, 75)
+size = Vector2(3534, 86)
 
 [sub_resource type="SpriteFrames" id="SpriteFrames_cwfhf"]
 animations = [{
@@ -74,8 +74,8 @@ texture = ExtResource("3_hdg7b")
 [node name="StaticBody2D" type="StaticBody2D" parent="." unique_id=1278477132]
 
 [node name="Piso1" type="Sprite2D" parent="StaticBody2D" unique_id=1222731288]
-position = Vector2(100.99994, 736)
-scale = Vector2(0.9399538, 1.016892)
+position = Vector2(100.99994, 771.5)
+scale = Vector2(0.9399538, 0.8969595)
 texture = ExtResource("4_q36pn")
 
 [node name="Piso2" type="Sprite2D" parent="StaticBody2D/Piso1" unique_id=2040465401]
@@ -85,7 +85,7 @@ texture = ExtResource("4_q36pn")
 flip_h = true
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="StaticBody2D" unique_id=1552286168]
-position = Vector2(1044, 1001.5)
+position = Vector2(1044, 996)
 shape = SubResource("RectangleShape2D_t0fkw")
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="StaticBody2D/CollisionShape2D" unique_id=1801969656]
