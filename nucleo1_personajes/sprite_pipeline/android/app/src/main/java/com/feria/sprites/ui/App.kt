@@ -42,7 +42,10 @@ fun FeriaSpritesApp(viewModel: AppViewModel) {
                     state = state,
                     onRoleChange = viewModel::setRole,
                     onNameChange = viewModel::setName,
-                    onCaptured = viewModel::onPhotoCaptured,
+                    onFramesCaptured = viewModel::onPhotoCaptured,
+                    onPreviewCaptured = viewModel::onSpecialPreviewCaptured,
+                    onSpecialModeChange = viewModel::setSpecialMode,
+                    onContinue = viewModel::continueToReview,
                     onError = viewModel::showError,
                     onShowResults = viewModel::openResultsBrowser,
                 )

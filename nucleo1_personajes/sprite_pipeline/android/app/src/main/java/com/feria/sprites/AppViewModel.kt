@@ -25,6 +25,8 @@ data class UiState(
     val role: Role = Role.ESTUDIANTE,
     val name: String = "",
     val photoFile: File? = null,
+    val specialMode: Boolean = false,
+    val specialPreviewFile: File? = null,
     val personId: String? = null,
     val status: RenderStatus? = null,
     val statusIsMine: Boolean = false,
@@ -49,15 +51,64 @@ class AppViewModel : ViewModel() {
 
     fun showError(message: String) = _state.update { it.copy(error = message) }
 
-    fun onPhotoCaptured(file: File) {
+    fun setSpecialMode(enabled: Boolean) {
         _state.update {
-            it.copy(screen = AppScreen.REVIEW, photoFile = file, error = null)
+            it.copy(
+                specialMode = enabled,
+                specialPreviewFile = if (enabled) it.specialPreviewFile else null,
+                screen = if (!enabled && it.photoFile != null) {
+                    AppScreen.REVIEW
+                } else {
+                    it.screen
+                },
+                error = null,
+            )
         }
+    }
+
+    fun onPhotoCaptured(file: File) {
+        val special = _state.value.specialMode
+        _state.update {
+            it.copy(
+                photoFile = file,
+                specialPreviewFile = if (special) it.specialPreviewFile else null,
+                screen = if (special) AppScreen.CAMERA else AppScreen.REVIEW,
+                error = null,
+            )
+        }
+    }
+
+    fun onSpecialPreviewCaptured(file: File) {
+        _state.update {
+            it.copy(specialPreviewFile = file, error = null)
+        }
+    }
+
+    fun continueToReview() {
+        val current = _state.value
+        if (current.name.isBlank()) {
+            _state.update { it.copy(error = "Escribe el nombre.") }
+            return
+        }
+        if (current.photoFile == null) {
+            _state.update { it.copy(error = "Falta la foto de frames.") }
+            return
+        }
+        if (current.specialMode && current.specialPreviewFile == null) {
+            _state.update { it.copy(error = "Falta la foto para el preview especial.") }
+            return
+        }
+        _state.update { it.copy(screen = AppScreen.REVIEW, error = null) }
     }
 
     fun retake() {
         _state.update {
-            it.copy(screen = AppScreen.CAMERA, photoFile = null, error = null)
+            it.copy(
+                screen = AppScreen.CAMERA,
+                photoFile = null,
+                specialPreviewFile = null,
+                error = null,
+            )
         }
     }
 
@@ -128,7 +179,15 @@ class AppViewModel : ViewModel() {
             _state.update { it.copy(error = "No hay una foto para enviar.") }
             return
         }
-        val filename = "${current.role.prefix}_${slugify(name)}.jpg"
+        val preview = current.specialPreviewFile
+        if (current.specialMode && preview == null) {
+            _state.update {
+                it.copy(error = "Falta la foto para el preview especial.")
+            }
+            return
+        }
+        val folder = "${current.role.prefix}_${slugify(name)}"
+        val filename = "$folder.jpg"
 
         pollJob?.cancel()
         _state.update {
@@ -144,8 +203,16 @@ class AppViewModel : ViewModel() {
 
         viewModelScope.launch {
             try {
-                val upload = ApiClient.uploadPhoto(photo, filename)
-                val person = upload.filename.substringBeforeLast('.')
+                val upload = if (current.specialMode && preview != null) {
+                    ApiClient.uploadSpecial(folder, photo, preview)
+                } else {
+                    ApiClient.uploadPhoto(photo, filename)
+                }
+                val person = if (current.specialMode) {
+                    upload.filename.ifBlank { folder }
+                } else {
+                    upload.filename.substringBeforeLast('.')
+                }
                 _state.update {
                     it.copy(
                         uploading = false,
@@ -220,6 +287,7 @@ class AppViewModel : ViewModel() {
             it.copy(
                 screen = AppScreen.CAMERA,
                 photoFile = null,
+                specialPreviewFile = null,
                 personId = null,
                 status = null,
                 statusIsMine = false,
@@ -237,6 +305,7 @@ class AppViewModel : ViewModel() {
             it.copy(
                 screen = AppScreen.CAMERA,
                 photoFile = null,
+                specialPreviewFile = null,
                 personId = null,
                 status = null,
                 statusIsMine = false,

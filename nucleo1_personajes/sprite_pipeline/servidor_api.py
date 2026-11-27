@@ -37,6 +37,7 @@ IMAGE_EXTENSIONS = {".jpg", ".jpeg", ".png", ".webp"}
 MAX_UPLOAD_BYTES = 30 * 1024 * 1024
 DEFAULT_HOST = "127.0.0.1"
 DEFAULT_PORT = 8765
+SPECIAL_MARKER = ".app_special"
 
 STATIC_TOP_LEVEL = {
     "anchor.png",
@@ -101,11 +102,17 @@ def read_status() -> dict:
 def pending_photos() -> list[str]:
     if not FOTOS_ENTRADA.exists():
         return []
-    return sorted(
-        path.name
-        for path in FOTOS_ENTRADA.iterdir()
-        if path.is_file() and path.suffix.lower() in IMAGE_EXTENSIONS
-    )
+    pending: list[str] = []
+    for path in FOTOS_ENTRADA.iterdir():
+        if path.is_file() and path.suffix.lower() in IMAGE_EXTENSIONS:
+            pending.append(path.name)
+        elif path.is_dir() and (path / SPECIAL_MARKER).is_file():
+            pending.append(path.name)
+    return sorted(pending)
+
+
+def special_pair_ready(folder: Path) -> bool:
+    return any(folder.glob("1.*")) and any(folder.glob("2.*"))
 
 
 def list_people() -> list[dict]:
@@ -268,8 +275,19 @@ class ApiHandler(BaseHTTPRequestHandler):
 
     def do_POST(self) -> None:
         parsed = urlparse(self.path)
-        if parsed.path.rstrip("/") not in {"/api/photos", "/photos"}:
+        is_special = parsed.path.rstrip("/") == "/api/photos/special"
+        if not is_special and parsed.path.rstrip("/") not in {
+            "/api/photos",
+            "/photos",
+        }:
             self._not_found()
+            return
+        slot = (self.headers.get("X-Slot") or "").strip()
+        if is_special and slot not in {"1", "2"}:
+            self._json(
+                {"error": "X-Slot debe ser 1 o 2"},
+                HTTPStatus.BAD_REQUEST,
+            )
             return
         try:
             length = int(self.headers.get("Content-Length", "0"))
@@ -286,9 +304,11 @@ class ApiHandler(BaseHTTPRequestHandler):
             return
         raw = self.rfile.read(length)
         content_type = self.headers.get("Content-Type", "").split(";")[0].lower()
-        filename = self.headers.get("X-Filename") or parse_qs(
-            parsed.query
-        ).get("name", ["foto.jpg"])[0]
+        filename = (
+            self.headers.get("X-Filename")
+            or parse_qs(parsed.query).get("name", [""])[0]
+            or (f"{slot}.jpg" if is_special else "foto.jpg")
+        )
         suffix = Path(unquote(filename)).suffix.lower()
         if suffix not in IMAGE_EXTENSIONS:
             suffix = ".jpg" if content_type in {"image/jpeg", "image/jpg"} else ""
@@ -305,6 +325,55 @@ class ApiHandler(BaseHTTPRequestHandler):
             return
 
         FOTOS_ENTRADA.mkdir(parents=True, exist_ok=True)
+
+        if is_special:
+            folder_name = slugify(unquote(self.headers.get("X-Folder", "")))
+            if not re.fullmatch(
+                r"(profesor|estudiante)_[a-z0-9._-]+", folder_name
+            ):
+                self._json(
+                    {"error": "X-Folder inválido"},
+                    HTTPStatus.BAD_REQUEST,
+                )
+                return
+            folder = FOTOS_ENTRADA / folder_name
+            folder.mkdir(parents=True, exist_ok=True)
+            marker = folder / SPECIAL_MARKER
+            marker.unlink(missing_ok=True)
+            for old in folder.glob(f"{slot}.*"):
+                if old.name != f"{slot}{suffix}":
+                    old.unlink(missing_ok=True)
+            target = folder / f"{slot}{suffix}"
+            temporary = folder / f".{slot}{suffix}.part"
+            temporary.write_bytes(raw)
+            os.replace(temporary, target)
+            ready = special_pair_ready(folder)
+            if ready:
+                marker.write_text(
+                    json.dumps(
+                        {
+                            "created_utc": utc_now(),
+                            "source": "app",
+                            "folder": folder_name,
+                        },
+                        ensure_ascii=False,
+                    )
+                    + "\n",
+                    encoding="utf-8",
+                )
+            self._json(
+                {
+                    "ok": True,
+                    "folder": folder_name,
+                    "slot": slot,
+                    "filename": target.name,
+                    "ready": ready,
+                    "pending": len(pending_photos()),
+                },
+                HTTPStatus.CREATED,
+            )
+            return
+
         stem = slugify(Path(unquote(filename)).stem)
         target = unique_path(FOTOS_ENTRADA / f"{stem}{suffix}")
         temporary = target.with_name(f".{target.name}.part")

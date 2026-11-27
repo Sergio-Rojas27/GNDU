@@ -82,6 +82,7 @@ load_dotenv(ROOT / ".env")
 FOTOS_ENTRADA = ROOT / "fotos_entrada"
 FOTOS_PROCESADAS = ROOT / "fotos_procesadas"
 SPRITES_SALIDA = ROOT / "sprites_salida"
+APP_SPECIAL_MARKER = ".app_special"
 WORK_DIR = SPRITES_SALIDA / ".trabajo"
 HISTORY_DIR = SPRITES_SALIDA / ".historico"
 
@@ -5016,12 +5017,13 @@ def special_job_for_folder(
     por accidente. Los archivos sueltos siguen funcionando igual que siempre.
     El modo explícito ``--photo carpeta`` puede saltarse la compuerta.
     """
-    if require_gate and os.environ.get("ESPECIALES_AUTO", "0").strip().lower() not in {
-        "1",
-        "true",
-        "yes",
-        "on",
-    }:
+    app_authorized = (folder / APP_SPECIAL_MARKER).is_file()
+    if (
+        require_gate
+        and not app_authorized
+        and os.environ.get("ESPECIALES_AUTO", "0").strip().lower()
+        not in {"1", "true", "yes", "on"}
+    ):
         return None
     if not folder.is_dir():
         return None

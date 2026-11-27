@@ -29,6 +29,7 @@ import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -57,7 +58,10 @@ fun ColumnScope.CameraScreen(
     state: UiState,
     onRoleChange: (Role) -> Unit,
     onNameChange: (String) -> Unit,
-    onCaptured: (File) -> Unit,
+    onFramesCaptured: (File) -> Unit,
+    onPreviewCaptured: (File) -> Unit,
+    onSpecialModeChange: (Boolean) -> Unit,
+    onContinue: () -> Unit,
     onError: (String) -> Unit,
     onShowResults: () -> Unit,
 ) {
@@ -75,16 +79,52 @@ fun ColumnScope.CameraScreen(
         if (!granted) onError("Se necesita permiso de cámara.")
     }
     var imageCapture by remember { mutableStateOf<ImageCapture?>(null) }
-    val galleryLauncher = rememberLauncherForActivityResult(
+    val framesGalleryLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.GetContent()
     ) { uri ->
         if (uri != null) {
             try {
-                onCaptured(copyGalleryImage(context, uri))
+                onFramesCaptured(copyGalleryImage(context, uri))
             } catch (error: Exception) {
                 onError(error.message ?: "No se pudo abrir la imagen de la galería.")
             }
         }
+    }
+    val previewGalleryLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.GetContent()
+    ) { uri ->
+        if (uri != null) {
+            try {
+                onPreviewCaptured(copyGalleryImage(context, uri))
+            } catch (error: Exception) {
+                onError(error.message ?: "No se pudo abrir la imagen de la galería.")
+            }
+        }
+    }
+
+    fun capturePhoto(onSaved: (File) -> Unit) {
+        val capture = imageCapture
+        if (capture == null) {
+            onError("La cámara todavía no está lista.")
+            return
+        }
+        val file = File(context.cacheDir, "captura_${System.currentTimeMillis()}.jpg")
+        val options = ImageCapture.OutputFileOptions.Builder(file).build()
+        capture.takePicture(
+            options,
+            ContextCompat.getMainExecutor(context),
+            object : ImageCapture.OnImageSavedCallback {
+                override fun onImageSaved(
+                    outputFileResults: ImageCapture.OutputFileResults,
+                ) {
+                    onSaved(file)
+                }
+
+                override fun onError(exception: ImageCaptureException) {
+                    onError(exception.message ?: "No se pudo capturar la foto.")
+                }
+            },
+        )
     }
 
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -105,6 +145,24 @@ fun ColumnScope.CameraScreen(
         singleLine = true,
         modifier = Modifier.fillMaxWidth(),
     )
+
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Column(modifier = Modifier.weight(1f)) {
+            Text("Preview especial")
+            Text(
+                text = "2 fotos: frames + preview",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+        Switch(
+            checked = state.specialMode,
+            onCheckedChange = onSpecialModeChange,
+        )
+    }
 
     Box(
         modifier = Modifier
@@ -136,43 +194,80 @@ fun ColumnScope.CameraScreen(
         }
     }
 
-    Button(
-        onClick = {
-            val capture = imageCapture
-            if (capture == null) {
-                onError("La cámara todavía no está lista.")
-            } else {
-                val file = File(context.cacheDir, "captura_${System.currentTimeMillis()}.jpg")
-                val options = ImageCapture.OutputFileOptions.Builder(file).build()
-                capture.takePicture(
-                    options,
-                    ContextCompat.getMainExecutor(context),
-                    object : ImageCapture.OnImageSavedCallback {
-                        override fun onImageSaved(
-                            outputFileResults: ImageCapture.OutputFileResults,
-                        ) {
-                            onCaptured(file)
-                        }
+    if (!state.specialMode) {
+        Button(
+            onClick = { capturePhoto { onFramesCaptured(it) } },
+            enabled = hasCameraPermission && imageCapture != null && state.name.isNotBlank(),
+            modifier = Modifier.fillMaxWidth(),
+        ) {
+            Text("Capturar foto")
+        }
 
-                        override fun onError(exception: ImageCaptureException) {
-                            onError(exception.message ?: "No se pudo capturar la foto.")
-                        }
-                    },
-                )
+        OutlinedButton(
+            onClick = { framesGalleryLauncher.launch("image/*") },
+            enabled = state.name.isNotBlank(),
+            modifier = Modifier.fillMaxWidth(),
+        ) {
+            Text("Cargar desde galería")
+        }
+    } else {
+        Text(
+            text = "Foto 1 · frames: ${if (state.photoFile != null) "lista" else "falta"}",
+            style = MaterialTheme.typography.bodySmall,
+        )
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            Button(
+                onClick = { capturePhoto { onFramesCaptured(it) } },
+                enabled = hasCameraPermission && imageCapture != null && state.name.isNotBlank(),
+                modifier = Modifier.weight(1f),
+            ) {
+                Text("Cámara 1")
             }
-        },
-        enabled = hasCameraPermission && imageCapture != null && state.name.isNotBlank(),
-        modifier = Modifier.fillMaxWidth(),
-    ) {
-        Text("Capturar foto")
-    }
+            OutlinedButton(
+                onClick = { framesGalleryLauncher.launch("image/*") },
+                enabled = state.name.isNotBlank(),
+                modifier = Modifier.weight(1f),
+            ) {
+                Text("Galería 1")
+            }
+        }
 
-    OutlinedButton(
-        onClick = { galleryLauncher.launch("image/*") },
-        enabled = state.name.isNotBlank(),
-        modifier = Modifier.fillMaxWidth(),
-    ) {
-        Text("Cargar desde galería")
+        Text(
+            text = "Foto 2 · preview: ${if (state.specialPreviewFile != null) "lista" else "falta"}",
+            style = MaterialTheme.typography.bodySmall,
+        )
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            Button(
+                onClick = { capturePhoto { onPreviewCaptured(it) } },
+                enabled = hasCameraPermission && imageCapture != null && state.name.isNotBlank(),
+                modifier = Modifier.weight(1f),
+            ) {
+                Text("Cámara 2")
+            }
+            OutlinedButton(
+                onClick = { previewGalleryLauncher.launch("image/*") },
+                enabled = state.name.isNotBlank(),
+                modifier = Modifier.weight(1f),
+            ) {
+                Text("Galería 2")
+            }
+        }
+
+        Button(
+            onClick = onContinue,
+            enabled = state.photoFile != null &&
+                state.specialPreviewFile != null &&
+                state.name.isNotBlank(),
+            modifier = Modifier.fillMaxWidth(),
+        ) {
+            Text("Revisar y enviar")
+        }
     }
 
     Text(

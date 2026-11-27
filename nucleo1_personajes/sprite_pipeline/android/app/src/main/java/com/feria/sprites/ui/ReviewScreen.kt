@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
@@ -38,6 +39,24 @@ fun ColumnScope.ReviewScreen(
             .background(Color(0xFFE7E5E4)),
     )
 
+    if (state.specialMode && state.specialPreviewFile != null) {
+        Text(
+            text = "Preview especial · foto 2",
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        AsyncImage(
+            model = state.specialPreviewFile,
+            contentDescription = "Foto para el preview especial",
+            contentScale = ContentScale.Fit,
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(150.dp)
+                .clip(RoundedCornerShape(12.dp))
+                .background(Color(0xFFE7E5E4)),
+        )
+    }
+
     Text(
         text = "${state.role.label} · ${state.name}",
         style = MaterialTheme.typography.bodyLarge,
@@ -56,7 +75,7 @@ fun ColumnScope.ReviewScreen(
             onClick = onRetake,
             modifier = Modifier.weight(1f),
         ) {
-            Text("Repetir")
+            Text(if (state.specialMode) "Cambiar fotos" else "Repetir")
         }
         Button(
             onClick = onSend,

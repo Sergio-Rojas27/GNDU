@@ -36,6 +36,38 @@ object ApiClient {
             )
         }
 
+    suspend fun uploadSpecial(
+        folder: String,
+        frames: File,
+        preview: File,
+    ): UploadResult = withContext(Dispatchers.IO) {
+        uploadSpecialPart(folder, 1, frames)
+        val root = uploadSpecialPart(folder, 2, preview)
+        if (!root.optBoolean("ready", false)) {
+            throw IOException("El servidor no confirmó el caso especial.")
+        }
+        UploadResult(
+            ok = root.optBoolean("ok", false),
+            filename = root.optString("folder", folder),
+            pending = root.optInt("pending", 0),
+        )
+    }
+
+    private fun uploadSpecialPart(
+        folder: String,
+        slot: Int,
+        file: File,
+    ): JSONObject {
+        val request = Request.Builder()
+            .url("$BASE_URL/api/photos/special")
+            .header("X-Folder", folder)
+            .header("X-Slot", slot.toString())
+            .header("X-Filename", "$slot.jpg")
+            .post(file.asRequestBody("image/jpeg".toMediaType()))
+            .build()
+        return requestJson(request)
+    }
+
     suspend fun fetchStatus(): StatusEnvelope = withContext(Dispatchers.IO) {
         val root = requestJson(
             Request.Builder().url("$BASE_URL/api/status").get().build()
