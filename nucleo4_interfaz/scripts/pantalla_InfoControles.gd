@@ -68,6 +68,11 @@ var btn_volver: Button
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS # funciona también con el juego en pausa
+	if not get_tree().paused:
+		var musica = get_node_or_null("/root/MusicaGlobal")
+		if musica:
+			musica.reproducir_musica("MENU")
+			
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT) # 1920x1080
 	texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST        # pixel art nítido
 	_aplicar_estilo_visual()

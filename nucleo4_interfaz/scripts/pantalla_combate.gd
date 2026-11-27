@@ -308,5 +308,9 @@ func cargar_escenario() -> void:
 		var stage_instance: Node = stage_scene.instantiate()
 		stage_container.add_child(stage_instance)
 		print("Escenario cargado exitosamente: ", stage_id)
+		
+		var musica = get_node_or_null("/root/MusicaGlobal")
+		if musica:
+			musica.reproducir_musica(stage_id)
 	else:
 		print("ERROR: No se encontró el archivo del escenario en: ", stage_path)

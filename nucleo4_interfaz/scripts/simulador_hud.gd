@@ -201,6 +201,9 @@ func _verificar_vida_jugadores() -> void:
 			
 		# Efecto de cámara lenta y fondo rojo en victoria definitiva (detrás de los personajes)
 		Engine.time_scale = 0.25
+		var musica = get_node_or_null("/root/MusicaGlobal")
+		if musica:
+			musica.aplicar_ralentizacion(0.25)
 		var es_victoria_definitiva := (victorias_p1 >= 2 or victorias_p2 >= 2)
 		var fondo_rojo_temp: ColorRect = null
 		if es_victoria_definitiva:
@@ -221,6 +224,8 @@ func _verificar_vida_jugadores() -> void:
 		
 		await get_tree().create_timer(1.0, true, false, true).timeout
 		Engine.time_scale = 1.0
+		if musica:
+			musica.restablecer_velocidad()
 		if fondo_rojo_temp and is_instance_valid(fondo_rojo_temp):
 			fondo_rojo_temp.queue_free()
 
@@ -299,6 +304,9 @@ func _verificar_fin_por_tiempo() -> void:
 
 func _preparar_siguiente_ronda() -> void:
 	Engine.time_scale = 1.0
+	var musica = get_node_or_null("/root/MusicaGlobal")
+	if musica:
+		musica.restablecer_velocidad()
 	vida_p1 = 100.0
 	vida_p2 = 100.0
 	tiempo_actual = 99

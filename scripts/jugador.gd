@@ -2368,6 +2368,9 @@ func _iniciar_levantarse_del_suelo() -> void:
 
 func _activar_efecto_golpe_final() -> void:
 	Engine.time_scale = 0.25
+	var musica = get_node_or_null("/root/MusicaGlobal")
+	if musica:
+		musica.aplicar_ralentizacion(0.25)
 	var esc = get_parent()
 	if esc and esc.has_method("activar_efecto_golpe_final"):
 		var es_victoria_definitiva := false
@@ -2381,6 +2384,8 @@ func _activar_efecto_golpe_final() -> void:
 	else:
 		await get_tree().create_timer(1.0, true, false, true).timeout
 		Engine.time_scale = 1.0
+		if musica:
+			musica.restablecer_velocidad()
 
 func _aplicar_limites_camara() -> void:
 	var cam = get_viewport().get_camera_2d()
@@ -2523,6 +2528,9 @@ func _publicar_en_bus_central(evento_json: Dictionary) -> void:
 # --- REINICIO DE ROUND Y VISUALIZADOR DEBUG ---
 func reiniciar_para_round(posicion_inicial: Vector2) -> void:
 	Engine.time_scale = 1.0
+	var musica = get_node_or_null("/root/MusicaGlobal")
+	if musica:
+		musica.restablecer_velocidad()
 	global_position = posicion_inicial
 	velocity = Vector2.ZERO
 	current_hp = max_hp

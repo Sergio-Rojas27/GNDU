@@ -11,6 +11,10 @@ var indice_actual: int = 0
 func _ready() -> void:
 	Input.mouse_mode = Input.MOUSE_MODE_HIDDEN
 	
+	var musica = get_node_or_null("/root/MusicaGlobal")
+	if musica:
+		musica.reproducir_musica("MENU")
+	
 	botones = [
 		btn_jugar,
 		btn_config,

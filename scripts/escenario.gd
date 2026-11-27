@@ -80,6 +80,10 @@ func _ready() -> void:
 		
 	_actualizar_labels_rounds()
 
+	var musica = get_node_or_null("/root/MusicaGlobal")
+	if musica:
+		musica.reproducir_musica(stage_id if stage_id != "" else "Escenario_CampoEntrenamiento")
+
 	var bus = get_node_or_null("/root/EventBus")
 	if bus and bus.has_signal("on_match_start"):
 		bus.connect("on_match_start", Callable(self, "on_match_start"))
@@ -192,12 +196,17 @@ func finalizar_combate(mensaje: String) -> void:
 
 func activar_efecto_golpe_final(es_victoria_partida: bool) -> void:
 	Engine.time_scale = 0.25
+	var musica = get_node_or_null("/root/MusicaGlobal")
+	if musica:
+		musica.aplicar_ralentizacion(0.25)
 	if es_victoria_partida and fondo_rojo:
 		fondo_rojo.visible = true
 	
 	# Usar un temporizador desacoplado de la escala de tiempo para durar 1 segundo exacto en tiempo real
 	await get_tree().create_timer(1.0, true, false, true).timeout
 	Engine.time_scale = 1.0
+	if musica:
+		musica.restablecer_velocidad()
 	if fondo_rojo:
 		fondo_rojo.visible = false
 
@@ -206,6 +215,9 @@ func _on_boton_reiniciar_pressed() -> void:
 
 func reiniciar_combate_completo() -> void:
 	Engine.time_scale = 1.0
+	var musica = get_node_or_null("/root/MusicaGlobal")
+	if musica:
+		musica.restablecer_velocidad()
 	if fondo_rojo:
 		fondo_rojo.visible = false
 	_reinicio_seq += 1

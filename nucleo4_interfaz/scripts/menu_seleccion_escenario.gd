@@ -66,6 +66,10 @@ var pending_stage_id: String = ""
 func _ready() -> void:
 	randomize()
 	Input.mouse_mode = Input.MOUSE_MODE_HIDDEN
+	
+	var musica = get_node_or_null("/root/MusicaGlobal")
+	if musica:
+		musica.reproducir_musica("MENU")
 	setup_stage_grid()
 
 func setup_stage_grid() -> void:
