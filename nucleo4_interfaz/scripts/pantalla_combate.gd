@@ -85,6 +85,9 @@ func instanciar_jugadores() -> void:
 	add_child(jugador1)
 	add_child(jugador2)
 
+	_aplicar_pack_generado(jugador1, DatosGlobales.p1_fighter_id)
+	_aplicar_pack_generado(jugador2, DatosGlobales.p2_fighter_id)
+
 	jugador1.global_position = pos_inicial_j1
 	jugador2.global_position = pos_inicial_j2
 
@@ -270,3 +273,107 @@ func cargar_escenario() -> void:
 		print("Escenario cargado exitosamente: ", stage_id)
 	else:
 		print("ERROR: No se encontró el archivo del escenario en: ", stage_path)
+
+func _aplicar_pack_generado(jugador: CharacterBody2D, fighter_id: String) -> void:
+	if fighter_id.is_empty():
+		return
+	var base_res := "res://assets/Fighters/%s" % fighter_id
+	if not DirAccess.dir_exists_absolute(ProjectSettings.globalize_path(base_res)) and DirAccess.dir_exists_absolute(ProjectSettings.globalize_path("res://assets/fighters/%s" % fighter_id)):
+		base_res = "res://assets/fighters/%s" % fighter_id
+	var tres_path := "%s/spriteframes.tres" % base_res
+	var frames: SpriteFrames = null
+
+	if OS.has_feature("editor") or DirAccess.dir_exists_absolute(ProjectSettings.globalize_path(base_res)):
+		if _pack_importado_vigente(base_res) and ResourceLoader.exists(tres_path):
+			frames = load(tres_path) as SpriteFrames
+		if frames == null:
+			frames = _cargar_pack_desde_disco(fighter_id, base_res)
+	else:
+		frames = _cargar_pack_desde_disco(fighter_id, base_res)
+		if frames == null and ResourceLoader.exists(tres_path):
+			frames = load(tres_path) as SpriteFrames
+
+	if frames == null:
+		return
+	if jugador.has_method("usar_spriteframes_personalizados"):
+		jugador.usar_spriteframes_personalizados(frames, 1.39)
+		print("[pack] ", fighter_id, " -> ", tres_path)
+
+func _pack_importado_vigente(base_res: String) -> bool:
+	var sheet_fs := ProjectSettings.globalize_path("%s/spritesheet.png" % base_res)
+	var import_fs := "%s.import" % sheet_fs
+	if not FileAccess.file_exists(import_fs):
+		return false
+	if not FileAccess.file_exists(sheet_fs):
+		return true
+	var import_txt := FileAccess.get_file_as_string(import_fs)
+	var regex := RegEx.new()
+	regex.compile("dest_files=\\[\"([^\"]+)\"\\]")
+	var m := regex.search(import_txt)
+	if m == null:
+		return false
+	var ctex_fs := ProjectSettings.globalize_path(m.get_string(1))
+	if not FileAccess.file_exists(ctex_fs):
+		return false
+	return FileAccess.get_modified_time(ctex_fs) >= FileAccess.get_modified_time(sheet_fs)
+
+func _cargar_pack_desde_disco(fighter_id: String, base_res: String) -> SpriteFrames:
+	var dir_fs := ProjectSettings.globalize_path(base_res)
+	if not DirAccess.dir_exists_absolute(dir_fs):
+		var exe_dir := OS.get_executable_path().get_base_dir()
+		var encontrado := ""
+		for sub in ["fighters", "Fighters"]:
+			var candidate := exe_dir.path_join(sub).path_join(fighter_id)
+			if DirAccess.dir_exists_absolute(candidate):
+				encontrado = candidate
+				break
+		if encontrado.is_empty():
+			return null
+		dir_fs = encontrado
+
+	var sheet_fs := dir_fs.path_join("spritesheet.png")
+	var cfg_fs := dir_fs.path_join("motor_config.json")
+	if not FileAccess.file_exists(sheet_fs) or not FileAccess.file_exists(cfg_fs):
+		return null
+
+	var img := Image.load_from_file(sheet_fs)
+	if img == null or img.is_empty():
+		return null
+	var tex := ImageTexture.create_from_image(img)
+	var parsed = JSON.parse_string(FileAccess.get_file_as_string(cfg_fs))
+	if typeof(parsed) != TYPE_DICTIONARY:
+		return null
+
+	var frames := SpriteFrames.new()
+	if frames.has_animation(&"default"):
+		frames.remove_animation(&"default")
+
+	for anim in parsed.get("animations", []):
+		if typeof(anim) != TYPE_DICTIONARY:
+			continue
+		var anim_name := StringName(String(anim.get("name", "")))
+		if anim_name == &"":
+			continue
+		frames.add_animation(anim_name)
+		frames.set_animation_loop(anim_name, bool(anim.get("loop", false)))
+		frames.set_animation_speed(anim_name, float(anim.get("fps", 5.0)))
+		for fr in anim.get("frames", []):
+			if typeof(fr) != TYPE_DICTIONARY:
+				continue
+			var rect_arr: Array = fr.get("cell_rect", [])
+			if rect_arr.size() < 4:
+				continue
+			var atlas := AtlasTexture.new()
+			atlas.atlas = tex
+			atlas.region = Rect2(
+				float(rect_arr[0]),
+				float(rect_arr[1]),
+				float(rect_arr[2]),
+				float(rect_arr[3])
+			)
+			frames.add_frame(anim_name, atlas, float(fr.get("duration", 1.0)))
+
+	if frames.get_animation_names().is_empty():
+		return null
+	print("[pack-runtime] ", fighter_id, " cargado desde disco: ", dir_fs)
+	return frames

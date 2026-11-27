@@ -105,6 +105,11 @@ const ESCALA_ANIMACIONES: Dictionary = {
 	"Tatsumaki": Vector2(1.6, 1.6),
 }
 
+# Escala efectiva del sprite. Los packs generados usan celdas de 256 px y
+# necesitan una escala uniforme distinta a la del sprite base.
+var escala_sprite: Vector2 = ESCALA_SPRITE_BASE
+var frames_personalizados: bool = false
+
 @export_group("Datos del Jugador")
 @export var player_id: int = 1
 @export var max_hp: float = 100.0
@@ -1422,15 +1427,41 @@ func _resolver_pushbox() -> void:
 
 
 # --- ANIMACIONES Y FOTOGRAMAS ---
+func usar_spriteframes_personalizados(frames: SpriteFrames, escala: float = 1.39) -> void:
+	if not sprite:
+		return
+	sprite.sprite_frames = frames
+	sprite.centered = false
+	sprite.offset = Vector2(-128, -252)
+	sprite.position = Vector2(-5, 129)
+	escala_sprite = Vector2(escala, escala)
+	frames_personalizados = true
+	sprite.scale = escala_sprite
+	if frames.has_animation("Reposo"):
+		sprite.play("Reposo")
+
 func actualizar_animacion(nombre_anim: String, forzar: bool = false) -> void:
 	if not sprite:
 		return
-	sprite.scale = ESCALA_ANIMACIONES.get(nombre_anim, ESCALA_SPRITE_BASE)
+	if frames_personalizados:
+		if not sprite.sprite_frames.has_animation(nombre_anim):
+			nombre_anim = "Reposo"
+		sprite.scale = escala_sprite
+	else:
+		sprite.scale = ESCALA_ANIMACIONES.get(nombre_anim, escala_sprite)
 	if forzar:
 		sprite.play(nombre_anim)
 		sprite.frame = 0
 	elif sprite.animation != nombre_anim or not sprite.is_playing():
 		sprite.play(nombre_anim)
+
+func _reanudar_animacion_salto_aereo(nombre_anim: String) -> void:
+	actualizar_animacion(nombre_anim, true)
+	if sprite and sprite.sprite_frames and sprite.sprite_frames.has_animation(nombre_anim):
+		var total := sprite.sprite_frames.get_frame_count(nombre_anim)
+		if total >= 4:
+			# Evita volver al fotograma 0 (impulso en el suelo) al terminar un ataque aéreo.
+			sprite.frame = total - 2
 
 func _on_sprite_frame_changed() -> void:
 	if not sprite:
@@ -1459,8 +1490,10 @@ func _on_sprite_frame_changed() -> void:
 				activar_hitbox("MEDIO_BAJO")
 			"ataque_punio_arriba", "ataque_patada_arriba":
 				activar_hitbox("ALTO")
-			"ataque_punio_abajo":
+			"ataque_punio_abajo", "ataque_patada_abajo":
 				activar_hitbox("BAJO")
+			"ataque_aire_punio":
+				activar_hitbox("MEDIO")
 			"ataque_aire_patada":
 				activar_hitbox("BAJO")
 			"intentar_agarre":
@@ -1503,19 +1536,19 @@ func _on_sprite_animation_finished() -> void:
 				# Mantener el estado de caída vulnerable del Shoryuken hasta tocar el suelo
 				estado_actual = "ataque_especial"
 				_golpe_conectado_en_ataque = true
-				actualizar_animacion("Shoryuken")
+				_reanudar_animacion_salto_aereo("Shoryuken")
 			elif velocity.x == 0:
 				estado_actual = "salto_estatico"
-				actualizar_animacion("Salto_Subida")
+				_reanudar_animacion_salto_aereo("Salto_Subida")
 			else:
 				var moviendo_derecha = (velocity.x > 0)
 				var mirando_derecha = not sprite.flip_h
 				if moviendo_derecha == mirando_derecha:
 					estado_actual = "salto_adelante"
-					actualizar_animacion("Salto_Adelante")
+					_reanudar_animacion_salto_aereo("Salto_Adelante")
 				else:
 					estado_actual = "salto_atras"
-					actualizar_animacion("Salto_Atras")
+					_reanudar_animacion_salto_aereo("Salto_Atras")
 		else:
 			if _castigo_shoryuken_pendiente:
 				_cooldown_ataque = COOLDOWN_ESPECIAL
@@ -1724,7 +1757,15 @@ func _iniciar_levantarse_del_suelo() -> void:
 	estado_actual = "en_suelo"
 	velocity = Vector2.ZERO
 	desactivar_todas_hitboxes()
-	actualizar_animacion("Tumbar")
+	if sprite and sprite.sprite_frames and sprite.sprite_frames.has_animation("Tumbar"):
+		if sprite.animation != "Tumbar":
+			actualizar_animacion("Tumbar", true)
+		elif not sprite.is_playing():
+			var ultimo := sprite.sprite_frames.get_frame_count("Tumbar") - 1
+			if ultimo >= 0:
+				sprite.frame = ultimo
+	else:
+		actualizar_animacion("Tumbar")
 	
 	await get_tree().create_timer(0.3).timeout
 	if estado_actual != "en_suelo":
