@@ -33,3 +33,15 @@ desktop.ini
 requisitos.pdf
 
 # No ignorar *.uid ni *.import: Godot 4 los necesita y estan versionados
+
+# Secretos locales: .env nunca se versiona (solo .env.example)
+**/.env
+**/.env.*
+!**/.env.example
+
+# Assets de motor generados por empaquetar_motor.py.
+# Se regeneran localmente; si el equipo decide versionarlos, quitarlos de aquí.
+/assets/Fighters/*/spritesheet.png
+/assets/Fighters/*/spritesheet.png.import
+/assets/Fighters/*/spriteframes.tres
+/assets/Fighters/*/motor_config.json

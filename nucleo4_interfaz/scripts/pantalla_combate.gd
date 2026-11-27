@@ -87,6 +87,9 @@ func instanciar_jugadores() -> void:
 	add_child(jugador1)
 	add_child(jugador2)
 
+	_aplicar_pack_generado(jugador1, DatosGlobales.p1_fighter_id)
+	_aplicar_pack_generado(jugador2, DatosGlobales.p2_fighter_id)
+
 	jugador1.global_position = pos_inicial_j1
 	jugador2.global_position = pos_inicial_j2
 
@@ -130,17 +133,23 @@ func _buscar_carpeta_alternativa_con_sprites(ruta_base_fighters: String, fighter
 	if dir == null:
 		return ""
 	var id_lower := fighter_id.strip_edges().to_lower()
-	var candidatos: Array[String] = []
+	var nombre_corto := id_lower.replace("profesor_", "").replace("profesora_", "").replace("estudiante_", "")
+	var primer_nombre := nombre_corto.split("_")[0].split(" ")[0]
+	var candidatos_prioritarios: Array[String] = []
+	var candidatos_secundarios: Array[String] = []
 	dir.list_dir_begin()
 	var carpeta := dir.get_next()
 	while carpeta != "":
 		if dir.current_is_dir() and not carpeta.begins_with(".") and carpeta != fighter_id:
 			var c_lower := carpeta.to_lower()
 			var ruta_cand := ruta_base_fighters.path_join(carpeta)
-			if c_lower.begins_with(id_lower + " ") or c_lower.begins_with(id_lower + "_"):
-				if _carpeta_tiene_sprites_combate(ruta_cand):
-					candidatos.append(ruta_cand)
+			if not _carpeta_tiene_sprites_combate(ruta_cand):
+				carpeta = dir.get_next()
+				continue
+			if c_lower == id_lower or c_lower.begins_with(id_lower + " ") or c_lower.begins_with(id_lower + "_"):
+				candidatos_prioritarios.append(ruta_cand)
 			else:
+				var match_json := false
 				for json_name in ["motor_config.json", "manifest.json"]:
 					var ruta_json := ruta_cand.path_join(json_name)
 					if FileAccess.file_exists(ruta_json):
@@ -149,13 +158,20 @@ func _buscar_carpeta_alternativa_con_sprites(ruta_base_fighters: String, fighter
 							var data = JSON.parse_string(arch.get_as_text())
 							arch.close()
 							if data is Dictionary and str(data.get("person", "")).to_lower() == id_lower:
-								if _carpeta_tiene_sprites_combate(ruta_cand):
-									candidatos.append(ruta_cand)
-									break
+								candidatos_prioritarios.append(ruta_cand)
+								match_json = true
+								break
+				if not match_json and primer_nombre.length() >= 3:
+					var c_corto := c_lower.replace("profesor_", "").replace("profesora_", "").replace("estudiante_", "")
+					if c_corto == primer_nombre or c_corto.begins_with(primer_nombre) or primer_nombre.begins_with(c_corto):
+						candidatos_secundarios.append(ruta_cand)
 		carpeta = dir.get_next()
 	dir.list_dir_end()
-	candidatos.sort()
-	return candidatos[0] if not candidatos.is_empty() else ""
+	candidatos_prioritarios.sort()
+	if not candidatos_prioritarios.is_empty():
+		return candidatos_prioritarios[0]
+	candidatos_secundarios.sort()
+	return candidatos_secundarios[0] if not candidatos_secundarios.is_empty() else ""
 
 func _configurar_personaje_seleccionado(jugador: CharacterBody2D, fighter_id: String) -> void:
 	if fighter_id == "":
@@ -166,8 +182,6 @@ func _configurar_personaje_seleccionado(jugador: CharacterBody2D, fighter_id: St
 		if DirAccess.dir_exists_absolute("res://assets/fighters/" + fighter_id):
 			ruta_base = "res://assets/fighters"
 			ruta_fighter = ruta_base.path_join(fighter_id)
-		else:
-			return
 	# Solo asignamos carpeta_personaje si esa carpeta en Fighters ya tiene hojas de animación
 	# (además de portrait / preview / boton). Si solo tiene portrait/preview, buscamos si existe
 	# una carpeta hermana con los sprites generados (ej. "estudiante_angel (2)" para "estudiante_angel");
@@ -358,3 +372,131 @@ func cargar_escenario() -> void:
 			musica.reproducir_musica(stage_id)
 	else:
 		print("ERROR: No se encontró el archivo del escenario en: ", stage_path)
+
+func _aplicar_pack_generado(jugador: CharacterBody2D, fighter_id: String) -> void:
+	if fighter_id.is_empty():
+		return
+	var base_res := "res://assets/Fighters/%s" % fighter_id
+	if not DirAccess.dir_exists_absolute(ProjectSettings.globalize_path(base_res)) and DirAccess.dir_exists_absolute(ProjectSettings.globalize_path("res://assets/fighters/%s" % fighter_id)):
+		base_res = "res://assets/fighters/%s" % fighter_id
+	if "carpeta_personaje" in jugador and str(jugador.carpeta_personaje) != "":
+		var carpeta_cfg := str(jugador.carpeta_personaje)
+		var dir_base_fs := ProjectSettings.globalize_path(base_res)
+		if not FileAccess.file_exists(dir_base_fs.path_join("motor_config.json")) and not FileAccess.file_exists(dir_base_fs.path_join("spriteframes.tres")):
+			base_res = carpeta_cfg
+
+	var tres_path := "%s/spriteframes.tres" % base_res
+	var frames: SpriteFrames = null
+
+	if OS.has_feature("editor") or DirAccess.dir_exists_absolute(ProjectSettings.globalize_path(base_res)):
+		if _pack_importado_vigente(base_res) and ResourceLoader.exists(tres_path):
+			frames = load(tres_path) as SpriteFrames
+		if frames == null:
+			frames = _cargar_pack_desde_disco(fighter_id, base_res)
+	else:
+		frames = _cargar_pack_desde_disco(fighter_id, base_res)
+		if frames == null and ResourceLoader.exists(tres_path):
+			frames = load(tres_path) as SpriteFrames
+
+	if frames == null:
+		return
+	if jugador.has_method("usar_spriteframes_personalizados"):
+		jugador.usar_spriteframes_personalizados(frames, 1.39)
+		print("[pack] ", fighter_id, " -> ", base_res)
+
+func _pack_importado_vigente(base_res: String) -> bool:
+	var sheet_fs := ProjectSettings.globalize_path("%s/spritesheet.png" % base_res)
+	var import_fs := "%s.import" % sheet_fs
+	if not FileAccess.file_exists(import_fs):
+		return false
+	if not FileAccess.file_exists(sheet_fs):
+		return true
+	var import_txt := FileAccess.get_file_as_string(import_fs)
+	var regex := RegEx.new()
+	regex.compile("dest_files=\\[\"([^\"]+)\"\\]")
+	var m := regex.search(import_txt)
+	if m == null:
+		return false
+	var ctex_fs := ProjectSettings.globalize_path(m.get_string(1))
+	if not FileAccess.file_exists(ctex_fs):
+		return false
+	return FileAccess.get_modified_time(ctex_fs) >= FileAccess.get_modified_time(sheet_fs)
+
+func _cargar_pack_desde_disco(fighter_id: String, base_res: String) -> SpriteFrames:
+	var dir_fs := ProjectSettings.globalize_path(base_res)
+	if not DirAccess.dir_exists_absolute(dir_fs):
+		var exe_dir := OS.get_executable_path().get_base_dir()
+		var encontrado := ""
+		for sub in ["fighters", "Fighters"]:
+			var candidate := exe_dir.path_join(sub).path_join(fighter_id)
+			if DirAccess.dir_exists_absolute(candidate):
+				encontrado = candidate
+				break
+		if encontrado.is_empty():
+			return null
+		dir_fs = encontrado
+
+	var cfg_fs := dir_fs.path_join("motor_config.json")
+	if not FileAccess.file_exists(cfg_fs):
+		return null
+
+	var parsed = JSON.parse_string(FileAccess.get_file_as_string(cfg_fs))
+	if typeof(parsed) != TYPE_DICTIONARY:
+		return null
+
+	var sheet_info: Dictionary = parsed.get("spritesheet", {})
+	var cfg_sheet_name := str(sheet_info.get("file", "spritesheet_motor.png"))
+	var sheet_fs := ""
+	for candidato in [cfg_sheet_name, "spritesheet_motor.png", "spritesheet.png"]:
+		if candidato == "":
+			continue
+		var cand_fs := dir_fs.path_join(candidato)
+		if FileAccess.file_exists(cand_fs):
+			sheet_fs = cand_fs
+			break
+	if sheet_fs == "":
+		return null
+
+	var img := Image.load_from_file(sheet_fs)
+	if img == null or img.is_empty():
+		return null
+	var tex := ImageTexture.create_from_image(img)
+
+	var cell_px: int = maxi(1, int(sheet_info.get("cell_px", 256)))
+	var cell_w: int = maxi(1, int(sheet_info.get("cell_width", cell_px)))
+	var cell_h: int = maxi(1, int(sheet_info.get("cell_height", cell_px)))
+
+	var frames := SpriteFrames.new()
+	if frames.has_animation(&"default"):
+		frames.remove_animation(&"default")
+
+	for anim in parsed.get("animations", []):
+		if typeof(anim) != TYPE_DICTIONARY:
+			continue
+		var anim_name := StringName(String(anim.get("name", "")))
+		var row_idx := int(anim.get("row", -1))
+		if anim_name == &"" or row_idx < 0:
+			continue
+		frames.add_animation(anim_name)
+		frames.set_animation_loop(anim_name, bool(anim.get("loop", false)))
+		frames.set_animation_speed(anim_name, float(anim.get("fps", 5.0)))
+		var frames_arr: Array = anim.get("frames", [])
+		for i in range(frames_arr.size()):
+			var fr = frames_arr[i]
+			if typeof(fr) != TYPE_DICTIONARY:
+				continue
+			var col_idx := int((fr as Dictionary).get("column", i))
+			var atlas := AtlasTexture.new()
+			atlas.atlas = tex
+			atlas.region = Rect2(
+				float(col_idx * cell_w),
+				float(row_idx * cell_h),
+				float(cell_w),
+				float(cell_h)
+			)
+			frames.add_frame(anim_name, atlas, float((fr as Dictionary).get("duration", 1.0)))
+
+	if frames.get_animation_names().is_empty():
+		return null
+	print("[pack-runtime] ", fighter_id, " cargado desde disco: ", dir_fs)
+	return frames

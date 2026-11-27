@@ -1,0 +1,5 @@
+requests>=2.31,<3
+Pillow>=10.0,<14
+numpy>=1.26,<3
+python-dotenv>=1.0,<2
+watchdog>=4.0,<7

@@ -276,6 +276,11 @@ const SUBCARPETAS_AUXILIARES_IGNORADAS: Array[String] = [
 	"figures",
 ]
 
+# Escala efectiva del sprite. Los packs generados usan celdas de 256 px y
+# necesitan una escala uniforme distinta a la del sprite base.
+var escala_sprite: Vector2 = ESCALA_SPRITE_BASE
+var frames_personalizados: bool = false
+
 @export_group("Datos del Jugador")
 @export var player_id: int = 1
 @export var max_hp: float = 100.0
@@ -730,8 +735,14 @@ func _cargar_desde_motor_config(ruta_carpeta: String, nuevo_frames: SpriteFrames
 
 	var sheet_info: Dictionary = motor_cfg.get("spritesheet", {})
 	var nombre_sheet := str(sheet_info.get("file", "spritesheet_motor.png"))
-	var ruta_sheet := ruta_carpeta.path_join(nombre_sheet)
-	var tex_sheet := _cargar_textura_desde_ruta(ruta_sheet)
+	var tex_sheet: Texture2D = null
+	for candidato in [nombre_sheet, "spritesheet_motor.png", "spritesheet.png"]:
+		if candidato == "":
+			continue
+		var tex_cand := _cargar_textura_desde_ruta(ruta_carpeta.path_join(candidato))
+		if tex_cand != null:
+			tex_sheet = tex_cand
+			break
 	if tex_sheet == null:
 		return 0
 
@@ -759,20 +770,36 @@ func _cargar_desde_motor_config(ruta_carpeta: String, nuevo_frames: SpriteFrames
 		if frame_count <= 0:
 			continue
 
+		var nombre_canonico := _resolver_nombre_animacion(anim_name)
+		var fps_cfg := float(item.get("fps", fps_por_defecto if fps_por_defecto > 0.0 else 5.0))
+		var loop_cfg := bool(item.get("loop", _es_animacion_en_bucle(nombre_canonico, anim_name)))
+
 		var lista_frames: Array[Texture2D] = []
+		var lista_duraciones: Array[float] = []
 		for i in range(frame_count):
 			var col_idx: int = i
+			var dur_frame: float = 1.0
 			if i < frames_meta.size() and (frames_meta[i] is Dictionary):
-				col_idx = int((frames_meta[i] as Dictionary).get("column", i))
+				var fm := frames_meta[i] as Dictionary
+				col_idx = int(fm.get("column", i))
+				dur_frame = float(fm.get("duration", 1.0))
 			if col_idx < 0 or col_idx >= max_cols:
 				continue
 			var atlas := AtlasTexture.new()
 			atlas.atlas = tex_sheet
 			atlas.region = Rect2(col_idx * cell_w, row_idx * cell_h, cell_w, cell_h)
 			lista_frames.append(atlas)
+			lista_duraciones.append(dur_frame)
 
 		if not lista_frames.is_empty():
-			_registrar_animacion_en_frames(nuevo_frames, anim_name, lista_frames)
+			if nuevo_frames.has_animation(nombre_canonico):
+				nuevo_frames.clear(nombre_canonico)
+			else:
+				nuevo_frames.add_animation(nombre_canonico)
+			nuevo_frames.set_animation_speed(nombre_canonico, fps_cfg)
+			nuevo_frames.set_animation_loop(nombre_canonico, loop_cfg)
+			for idx_f in range(lista_frames.size()):
+				nuevo_frames.add_frame(nombre_canonico, lista_frames[idx_f], lista_duraciones[idx_f])
 			cargadas += 1
 	return cargadas
 
@@ -1017,7 +1044,8 @@ func _cargar_sprites_personaje() -> void:
 		nuevo_frames.remove_animation("default")
 
 	# 1. Priorizar motor_config.json + spritesheet_motor.png (contiene las 26 animaciones completas del motor)
-	var animaciones_cargadas: int = _cargar_desde_motor_config(ruta_carpeta, nuevo_frames)
+	var animaciones_motor: int = _cargar_desde_motor_config(ruta_carpeta, nuevo_frames)
+	var animaciones_cargadas: int = animaciones_motor
 
 	# 2. Complementar o cargar desde manifest.json + master_sheet_*.png
 	animaciones_cargadas += _cargar_desde_manifest_y_master_sheet(ruta_carpeta, nuevo_frames)
@@ -1116,8 +1144,11 @@ func _cargar_sprites_personaje() -> void:
 				for idx in range(frames_base.get_frame_count(anim_req)):
 					nuevo_frames.add_frame(anim_req, frames_base.get_frame_texture(anim_req, idx), frames_base.get_frame_duration(anim_req, idx))
 
-	sprite.sprite_frames = nuevo_frames
-	_ajustar_escala_y_posicion_visual(nuevo_frames)
+	if animaciones_motor > 0:
+		usar_spriteframes_personalizados(nuevo_frames, 1.39)
+	else:
+		sprite.sprite_frames = nuevo_frames
+		_ajustar_escala_y_posicion_visual(nuevo_frames)
 
 func desactivar_todas_hitboxes() -> void:
 	if hitbox_alta_collision: hitbox_alta_collision.set_deferred("disabled", true)
@@ -2294,6 +2325,19 @@ func _resolver_pushbox() -> void:
 
 
 # --- ANIMACIONES Y FOTOGRAMAS ---
+func usar_spriteframes_personalizados(frames: SpriteFrames, escala: float = 1.39) -> void:
+	if not sprite:
+		return
+	sprite.sprite_frames = frames
+	sprite.centered = false
+	sprite.offset = Vector2(-128, -252)
+	sprite.position = Vector2(-5, 129)
+	escala_sprite = Vector2(escala, escala)
+	frames_personalizados = true
+	sprite.scale = escala_sprite
+	if frames.has_animation("Reposo"):
+		sprite.play("Reposo")
+
 func actualizar_animacion(nombre_anim: String, forzar: bool = false) -> void:
 	if not sprite:
 		return
@@ -2303,6 +2347,8 @@ func actualizar_animacion(nombre_anim: String, forzar: bool = false) -> void:
 			var resuelta := _resolver_nombre_animacion(nombre_anim)
 			if sprite.sprite_frames.has_animation(resuelta):
 				anim_a_reproducir = resuelta
+			elif frames_personalizados and sprite.sprite_frames.has_animation("Reposo"):
+				anim_a_reproducir = "Reposo"
 			else:
 				if not _advertencias_animacion_emitidas.has(nombre_anim):
 					_advertencias_animacion_emitidas[nombre_anim] = true
@@ -2314,11 +2360,16 @@ func actualizar_animacion(nombre_anim: String, forzar: bool = false) -> void:
 			push_warning("Player [ID %d]: El nodo AnimatedSprite2D no tiene un recurso SpriteFrames asignado." % player_id)
 		return
 
-	if _usar_escala_personalizada:
+	if frames_personalizados:
+		sprite.centered = false
+		sprite.offset = Vector2(-128, -252)
+		sprite.position = Vector2(-5, 129)
+		sprite.scale = escala_sprite
+	elif _usar_escala_personalizada:
 		sprite.scale = _escala_sprite_personaje
 		sprite.position = _posicion_sprite_personaje
 	else:
-		sprite.scale = ESCALA_ANIMACIONES.get(anim_a_reproducir, ESCALA_SPRITE_BASE)
+		sprite.scale = ESCALA_ANIMACIONES.get(anim_a_reproducir, escala_sprite)
 		sprite.position = POSICION_SPRITE_BASE
 	var es_ataque := estado_actual.begins_with("ataque_") or estado_actual == "intentar_agarre"
 	var escala_vel := _factor_velocidad_ataque if es_ataque else 1.0
@@ -2330,6 +2381,14 @@ func actualizar_animacion(nombre_anim: String, forzar: bool = false) -> void:
 		sprite.play(anim_a_reproducir, escala_vel)
 	else:
 		sprite.speed_scale = escala_vel
+
+func _reanudar_animacion_salto_aereo(nombre_anim: String) -> void:
+	actualizar_animacion(nombre_anim, true)
+	if sprite and sprite.sprite_frames and sprite.sprite_frames.has_animation(nombre_anim):
+		var total := sprite.sprite_frames.get_frame_count(nombre_anim)
+		if total >= 4:
+			# Evita volver al fotograma 0 (impulso en el suelo) al terminar un ataque aéreo.
+			sprite.frame = total - 2
 
 func _on_sprite_frame_changed() -> void:
 	if not sprite:
@@ -2406,19 +2465,19 @@ func _on_sprite_animation_finished() -> void:
 				# Mantener el estado de caída vulnerable del Shoryuken hasta tocar el suelo
 				estado_actual = "ataque_especial"
 				_golpe_conectado_en_ataque = true
-				actualizar_animacion("Shoryuken")
+				_reanudar_animacion_salto_aereo("Shoryuken")
 			elif velocity.x == 0:
 				estado_actual = "salto_estatico"
-				actualizar_animacion("Salto_Subida")
+				_reanudar_animacion_salto_aereo("Salto_Subida")
 			else:
 				var moviendo_derecha = (velocity.x > 0)
 				var mirando_derecha = not sprite.flip_h
 				if moviendo_derecha == mirando_derecha:
 					estado_actual = "salto_adelante"
-					actualizar_animacion("Salto_Adelante")
+					_reanudar_animacion_salto_aereo("Salto_Adelante")
 				else:
 					estado_actual = "salto_atras"
-					actualizar_animacion("Salto_Atras")
+					_reanudar_animacion_salto_aereo("Salto_Atras")
 		else:
 			if _castigo_shoryuken_pendiente:
 				_cooldown_ataque = _cooldown_especial_final_stat
@@ -2663,7 +2722,15 @@ func _iniciar_levantarse_del_suelo() -> void:
 	estado_actual = "en_suelo"
 	velocity = Vector2.ZERO
 	desactivar_todas_hitboxes()
-	actualizar_animacion("Tumbar")
+	if sprite and sprite.sprite_frames and sprite.sprite_frames.has_animation("Tumbar"):
+		if sprite.animation != "Tumbar":
+			actualizar_animacion("Tumbar", true)
+		elif not sprite.is_playing():
+			var ultimo := sprite.sprite_frames.get_frame_count("Tumbar") - 1
+			if ultimo >= 0:
+				sprite.frame = ultimo
+	else:
+		actualizar_animacion("Tumbar")
 	
 	await get_tree().create_timer(0.2).timeout
 	if estado_actual != "en_suelo":
