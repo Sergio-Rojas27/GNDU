@@ -1,7 +1,7 @@
 [gd_scene format=3 uid="uid://bv0ie4eex3csu"]
 
 [ext_resource type="Script" uid="uid://d316ubs81bysw" path="res://nucleo4_interfaz/scripts/menu_principal.gd" id="1_cpqwx"]
-[ext_resource type="Texture2D" uid="uid://b5veuxt61lm1c" path="res://assets/Menus/Menu_Principal/Fondo_menu.jpg" id="1_h4orl"]
+[ext_resource type="Texture2D" uid="uid://dahhodvypte2r" path="res://assets/Menus/Pantalla_Titulo/img_menu.jpg" id="2_voe4i"]
 [ext_resource type="Texture2D" uid="uid://tfmscc8q8jwp" path="res://assets/Menus/Menu_Principal/logo.png" id="3_e8otj"]
 [ext_resource type="Texture2D" uid="uid://co6qnjhu8t6dk" path="res://assets/General/boton.png" id="3_itph0"]
 [ext_resource type="Texture2D" uid="uid://q48hgmqcax81" path="res://assets/General/botonPressed.png" id="4_voe4i"]
@@ -28,16 +28,16 @@ offset_right = 9.0
 offset_bottom = 11.0
 grow_horizontal = 2
 grow_vertical = 2
-texture = ExtResource("1_h4orl")
+texture = ExtResource("2_voe4i")
 expand_mode = 2
 
 [node name="btn_jugar" type="TextureButton" parent="." unique_id=897242131]
 custom_minimum_size = Vector2(100, 0)
 layout_mode = 0
-offset_left = 171.0
-offset_top = 283.0
-offset_right = 634.0
-offset_bottom = 402.0
+offset_left = 182.0
+offset_top = 475.0
+offset_right = 684.0
+offset_bottom = 594.0
 size_flags_horizontal = 4
 size_flags_vertical = 4
 texture_normal = ExtResource("3_itph0")
@@ -50,9 +50,9 @@ stretch_mode = 0
 [node name="Label" type="Label" parent="btn_jugar" unique_id=1399678079]
 custom_minimum_size = Vector2(450, 0)
 layout_mode = 0
-offset_left = 12.0
+offset_left = 31.0
 offset_top = 3.0
-offset_right = 462.0
+offset_right = 481.0
 offset_bottom = 116.0
 size_flags_vertical = 3
 theme_override_fonts/font = ExtResource("6_de7xu")
@@ -64,9 +64,9 @@ vertical_alignment = 1
 [node name="btn_config" type="TextureButton" parent="btn_jugar" unique_id=1899444]
 custom_minimum_size = Vector2(100, 0)
 layout_mode = 0
-offset_top = 199.0
-offset_right = 459.0
-offset_bottom = 318.0
+offset_top = 180.0
+offset_right = 497.0
+offset_bottom = 299.0
 size_flags_horizontal = 4
 size_flags_vertical = 4
 texture_normal = ExtResource("3_itph0")
@@ -79,9 +79,9 @@ stretch_mode = 0
 [node name="Label" type="Label" parent="btn_jugar/btn_config" unique_id=107499050]
 custom_minimum_size = Vector2(450, 0)
 layout_mode = 0
-offset_left = 5.0
+offset_left = 28.0
 offset_top = 3.0
-offset_right = 455.0
+offset_right = 478.0
 offset_bottom = 116.0
 size_flags_vertical = 3
 theme_override_fonts/font = ExtResource("6_de7xu")
@@ -93,10 +93,10 @@ vertical_alignment = 1
 [node name="btn_salir" type="TextureButton" parent="btn_jugar/btn_config" unique_id=1004240231]
 custom_minimum_size = Vector2(100, 0)
 layout_mode = 0
-offset_left = -9.0
-offset_top = 203.0
-offset_right = 457.0
-offset_bottom = 322.0
+offset_left = -1.0
+offset_top = 181.0
+offset_right = 498.0
+offset_bottom = 300.0
 size_flags_horizontal = 4
 size_flags_vertical = 4
 texture_normal = ExtResource("3_itph0")
@@ -109,9 +109,9 @@ stretch_mode = 0
 [node name="Label" type="Label" parent="btn_jugar/btn_config/btn_salir" unique_id=358400601]
 custom_minimum_size = Vector2(450, 0)
 layout_mode = 0
-offset_left = 12.0
+offset_left = 30.0
 offset_top = 3.0
-offset_right = 462.0
+offset_right = 480.0
 offset_bottom = 116.0
 size_flags_vertical = 3
 theme_override_fonts/font = ExtResource("6_de7xu")
@@ -122,10 +122,10 @@ vertical_alignment = 1
 
 [node name="TextureRect" type="TextureRect" parent="." unique_id=1286436682]
 layout_mode = 0
-offset_left = 843.0
-offset_top = 118.0
-offset_right = 1725.0
-offset_bottom = 599.0
+offset_left = 6.0
+offset_top = 20.0
+offset_right = 876.1518
+offset_bottom = 458.0
 texture = ExtResource("3_e8otj")
 expand_mode = 1
 
