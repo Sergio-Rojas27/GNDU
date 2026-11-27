@@ -46,39 +46,77 @@ PROYECTO = ROOT.parent.parent
 ASSETS_FIGHTERS = PROYECTO / "assets" / "Fighters"
 ALTURA_ESTANDAR = 250
 
-# (nombre del motor, id del manifest, frames relativos, loop, duración en s)
-# "all" = todos los frames; "reverse" = todos al revés; lista = índices 0-based.
+# (nombre del motor, id del manifest, frames relativos o pasos mixtos, loop, duración en s)
+# "all" = todos los frames; "reverse" = todos al revés;
+# lista de ints = índices 0-based dentro de source_id;
+# lista de (anim_id, index) = mezcla entre animaciones del manifest (funciona en 108 y 180 frames).
 # El orden de esta lista es el orden canónico del motor.
 ENGINE_ANIMATIONS = [
-    ("Reposo", "idle", "all", True, 0.6),
-    ("Caminar_Adelante", "mixed", [7, 14, 18, 21, 17, 27], True, 0.8),
-    ("Caminar_Atras", "mixed", [27, 17, 21, 18, 14, 7], True, 0.8),
+    ("Reposo", "idle", [0, 1, 2, 4, 5, 4, 2, 1], True, 0.96),
+    ("Caminar_Adelante", "walk_forward", "all", True, 0.78),
+    ("Caminar_Atras", "walk_backward", [0, 1, 2, 4, 5, 6], True, 0.67),
     ("Agachado", "block_crouching", [0], True, 0.2),
-    ("Salto_Subida", "jump_vertical", "all", False, 0.6),
-    ("Salto_Adelante", "jump_forward", "all", False, 0.8),
-    ("Salto_Atras", "jump_backward", "all", False, 1.0),
-    ("Dash_Adelante", "dash", "all", False, 0.25),
-    ("Dash_Atras", "dash", "reverse", True, 0.25),
-    ("Bloqueo_Alto", "block_standing", [1], True, 0.2),
+    ("Salto_Subida", "jump_vertical", [0, 1, 2, 3, 4], False, 1.50),
+    ("Salto_Adelante", "jump_forward", [0, 1, 2, 3, 4], False, 1.50),
+    ("Salto_Atras", "jump_backward", [0, 1, 2, 3, 4], False, 1.50),
+    ("Dash_Adelante", "dash", [0, 1, 2, 3], False, 0.22),
+    ("Dash_Atras", "jump_backward", [1, 2, 3, 4], False, 0.22),
+    ("Bloqueo_Alto", "block_standing", [0], True, 0.2),
     ("Bloqueo_Bajo", "block_crouching", [0], True, 0.2),
-    ("Agarre", "grab", [1, 0], False, 0.4),
-    ("Agarrado", "grabbed", [0, 1], True, 0.4),
-    ("Stun", "stun", "all", False, 0.6),
-    ("Tumbar", "knockdown", [0, 1], False, 0.4),
-    ("Golpear", "punch_neutral", "all", False, 0.8),
-    ("Punio_Arriba", "special_3", [1, 2], False, 0.4),
-    ("Punio_Abajo", "punch_crouch", [0, 1], False, 0.4),
-    ("Punio_Aire", "punch_air", [0, 2], False, 0.2),
-    ("Patada", "kick_neutral", [0, 2], False, 0.2),
-    ("Patada_Arriba", "kick_high", [0, 1], False, 0.4),
-    ("Patada_Abajo", "kick_sweep", [0, 1], False, 0.2),
-    ("Patada_Aire", "kick_air", [0, 2], False, 0.4),
-    ("Hadoken", "special_1", [0, 1, 2, 3, 4], True, 0.9),
-    ("Shoryuken", "special_3", "all", False, 1.0),
-    ("Tatsumaki", "special_4", "all", False, 0.9),
+    ("Agarre", "grab", [2, 0, 3], False, 0.34),
+    ("Agarrado", "grabbed", [0, 1, 2, 1], True, 0.48),
+    ("Stun", "stun", [0, 1, 2, 3, 4], False, 0.45),
+    ("Tumbar", "knockdown", [3, 2, 0, 1], False, 0.48),
+    ("Golpear", "punch_neutral", [0, 1, 2, 3], False, 0.26),
+    (
+        "Punio_Arriba",
+        "mixed",
+        [("special_3", 0), ("special_3", 3), ("special_3", 4), ("punch_neutral", 3)],
+        False,
+        0.34,
+    ),
+    (
+        "Punio_Abajo",
+        "mixed",
+        [
+            ("punch_crouch", 0),
+            ("punch_crouch", 1),
+            ("block_crouching", 1),
+            ("block_crouching", 0),
+        ],
+        False,
+        0.30,
+    ),
+    ("Punio_Aire", "punch_air", [0, 2, 0], False, 0.30),
+    (
+        "Patada",
+        "mixed",
+        [("kick_neutral", 1), ("special_4", 3), ("kick_neutral", 4), ("punch_neutral", 0)],
+        False,
+        0.30,
+    ),
+    (
+        "Patada_Arriba",
+        "mixed",
+        [("kick_high", 0), ("kick_high", 2), ("kick_high", 4), ("idle", 0)],
+        False,
+        0.32,
+    ),
+    (
+        "Patada_Abajo",
+        "mixed",
+        [("kick_sweep", 0), ("kick_sweep", 2), ("kick_sweep", 0)],
+        False,
+        0.32,
+    ),
+    ("Patada_Aire", "kick_air", [0, 2, 0], False, 0.30),
+    ("Hadoken", "special_1", [0, 1, 2, 3, 4, 5], False, 0.90),
+    ("Shoryuken", "special_3", [0, 1, 2, 3, 4, 5, 6], False, 1.4625),
+    ("Tatsumaki", "special_4", [0, 1, 3, 2, 3, 2, 4, 5], False, 0.90),
 ]
 
-# Referencia del SpriteFrames actual de scenes/jugador.tscn.
+# Referencia de SpriteFrames de scenes/jugador.tscn (actualizada con los loops
+# coherentes para Dash_Atras y Hadoken).
 ENGINE_REFERENCE = {
     "Reposo": (3, 5.0, True),
     "Caminar_Adelante": (4, 5.0, True),
@@ -88,7 +126,7 @@ ENGINE_REFERENCE = {
     "Salto_Adelante": (4, 5.0, False),
     "Salto_Atras": (5, 5.0, False),
     "Dash_Adelante": (5, 20.0, False),
-    "Dash_Atras": (3, 12.0, True),
+    "Dash_Atras": (3, 12.0, False),
     "Bloqueo_Alto": (1, 5.0, True),
     "Bloqueo_Bajo": (1, 5.0, True),
     "Agarre": (2, 5.0, False),
@@ -103,7 +141,7 @@ ENGINE_REFERENCE = {
     "Patada_Arriba": (2, 5.0, False),
     "Patada_Abajo": (1, 5.0, False),
     "Patada_Aire": (2, 5.0, False),
-    "Hadoken": (3, 5.0, True),
+    "Hadoken": (3, 5.0, False),
     "Shoryuken": (5, 5.0, False),
     "Tatsumaki": (8, 10.0, False),
 }
@@ -121,20 +159,52 @@ IMPACT_FRAME = {
 }
 
 ADAPTATIONS = {
-    "Caminar_Adelante": "mezcla: idle_long F007,F014 + walk_forward F017,F018,F021 + walk_backward F027; orden 7,14,18,21,17,27.",
-    "Caminar_Atras": "misma mezcla en orden inverso: 27,17,21,18,14,7.",
-    "Agachado": "primer frame de block_crouching: crouch compacto + escala 0.80; antes usaba kick_sweep, que era un kneel muy abierto.",
-    "Dash_Atras": "dash en orden inverso (último frame al primero).",
-    "Agarre": "grab: segundo frame (recogida) + primero (brazo extendido).",
-    "Tumbar": "knockdown: frames 1-2 (caída + en el suelo); el resto no se usa.",
-    "Punio_Arriba": "special_3: frames 2-3 (guardia + puño ascendente).",
-    "Punio_Abajo": "punch_crouch: frames 1-2 (rodilla + puño agachado).",
-    "Punio_Aire": "punch_air: frames 1 y 3 (salto + puño extendido).",
-    "Patada": "kick_neutral: frames 1 y 3 (guardia + patada extendida).",
-    "Patada_Abajo": "kick_sweep: frames 1-2 (crouch + barrido).",
-    "Patada_Aire": "kick_air: frames 1 y 3 (salto + patada extendida).",
-    "Hadoken": "special_1: frames 1-5; el proyectil cae en el frame 3.",
+    "Reposo": "idle [0,1,2,4,5,4,2,1]: respiración suave en bucle evitando el salto de pierna de idle[3].",
+    "Caminar_Adelante": "si tiene correccion_caminar usa walk_backward(3)+idle_long(7)+walk_forward(1,4,0) sin pose duplicada; si no, walk_forward completo.",
+    "Caminar_Atras": "walk_backward [0,1,2,4,5,6] (retroceso defensivo real, saltando F027).",
+    "Agachado": "primer frame de block_crouching: crouch compacto.",
+    "Salto_Subida": "jump_vertical [0..4] con duración por frame sincronizada al arco aéreo (~1.50s).",
+    "Salto_Adelante": "jump_forward [0..4] con duración por frame sincronizada al arco aéreo (~1.50s).",
+    "Salto_Atras": "jump_backward [0..4] con duración por frame sincronizada al arco aéreo (~1.50s).",
+    "Dash_Atras": "jump_backward [1,2,3,4] sin loop: impulso rápido hacia atrás en lugar de dash invertido.",
+    "Bloqueo_Alto": "block_standing[0]: antebrazos cubriendo el rostro.",
+    "Agarre": "grab [2,0,3]: entrada compacta -> alcance hacia adelante (hitbox frame 1) -> sujeción amplia.",
+    "Agarrado": "grabbed [0,1,2,1]: forcejeo continuo en ping-pong.",
+    "Tumbar": "knockdown [3,2,0,1]: rodillas doblándose -> caída de espaldas -> rebote en suelo -> plano.",
+    "Golpear": "punch_neutral [0,1,2,3] rápido (0.26s): arranque corto -> impacto con retención -> recogida.",
+    "Punio_Arriba": "special_3[0] (carga agachada) -> special_3[3] (uppercut) -> special_3[4] (bajada) -> punch_neutral[3].",
+    "Punio_Abajo": "punch_crouch[0] -> punch_crouch[1] -> block_crouching[1] (transición intermedia) -> block_crouching[0].",
+    "Punio_Aire": "punch_air [0,1,0] (compact) / [0,2,0] (full): preparación -> puño aéreo -> recogida.",
+    "Patada": "cámara kick_neutral -> patada extendida special_4[3] -> cámara -> guardia.",
+    "Patada_Arriba": "kick_high cámara -> patada alta -> cámara -> idle[0].",
+    "Patada_Abajo": "kick_sweep crouch -> barrida -> crouch.",
+    "Patada_Aire": "kick_air preparación -> patada aérea -> recogida.",
+    "Hadoken": "special_1 [0..5] sin loop (0.90s); el proyectil sale en el frame 2.",
+    "Shoryuken": "special_3 [0..6] con retención aérea en el ápice (~1.46s).",
+    "Tatsumaki": "special_4 [0,1,3,2,3,2,4,5]: doble patada giratoria con remate y aterrizaje.",
 }
+
+# Duraciones relativas por frame en SpriteFrames (1.0 = duración estándar a `fps`).
+# Afinan anticipación, impacto/ápice y recuperación manteniendo la duración total.
+FRAME_DURATIONS = {
+    "Salto_Subida": [0.35, 1.3, 4.2, 4.6, 1.55],
+    "Salto_Adelante": [0.35, 1.4, 4.0, 4.7, 1.55],
+    "Salto_Atras": [0.35, 1.4, 4.0, 4.7, 1.55],
+    "Dash_Adelante": [0.6, 1.1, 1.3, 1.0],
+    "Dash_Atras": [0.6, 1.1, 1.3, 1.0],
+    "Golpear": [0.7, 1.1, 1.1, 0.9],
+    "Punio_Arriba": [0.8, 1.2, 0.9, 0.8],
+    "Punio_Abajo": [0.8, 1.2, 0.8, 0.8],
+    "Patada": [0.8, 1.3, 0.9, 0.8],
+    "Patada_Arriba": [0.8, 1.3, 0.9, 0.8],
+    "Patada_Abajo": [0.8, 1.4, 0.9],
+    "Hadoken": [0.8, 1.0, 1.4, 1.6, 1.2, 1.2],
+    "Shoryuken": [0.5, 1.0, 1.2, 2.5, 2.8, 2.5, 1.2],
+    "Tatsumaki": [0.6, 0.8, 1.1, 0.9, 1.1, 0.9, 1.0, 0.8],
+}
+
+# Escala adicional por frame dentro de una animación (por defecto 1.0).
+FRAME_SCALE_OVERRIDES: dict[tuple[str, int], float] = {}
 
 # Los frames ya llegan con la altura correcta desde generar_sprites.py
 # (agachado 166 px, de pie 226 px, horizontal 220 px), así que el pack del
@@ -148,13 +218,32 @@ SCALE_OVERRIDES = {
     "Patada_Abajo": 1.0,
 }
 
-# El catálogo compacto recorta punch_air/kick_air a 2 frames. Los índices del
-# motor [0,2] se salían de rango y perdían el segundo frame; en compacto se
-# usan los dos frames disponibles.
+# Ajustes para el catálogo compacto (108 frames / 24 animaciones), donde
+# kick_neutral, kick_high, kick_sweep, punch_air y kick_air tienen 2-3 frames.
 COMPACT_SPEC_OVERRIDES = {
-    "Punio_Aire": [0, 1],
-    "Patada_Aire": [0, 1],
+    "Punio_Aire": ("punch_air", [0, 1, 0]),
+    "Patada": (
+        "mixed",
+        [("kick_neutral", 2), ("special_4", 3), ("kick_neutral", 2), ("punch_neutral", 0)],
+    ),
+    "Patada_Arriba": (
+        "mixed",
+        [("kick_high", 0), ("kick_high", 1), ("kick_high", 0), ("idle", 0)],
+    ),
+    "Patada_Abajo": (
+        "mixed",
+        [("kick_sweep", 0), ("kick_sweep", 1), ("kick_sweep", 0)],
+    ),
+    "Patada_Aire": ("kick_air", [0, 1, 0]),
 }
+
+WALK_CORRECTION_SPEC = [
+    ("walk_backward", 3),
+    ("idle_long", 7),
+    ("walk_forward", 1),
+    ("walk_forward", 4),
+    ("walk_forward", 0),
+]
 
 
 def utc_now() -> str:
@@ -220,12 +309,13 @@ def generar_tres(config: dict, sheet_res_path: str) -> str:
     for animation in animations:
         name = animation["name"]
         frame_blocks: list[str] = []
-        for _ in range(animation["frame_count"]):
+        for frame in animation["frames"]:
             atlas_id = atlas_ids[cursor]
             cursor += 1
+            duration = frame.get("duration", 1.0)
             frame_blocks.append(
                 "{\n"
-                '"duration": 1.0,\n'
+                f'"duration": {duration},\n'
                 f'"texture": SubResource("{atlas_id}")\n'
                 "}"
             )
@@ -240,6 +330,48 @@ def generar_tres(config: dict, sheet_res_path: str) -> str:
         )
     lines.append(f"animations = [{', '.join(blocks)}]")
     return "\n".join(lines) + "\n"
+
+
+def _resolve_mixed_frames(
+    spec: list,
+    animations_by_id: dict[str, dict],
+    engine_name: str,
+    warnings: list[str],
+) -> tuple[list[int], list[dict]]:
+    """Resuelve una lista mixta de (anim_id, index) o frames absolutos."""
+    source_frames: list[int] = []
+    source_parts: list[dict] = []
+    for item in spec:
+        if isinstance(item, tuple):
+            anim_id, req_index = item
+            anim = animations_by_id[anim_id]
+            count = int(anim["frame_count"])
+            index = req_index if 0 <= req_index < count else max(0, min(req_index, count - 1))
+            if index != req_index:
+                warnings.append(
+                    f"{engine_name}: {anim_id} tiene {count} frames; "
+                    f"índice {req_index} -> {index}"
+                )
+            frame = int(anim["start_frame"]) + index
+            source_frames.append(frame)
+            source_parts.append(
+                {"animation": anim_id, "index": index, "frame": frame}
+            )
+        else:
+            frame = int(item)
+            source_frames.append(frame)
+            for anim_id, anim in animations_by_id.items():
+                start = int(anim["start_frame"])
+                if start <= frame < start + int(anim["frame_count"]):
+                    source_parts.append(
+                        {
+                            "animation": anim_id,
+                            "index": frame - start,
+                            "frame": frame,
+                        }
+                    )
+                    break
+    return source_frames, source_parts
 
 
 def publicar(config: dict, sheet_path: Path, persona: str) -> tuple[Path, Path]:
@@ -289,6 +421,15 @@ def empaquetar(
         for _, source_id, _, _, _ in ENGINE_ANIMATIONS
         if source_id != "mixed"
     }
+    for _, source_id, spec, _, _ in ENGINE_ANIMATIONS:
+        if source_id == "mixed":
+            for part in spec:
+                if isinstance(part, tuple):
+                    required_ids.add(part[0])
+    has_walk_correction = (base / "correccion_caminar" / "applied.json").is_file()
+    if has_walk_correction:
+        for anim_id, _ in WALK_CORRECTION_SPEC:
+            required_ids.add(anim_id)
     missing = sorted(required_ids - set(animations_by_id))
     if missing:
         raise SystemExit(
@@ -335,25 +476,19 @@ def empaquetar(
     warnings: list[str] = []
     resolved: list[dict] = []
     for name, source_id, spec, loop, duration_s in ENGINE_ANIMATIONS:
-        if compact and name in COMPACT_SPEC_OVERRIDES:
-            spec = COMPACT_SPEC_OVERRIDES[name]
+        if name == "Caminar_Adelante" and has_walk_correction:
+            source_id = "mixed"
+            spec = WALK_CORRECTION_SPEC
+            duration_s = 0.55
+        elif compact and name in COMPACT_SPEC_OVERRIDES:
+            source_id, spec = COMPACT_SPEC_OVERRIDES[name]
         source_parts: list[dict] = []
         if source_id == "mixed":
-            source_frames = [int(frame) for frame in spec]
+            source_frames, source_parts = _resolve_mixed_frames(
+                spec, animations_by_id, name, warnings
+            )
             source_indices = []
             source_animation = "mixed"
-            for frame in source_frames:
-                for anim_id, anim in animations_by_id.items():
-                    start = int(anim["start_frame"])
-                    if start <= frame < start + int(anim["frame_count"]):
-                        source_parts.append(
-                            {
-                                "animation": anim_id,
-                                "index": frame - start,
-                                "frame": frame,
-                            }
-                        )
-                        break
         else:
             source = animations_by_id[source_id]
             source_indices = resolve_indices(
@@ -388,17 +523,25 @@ def empaquetar(
     for row, item in enumerate(resolved):
         name = item["name"]
         engine_count, engine_speed, engine_loop = ENGINE_REFERENCE[name]
-        if bool(item["loop"]) != engine_loop:
+        loop = bool(item["loop"])
+        if loop != engine_loop:
             warnings.append(
-                f"{name}: loop del mapeo={item['loop']}, motor={engine_loop}; "
-                "se usa el del motor."
+                f"{name}: loop del mapeo={loop}, referencia={engine_loop}."
             )
-        loop = engine_loop
-        fps = round(len(item["source_frames"]) / item["duration_s"], 3)
+        raw_durations = FRAME_DURATIONS.get(name)
+        frame_count = len(item["source_frames"])
+        if raw_durations and len(raw_durations) == frame_count:
+            durations = [float(d) for d in raw_durations]
+        else:
+            durations = [1.0] * frame_count
+        fps = round(sum(durations) / item["duration_s"], 3)
         scale_factor = SCALE_OVERRIDES.get(name, 1.0)
         frame_entries: list[dict] = []
         for column, source_frame in enumerate(item["source_frames"]):
-            cell, meta = render_cell(images[source_frame], scale * scale_factor)
+            frame_scale = scale_factor * FRAME_SCALE_OVERRIDES.get(
+                (name, column), 1.0
+            )
+            cell, meta = render_cell(images[source_frame], scale * frame_scale)
             sheet.alpha_composite(cell, (column * CELL, row * CELL))
             if meta["limited"]:
                 warnings.append(
@@ -408,6 +551,8 @@ def empaquetar(
                 {
                     "column": column,
                     "source_frame": source_frame,
+                    "duration": durations[column],
+                    "scale_factor": round(frame_scale, 3),
                     "cell_rect": meta["cell_rect"],
                     "bottom_y": meta["bottom_y"],
                     "limited": meta["limited"],

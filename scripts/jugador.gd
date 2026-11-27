@@ -1455,6 +1455,14 @@ func actualizar_animacion(nombre_anim: String, forzar: bool = false) -> void:
 	elif sprite.animation != nombre_anim or not sprite.is_playing():
 		sprite.play(nombre_anim)
 
+func _reanudar_animacion_salto_aereo(nombre_anim: String) -> void:
+	actualizar_animacion(nombre_anim, true)
+	if sprite and sprite.sprite_frames and sprite.sprite_frames.has_animation(nombre_anim):
+		var total := sprite.sprite_frames.get_frame_count(nombre_anim)
+		if total >= 4:
+			# Evita volver al fotograma 0 (impulso en el suelo) al terminar un ataque aéreo.
+			sprite.frame = total - 2
+
 func _on_sprite_frame_changed() -> void:
 	if not sprite:
 		return
@@ -1482,8 +1490,10 @@ func _on_sprite_frame_changed() -> void:
 				activar_hitbox("MEDIO_BAJO")
 			"ataque_punio_arriba", "ataque_patada_arriba":
 				activar_hitbox("ALTO")
-			"ataque_punio_abajo":
+			"ataque_punio_abajo", "ataque_patada_abajo":
 				activar_hitbox("BAJO")
+			"ataque_aire_punio":
+				activar_hitbox("MEDIO")
 			"ataque_aire_patada":
 				activar_hitbox("BAJO")
 			"intentar_agarre":
@@ -1526,19 +1536,19 @@ func _on_sprite_animation_finished() -> void:
 				# Mantener el estado de caída vulnerable del Shoryuken hasta tocar el suelo
 				estado_actual = "ataque_especial"
 				_golpe_conectado_en_ataque = true
-				actualizar_animacion("Shoryuken")
+				_reanudar_animacion_salto_aereo("Shoryuken")
 			elif velocity.x == 0:
 				estado_actual = "salto_estatico"
-				actualizar_animacion("Salto_Subida")
+				_reanudar_animacion_salto_aereo("Salto_Subida")
 			else:
 				var moviendo_derecha = (velocity.x > 0)
 				var mirando_derecha = not sprite.flip_h
 				if moviendo_derecha == mirando_derecha:
 					estado_actual = "salto_adelante"
-					actualizar_animacion("Salto_Adelante")
+					_reanudar_animacion_salto_aereo("Salto_Adelante")
 				else:
 					estado_actual = "salto_atras"
-					actualizar_animacion("Salto_Atras")
+					_reanudar_animacion_salto_aereo("Salto_Atras")
 		else:
 			if _castigo_shoryuken_pendiente:
 				_cooldown_ataque = COOLDOWN_ESPECIAL
@@ -1747,7 +1757,15 @@ func _iniciar_levantarse_del_suelo() -> void:
 	estado_actual = "en_suelo"
 	velocity = Vector2.ZERO
 	desactivar_todas_hitboxes()
-	actualizar_animacion("Tumbar")
+	if sprite and sprite.sprite_frames and sprite.sprite_frames.has_animation("Tumbar"):
+		if sprite.animation != "Tumbar":
+			actualizar_animacion("Tumbar", true)
+		elif not sprite.is_playing():
+			var ultimo := sprite.sprite_frames.get_frame_count("Tumbar") - 1
+			if ultimo >= 0:
+				sprite.frame = ultimo
+	else:
+		actualizar_animacion("Tumbar")
 	
 	await get_tree().create_timer(0.3).timeout
 	if estado_actual != "en_suelo":
