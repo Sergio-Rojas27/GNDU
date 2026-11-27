@@ -35,6 +35,10 @@ func _on_area_entered(area: Area2D) -> void:
 	if id_objetivo != null and int(id_objetivo) == dueno_id:
 		return
 
+	var gestor_sfx = get_node_or_null("/root/SfxGlobal")
+	if gestor_sfx and gestor_sfx.has_method("reproducir"):
+		gestor_sfx.reproducir("kick_impact")
+
 	var estado_antes = objetivo.get("estado_actual")
 	var estaba_en_stun: bool = estado_antes == "dano"
 	objetivo.recibir_ataque(dano, Vector2(empuje.x * direccion, empuje.y), dueno_id, "MEDIO", false)

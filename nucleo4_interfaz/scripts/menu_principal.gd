@@ -31,6 +31,21 @@ func _input(event: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 		return
 
+	if event is InputEventJoypadButton or event is InputEventJoypadMotion:
+		var dir_pad := MenuNavegacion.direccion_de(event)
+		var confirma := MenuNavegacion.es_confirmar(event)
+		if dir_pad != "" or confirma:
+			if MenuNavegacion.jugador_de(event) == 0:
+				return
+			get_viewport().set_input_as_handled()
+			if dir_pad in ["ARRIBA", "IZQUIERDA"]:
+				cambiar_foco(-1)
+			elif dir_pad in ["ABAJO", "DERECHA"]:
+				cambiar_foco(1)
+			elif confirma and botones.size() > 0:
+				botones[indice_actual].pressed.emit()
+			return
+
 	if not (event is InputEventKey and event.pressed and not event.echo):
 		return
 
@@ -55,16 +70,19 @@ func cambiar_foco(direccion: int) -> void:
 	botones[indice_actual].grab_focus()
 
 func _on_btn_jugar_pressed() -> void:
+	MenuNavegacion.sonar_boton()
 	DatosGlobales.cambiar_estado(
 		DatosGlobales.AppState.PANTALLA_CARGA,
 		"res://nucleo4_interfaz/scenes/Pantalla_Carga.tscn"
 	)
 
 func _on_btn_salir_pressed() -> void:
+	MenuNavegacion.sonar_boton()
 	get_tree().quit()
 
 
 func _on_btn_config_pressed() -> void:
+	MenuNavegacion.sonar_boton()
 	get_tree().change_scene_to_file("res://nucleo4_interfaz/scenes/MenuConfiguracion.tscn")
 
 func _on_btn_personajes_pressed() -> void:

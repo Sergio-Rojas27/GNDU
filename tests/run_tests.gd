@@ -13,6 +13,8 @@ func _initialize() -> void:
 	_test_no_reuse()
 	_test_snapshot_actions()
 	_test_project_root()
+	_test_sfx_catalog()
+	_test_sfx_menu_navegacion()
 	_test_ui_controles()
 	_test_special_moves_match_n3()
 	_test_contract()
@@ -567,6 +569,81 @@ func _test_project_root() -> void:
 	_check(ProjectSettings.has_setting("autoload/DatosGlobales"), "DatosGlobales esta como autoload")
 	for action in ["p1_salto", "p1_agarre", "p2_salto", "p2_agarre", "p1_puno", "p2_patada"]:
 		_check(InputMap.has_action(action), "el InputMap raiz define %s" % action)
+
+func _test_sfx_catalog() -> void:
+	var ruta_script := "res://nucleo5_sonido/scripts/sfx_global.gd"
+	_check(ProjectSettings.has_setting("autoload/SfxGlobal"), "SfxGlobal esta como autoload")
+	_check(FileAccess.file_exists(ruta_script), "existe el gestor de efectos")
+	var archivo := FileAccess.open(ruta_script, FileAccess.READ)
+	if archivo == null:
+		return
+	var texto := archivo.get_as_text()
+	archivo.close()
+	var efectos := [
+		"sfx_punch.ogg", "sfx_punch_impact.ogg", "sfx_kick.ogg", "sfx_kick_impact.ogg",
+		"sfx_landing.ogg", "sfx_jump.ogg", "sfx_block.ogg", "sfx_ko.ogg",
+		"sfx_projectile.ogg", "sfx_dash.ogg", "sfx_ascending_special.ogg",
+		"sfx_spin_special.ogg", "sfx_stun_loop.ogg", "sfx_round1.ogg",
+		"sfx_round2.ogg", "sfx_round3.ogg", "sfx_ready_fight.ogg",
+		"sfx_draw.ogg", "sfx_button.ogg"
+	]
+	_check(efectos.size() == 19, "el catalogo cubre 19 efectos")
+	for nombre in efectos:
+		_check(texto.contains(nombre), "el catalogo registra %s" % nombre)
+		_check(FileAccess.file_exists("res://assets/sfx_ogg/" + nombre), "existe el archivo %s" % nombre)
+	_check(texto.contains('reproductor.bus = "SFX"'), "los efectos usan el bus SFX")
+	var layout := FileAccess.open("res://default_bus_layout.tres", FileAccess.READ)
+	if layout != null:
+		var contenido := layout.get_as_text()
+		layout.close()
+		_check(contenido.contains('&"Music"') and contenido.contains('&"SFX"'), "los buses Music y SFX estan separados")
+
+func _test_sfx_menu_navegacion() -> void:
+	_check(ProjectSettings.has_setting("autoload/MenuNavegacion"), "MenuNavegacion esta como autoload")
+	var guion_nav := FileAccess.open("res://nucleo4_interfaz/scripts/menu_navegacion.gd", FileAccess.READ)
+	if guion_nav != null:
+		var texto_nav := guion_nav.get_as_text()
+		guion_nav.close()
+		_check(texto_nav.contains("JOY_BUTTON_A"), "el boton sur (B en Switch) confirma en menu")
+		_check(texto_nav.contains("JOY_BUTTON_DPAD_LEFT"), "el D-pad navega en menu")
+		_check(texto_nav.contains("get_device_info(pid)"), "el mando se asigna por jugador")
+		_check(texto_nav.contains('reproducir("button")'), "la confirmacion de menu suena button")
+
+	var guion_sfx := FileAccess.open("res://nucleo5_sonido/scripts/sfx_global.gd", FileAccess.READ)
+	if guion_sfx != null:
+		var texto_sfx := guion_sfx.get_as_text()
+		guion_sfx.close()
+		_check(texto_sfx.contains("func reproducir_loop"), "SfxGlobal expone loops")
+		_check(texto_sfx.contains("func detener_loop"), "SfxGlobal puede detener loops")
+		_check(texto_sfx.contains("copia.loop = true"), "el loop usa una copia del stream")
+
+	var jugador := FileAccess.open("res://scripts/jugador.gd", FileAccess.READ)
+	if jugador != null:
+		var texto_jugador := jugador.get_as_text()
+		jugador.close()
+		_check(texto_jugador.contains("_actualizar_sfx_stun()"), "el stun se comprueba cada frame")
+		_check(texto_jugador.contains('estado_actual == "dano" and _en_mareo'), "el stun exige mareo real")
+		_check(texto_jugador.contains('reproducir_loop("stun_loop"'), "el stun suena en bucle")
+
+	for ruta in [
+		"res://nucleo4_interfaz/scripts/menu_principal.gd",
+		"res://nucleo4_interfaz/scripts/pantalla_titulo.gd",
+		"res://nucleo4_interfaz/scripts/menu_seleccion_personajes.gd",
+		"res://nucleo4_interfaz/scripts/menu_seleccion_escenario.gd",
+		"res://nucleo4_interfaz/scripts/pantalla_vs.gd",
+		"res://nucleo4_interfaz/scripts/pantalla_ganador.gd",
+		"res://nucleo4_interfaz/scripts/pantalla_empate.gd",
+		"res://nucleo4_interfaz/scripts/pantalla_InfoControles.gd",
+		"res://nucleo4_interfaz/scripts/menu_pausa.gd",
+		"res://nucleo4_interfaz/scripts/MenuConfiguracion.gd"
+	]:
+		var archivo := FileAccess.open(ruta, FileAccess.READ)
+		if archivo == null:
+			_check(false, "se puede leer %s" % ruta)
+			continue
+		var contenido := archivo.get_as_text()
+		archivo.close()
+		_check(contenido.contains("MenuNavegacion"), "menu con mando: %s" % ruta.get_file())
 
 # Pruebas de la API que usa la nueva pantalla TECLADO / MANDO. Ninguna llama a
 # save(), asi que no modifican controls_config.json.

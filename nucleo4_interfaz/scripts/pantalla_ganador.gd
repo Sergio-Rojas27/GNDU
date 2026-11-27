@@ -60,6 +60,21 @@ func _input(event: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 		return
 
+	if event is InputEventJoypadButton or event is InputEventJoypadMotion:
+		var dir_pad := MenuNavegacion.direccion_de(event)
+		var confirma := MenuNavegacion.es_confirmar(event)
+		if dir_pad != "" or confirma:
+			if MenuNavegacion.jugador_de(event) == 0:
+				return
+			get_viewport().set_input_as_handled()
+			if dir_pad in ["ARRIBA", "IZQUIERDA"]:
+				_cambiar_foco(-1)
+			elif dir_pad in ["ABAJO", "DERECHA"]:
+				_cambiar_foco(1)
+			elif confirma and botones.size() > 0:
+				botones[indice_actual].pressed.emit()
+			return
+
 	if not (event is InputEventKey and event.pressed and not event.echo):
 		return
 
@@ -82,18 +97,21 @@ func _cambiar_foco(direccion: int) -> void:
 	botones[indice_actual].grab_focus()
 
 func _on_btn_revancha_pressed() -> void:
+	MenuNavegacion.sonar_boton()
 	DatosGlobales.cambiar_estado(
 		DatosGlobales.AppState.COMBATE,
 		"res://nucleo4_interfaz/scenes/pantalla_combate.tscn"
 	)
 
 func _on_btn_cambiar_pj_pressed() -> void:
+	MenuNavegacion.sonar_boton()
 	DatosGlobales.cambiar_estado(
 		DatosGlobales.AppState.MENU_SELECCION_PERSONAJES,
 		"res://nucleo4_interfaz/scenes/menu_seleccion_personajes.tscn"
 	)
 
 func _on_btn_menu_pressed() -> void:
+	MenuNavegacion.sonar_boton()
 	DatosGlobales.cambiar_estado(
 		DatosGlobales.AppState.MENU_PRINCIPAL,
 		"res://nucleo4_interfaz/scenes/Menu_Principal.tscn"

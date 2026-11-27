@@ -22,6 +22,8 @@ N2InputCore="*res://scripts/input_core.gd"
 EventBus="*res://nucleo4_interfaz/scripts/event_bus.gd"
 DatosGlobales="*res://nucleo4_interfaz/scripts/DatosGlobales.gd"
 MusicaGlobal="*res://scripts/musica_global.gd"
+SfxGlobal="*res://nucleo5_sonido/scripts/sfx_global.gd"
+MenuNavegacion="*res://nucleo4_interfaz/scripts/menu_navegacion.gd"
 
 [display]
 

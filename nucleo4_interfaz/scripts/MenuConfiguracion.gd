@@ -124,6 +124,11 @@ var picker_estilos: Array = []
 var etiqueta_ayuda: Label
 var etiqueta_estado: Label
 
+func _sfx(id: String) -> void:
+	var gestor = get_node_or_null("/root/SfxGlobal")
+	if gestor and gestor.has_method("reproducir"):
+		gestor.reproducir(id)
+
 func _ready() -> void:
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	var musica = get_node_or_null("/root/MusicaGlobal")
@@ -801,6 +806,7 @@ func _cerrar_picker() -> void:
 			btn.grab_focus()
 
 func _confirmar_picker() -> void:
+	_sfx("button")
 	var accion: String = ACCIONES_MANDO[picker_indice]
 	var etiqueta := str(MandoXboxScript.ETIQUETAS.get(picker_elemento, picker_elemento))
 	var n2_cfg := get_node_or_null("/root/N2ControlsConfig")
@@ -842,6 +848,7 @@ func _mover(dx: int, dy: int) -> void:
 	_enfocar()
 
 func _activar() -> void:
+	_sfx("button")
 	var ctl = filas[fila_i][col_i]
 	if fila_i == 0:
 		_mover(0, 1) # desde las pestañas, Enter baja al contenido
@@ -860,6 +867,33 @@ func _input(event: InputEvent) -> void:
 					return
 		get_viewport().set_input_as_handled()
 		return
+
+	if event is InputEventJoypadButton or event is InputEventJoypadMotion:
+		var dir_pad := MenuNavegacion.direccion_de(event)
+		var confirma := MenuNavegacion.es_confirmar(event)
+		if dir_pad != "" or confirma:
+			if MenuNavegacion.jugador_de(event) == 0 or accion_esperando != "":
+				return
+			get_viewport().set_input_as_handled()
+			if picker_abierto:
+				if dir_pad in ["ARRIBA", "IZQUIERDA"]:
+					_mover_picker(-1)
+				elif dir_pad in ["ABAJO", "DERECHA"]:
+					_mover_picker(1)
+				elif confirma:
+					_confirmar_picker()
+			elif confirma:
+				_activar()
+			elif dir_pad == "IZQUIERDA":
+				_mover(-1, 0)
+			elif dir_pad == "DERECHA":
+				_mover(1, 0)
+			elif dir_pad == "ARRIBA":
+				_mover(0, -1)
+			elif dir_pad == "ABAJO":
+				_mover(0, 1)
+			return
+
 	if not (event is InputEventKey and event.pressed):
 		return
 

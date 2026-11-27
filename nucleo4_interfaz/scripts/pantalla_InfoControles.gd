@@ -327,12 +327,17 @@ func _input(event: InputEvent) -> void:
 	if event is InputEventMouseButton or event is InputEventMouseMotion:
 		get_viewport().set_input_as_handled()
 		return
+	if MenuNavegacion.es_confirmar(event) and MenuNavegacion.jugador_de(event) != 0:
+		get_viewport().set_input_as_handled()
+		_on_volver_pressed()
+		return
 	if event is InputEventKey and event.pressed and not event.echo:
 		if event.keycode in [KEY_ESCAPE, KEY_ENTER, KEY_KP_ENTER, KEY_SPACE]:
 			get_viewport().set_input_as_handled()
 			_on_volver_pressed()
 
 func _on_volver_pressed() -> void:
+	MenuNavegacion.sonar_boton()
 	# 1) Abierta como overlay (p. ej. sobre el menú de pausa): solo se cierra
 	if get_tree().current_scene != self:
 		cerrada.emit()

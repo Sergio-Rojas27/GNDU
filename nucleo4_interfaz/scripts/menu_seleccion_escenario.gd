@@ -142,6 +142,31 @@ func _input(event: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 		return
 
+	if event is InputEventJoypadButton or event is InputEventJoypadMotion:
+		var dir_pad := MenuNavegacion.direccion_de(event)
+		var confirma := MenuNavegacion.es_confirmar(event)
+		if dir_pad != "" or confirma:
+			if MenuNavegacion.jugador_de(event) == 0:
+				return
+			get_viewport().set_input_as_handled()
+			var paso := 0
+			match dir_pad:
+				"IZQUIERDA":
+					paso = -1
+				"DERECHA":
+					paso = 1
+				"ARRIBA":
+					paso = -grid_container.columns
+				"ABAJO":
+					paso = grid_container.columns
+			if paso != 0:
+				_mover_foco(paso)
+			elif confirma:
+				var foco_pad := get_viewport().gui_get_focus_owner()
+				if foco_pad is BaseButton:
+					foco_pad.pressed.emit()
+			return
+
 	if not (event is InputEventKey and event.pressed and not event.echo):
 		return
 
@@ -181,17 +206,17 @@ func _input(event: InputEvent) -> void:
 			return
 
 	get_viewport().set_input_as_handled()
+	_mover_foco(direccion)
 
+func _mover_foco(paso: int) -> void:
 	var total_botones := grid_container.get_child_count()
 	if total_botones == 0:
 		return
-
 	var foco := get_viewport().gui_get_focus_owner()
 	if foco == null or foco.get_parent() != grid_container:
 		grid_container.get_child(0).grab_focus()
 		return
-
-	var nuevo_indice := foco.get_index() + direccion
+	var nuevo_indice := foco.get_index() + paso
 	if nuevo_indice >= 0 and nuevo_indice < total_botones:
 		grid_container.get_child(nuevo_indice).grab_focus()
 
@@ -255,6 +280,7 @@ func _on_stage_selected(stage_data: Dictionary) -> void:
 	var target_id: String = stage_data["id"]
 	
 	if pending_stage_id == target_id:
+		MenuNavegacion.sonar_boton()
 		saliendo_escena = true
 		if target_id == "escenario_random":
 			var escenario_azar = obtener_escenario_aleatorio()

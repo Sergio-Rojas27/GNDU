@@ -1371,6 +1371,7 @@ func _detectar_dash(mirando_derecha: bool) -> bool:
 	return true
 
 func _iniciar_dash(direccion: float, mirando_derecha: bool) -> void:
+	_sfx("dash")
 	var hacia_adelante := (direccion > 0.0) == mirando_derecha
 	_direccion_dash = direccion
 	_tiempo_dash = DURACION_DASH
@@ -1540,6 +1541,7 @@ func _iniciar_ataque_especial(mirando_derecha: bool) -> void:
 	velocity = Vector2(IMPULSO_ESPECIAL_X * direccion, IMPULSO_ESPECIAL_Y)
 	actualizar_animacion("Shoryuken")
 	activar_hitbox("ALTO")
+	_sfx("ascending_special")
 
 # --- ABAJO DERECHA + B: DOBLE PATADA HACIA ARRIBA ---
 func _iniciar_ataque_doble_patada(mirando_derecha: bool) -> void:
@@ -1552,6 +1554,7 @@ func _iniciar_ataque_doble_patada(mirando_derecha: bool) -> void:
 	velocity = Vector2(_direccion_doble_patada * 160.0, -270.0)
 	actualizar_animacion("Patada_Arriba", true)
 	activar_hitbox("ALTO_MEDIO")
+	_sfx("kick")
 
 func _procesar_ataque_doble_patada(delta: float) -> void:
 	_tiempo_doble_patada -= delta
@@ -1585,6 +1588,7 @@ func _iniciar_ataque_embestida(mirando_derecha: bool) -> void:
 	velocity = Vector2(_direccion_embestida * VELOCIDAD_EMBESTIDA, 0.0)
 	actualizar_animacion("Dash_Adelante", true)
 	activar_hitbox("ALTO_MEDIO")
+	_sfx("kick")
 
 func _procesar_ataque_embestida(delta: float) -> void:
 	_tiempo_embestida -= delta
@@ -1621,6 +1625,7 @@ func _iniciar_ataque_abajo_arriba(mirando_derecha: bool) -> void:
 	velocity = Vector2.ZERO
 	actualizar_animacion("Shoryuken", true)
 	activar_hitbox("ALTO_MEDIO")
+	_sfx("ascending_special")
 
 func _aplicar_retroceso_abajo_arriba() -> void:
 	if _retroceso_abajo_arriba_aplicado:
@@ -1659,6 +1664,7 @@ func _intentar_ataque_aereo() -> bool:
 		estado_actual = "ataque_aire_punio"
 		actualizar_animacion("Punio_Aire", true)
 		activar_hitbox("MEDIO")
+		_sfx("punch")
 		return true
 	elif input_nucleo2["kick"]:
 		_ataque_aereo_usado = true
@@ -1667,6 +1673,7 @@ func _intentar_ataque_aereo() -> bool:
 		estado_actual = "ataque_aire_patada"
 		actualizar_animacion("Patada_Aire", true)
 		activar_hitbox("BAJO")
+		_sfx("kick")
 		return true
 	return false
 
@@ -1729,6 +1736,7 @@ func _lanzar_proyectil_hadoken() -> void:
 	proyectil.empuje = _empuje_hadoken_final
 	get_parent().add_child(proyectil)
 	proyectil.global_position = global_position + Vector2(100.0 * _direccion_hadoken, -40.0)
+	_sfx("projectile")
 
 # --- TATSUMAKI ---
 func _iniciar_ataque_tatsumaki(mirando_derecha: bool) -> void:
@@ -1740,6 +1748,7 @@ func _iniciar_ataque_tatsumaki(mirando_derecha: bool) -> void:
 	velocity = Vector2(_direccion_tatsumaki * VELOCIDAD_TATSUMAKI, 0.0)
 	actualizar_animacion("Tatsumaki")
 	activar_hitbox("MEDIO")
+	_sfx("spin_special")
 
 func _procesar_ataque_tatsumaki(delta: float) -> void:
 	_tiempo_tatsumaki -= delta
@@ -1828,6 +1837,7 @@ func _iniciar_combo(tipo: String, secuencia_forzada: String = "") -> void:
 			estado_actual = "ataque_combo_patada_3"
 			actualizar_animacion("Patada", true)
 			activar_hitbox("MEDIO")
+	_sfx_inicio_ataque()
 
 func _intentar_encadenar_combo() -> bool:
 	var estados_encadenables := [
@@ -1925,6 +1935,7 @@ func _physics_process(delta: float) -> void:
 		_tiempo_efecto_bloqueo = maxf(0.0, _tiempo_efecto_bloqueo - delta)
 
 	_actualizar_efectos_visuales()
+	_actualizar_sfx_stun()
 
 	if mostrar_cajas_debug and debug_overlay:
 		debug_overlay.queue_redraw()
@@ -1998,6 +2009,7 @@ func _physics_process(delta: float) -> void:
 		
 		# Impacto contra el suelo: rebote o levantarse
 		if estado_actual in ["lanzado", "caida_rebote"] and is_on_floor() and velocity.y >= 0:
+			_sfx("landing")
 			if current_hp <= 0:
 				estado_actual = "derrota"
 				velocity = Vector2.ZERO
@@ -2135,6 +2147,7 @@ func _physics_process(delta: float) -> void:
 		if estado_actual.begins_with("salto_") or estado_actual.begins_with("ataque_aire_"):
 			if estado_actual.begins_with("ataque_aire_") and not _golpe_conectado_en_ataque:
 				imprimir_evento_combate("WHIFF", player_id, null, 0, 0, null, false, "sfx_whiff")
+			_sfx("landing")
 			estado_actual = "reposo"
 			desactivar_todas_hitboxes()
 		if _castigo_shoryuken_pendiente:
@@ -2170,6 +2183,7 @@ func _physics_process(delta: float) -> void:
 				estado_actual = "ataque_punio_abajo"
 				actualizar_animacion("Punio_Abajo", true)
 				desactivar_todas_hitboxes()
+				_sfx("punch")
 			elif (input_nucleo2["kick"] or _buffer_activo("kick")) and _puede_iniciar_ataque():
 				_consumir_buffer("kick")
 				_reset_combo()
@@ -2177,6 +2191,7 @@ func _physics_process(delta: float) -> void:
 				estado_actual = "ataque_patada_abajo"
 				actualizar_animacion("Patada_Abajo", true)
 				activar_hitbox("BAJO")
+				_sfx("kick")
 			else:
 				estado_actual = "agachado"
 				actualizar_animacion("Agachado")
@@ -2192,6 +2207,7 @@ func _physics_process(delta: float) -> void:
 				estado_actual = "ataque_punio_arriba"
 				actualizar_animacion("Punio_Arriba", true)
 				desactivar_todas_hitboxes()
+				_sfx("punch")
 			else:
 				_iniciar_combo("punio")
 		elif (input_nucleo2["kick"] or _buffer_activo("kick")) and _puede_iniciar_ataque():
@@ -2203,6 +2219,7 @@ func _physics_process(delta: float) -> void:
 				estado_actual = "ataque_patada_arriba"
 				actualizar_animacion("Patada_Arriba", true)
 				desactivar_todas_hitboxes()
+				_sfx("kick")
 			else:
 				_iniciar_combo("patada")
 		elif input_nucleo2["salto"] or _buffer_activo("salto"):
@@ -2210,6 +2227,7 @@ func _physics_process(delta: float) -> void:
 			_ataque_aereo_usado = false
 			desactivar_todas_hitboxes()
 			velocity.y = JUMP_VELOCITY
+			_sfx("jump")
 			var direction = float(input_nucleo2["move_x"])
 			if direction == 0.0:
 				velocity.x = 0.0
@@ -2566,6 +2584,9 @@ func _on_hitbox_area_entered(area_rival: Area2D) -> void:
 				estado_actual = "agarrando"
 				rival_agarrado = rival_atacado
 				tiempo_agarre = 0.0
+				_sfx("punch_impact")
+			else:
+				_sfx_impacto_ataque()
 				
 			rival_atacado.recibir_ataque(danio_ataque, empuje_ataque, player_id, altura_ataque, es_agarre)
 
@@ -2626,11 +2647,13 @@ func recibir_ataque(cantidad: float, empuje: Vector2, atacante_id: int, altura: 
 		_tiempo_efecto_bloqueo = DURACION_RETROCESO_BLOQUEO
 		if rival and rival.has_method("registrar_golpe_externo"):
 			rival.registrar_golpe_externo(self, false)
+		_sfx("block")
 		imprimir_evento_combate("BLOCK", atacante_id, player_id, danio_bloqueo, 0)
 		if current_hp <= 0.0:
 			_tiempo_stun = 0.0
 			_en_mareo = false
 			estado_actual = "derrota"
+			_sfx("ko")
 			imprimir_evento_combate("KO", atacante_id, player_id, danio_bloqueo, 0)
 			actualizar_animacion("Tumbar")
 	else:
@@ -2664,6 +2687,7 @@ func recibir_ataque(cantidad: float, empuje: Vector2, atacante_id: int, altura: 
 			_tiempo_stun = 0.0
 			_en_mareo = false
 			estado_actual = "derrota"
+			_sfx("ko")
 			imprimir_evento_combate("KO", atacante_id, player_id, 0, combo_atacante)
 			actualizar_animacion("Tumbar")
 			_activar_efecto_golpe_final()
@@ -2704,6 +2728,7 @@ func ser_lanzado(fuerza_vector: Vector2, danio_recibido: float = DANIO_LANZAMIEN
 	
 	if current_hp <= 0:
 		estado_actual = "derrota"
+		_sfx("ko")
 		imprimir_evento_combate("KO", rival.player_id if rival else 0, player_id, 0, combo_atacante)
 		_activar_efecto_golpe_final()
 	else:
@@ -2827,6 +2852,46 @@ func liberar_agarre() -> void:
 	velocity.x = (1 if sprite.flip_h else -1) * 200.0 
 
 
+# --- EFECTOS DE SONIDO (bus SFX, independiente de la música) ---
+var _sfx_stun_activo: bool = false
+
+func _sfx(id: String, volumen: float = 1.0) -> void:
+	var gestor = get_node_or_null("/root/SfxGlobal")
+	if gestor and gestor.has_method("reproducir"):
+		gestor.reproducir(id, volumen)
+
+func _actualizar_sfx_stun() -> void:
+	var debe_sonar := estado_actual == "dano" and _en_mareo and _tiempo_stun > 0.0
+	if debe_sonar == _sfx_stun_activo:
+		return
+	_sfx_stun_activo = debe_sonar
+	var gestor = get_node_or_null("/root/SfxGlobal")
+	if not gestor:
+		return
+	var llave := "stun_j%d" % player_id
+	if debe_sonar:
+		if gestor.has_method("reproducir_loop"):
+			gestor.reproducir_loop("stun_loop", llave)
+	elif gestor.has_method("detener_loop"):
+		gestor.detener_loop(llave)
+
+func _exit_tree() -> void:
+	if not _sfx_stun_activo:
+		return
+	var gestor = get_node_or_null("/root/SfxGlobal")
+	if gestor and gestor.has_method("detener_loop"):
+		gestor.detener_loop("stun_j%d" % player_id)
+	_sfx_stun_activo = false
+
+func _es_ataque_de_patada(estado: String) -> bool:
+	return estado.contains("patada") or estado in ["ataque_embestida", "ataque_tatsumaki", "ataque_doble_patada"]
+
+func _sfx_inicio_ataque() -> void:
+	_sfx("kick" if _es_ataque_de_patada(estado_actual) else "punch")
+
+func _sfx_impacto_ataque() -> void:
+	_sfx("kick_impact" if _es_ataque_de_patada(estado_actual) else "punch_impact")
+
 # --- COMUNICACIÓN CON EL BUS CENTRAL ---
 func imprimir_evento_combate(
 	tipo_evento: String,
@@ -2933,6 +2998,10 @@ func reiniciar_para_round(posicion_inicial: Vector2) -> void:
 	_retroceso_abajo_arriba_aplicado = false
 	_tiempo_stun = 0.0
 	_en_mareo = false
+	_sfx_stun_activo = false
+	var gestor_sfx = get_node_or_null("/root/SfxGlobal")
+	if gestor_sfx and gestor_sfx.has_method("detener_loop"):
+		gestor_sfx.detener_loop("stun_j%d" % player_id)
 	_rebote_suave_pendiente = false
 	_tiempo_retroceso_bloqueo = 0.0
 	_tiempo_efecto_bloqueo = 0.0

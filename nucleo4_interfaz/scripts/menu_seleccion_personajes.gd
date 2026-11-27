@@ -382,34 +382,38 @@ func crear_boton_luchador(fighter_data: Dictionary) -> TextureButton:
 func _input(event: InputEvent) -> void:
 	if saliendo_escena:
 		return
-	if event is InputEventJoypadButton:
-		_manejar_boton_mando(event as InputEventJoypadButton)
+	if event is InputEventJoypadButton or event is InputEventJoypadMotion:
+		_manejar_boton_mando(event)
 
-func _manejar_boton_mando(event: InputEventJoypadButton) -> void:
-	if not event.pressed or total_fighters.is_empty() or p1_confirmed:
+func _manejar_boton_mando(event: InputEvent) -> void:
+	if total_fighters.is_empty():
 		return
-	var movio := false
-	match event.button_index:
-		JOY_BUTTON_DPAD_LEFT:
-			p1_index = mover_indice_2d(p1_index, "IZQUIERDA")
-			movio = true
-		JOY_BUTTON_DPAD_RIGHT:
-			p1_index = mover_indice_2d(p1_index, "DERECHA")
-			movio = true
-		JOY_BUTTON_DPAD_UP:
-			p1_index = mover_indice_2d(p1_index, "ARRIBA")
-			movio = true
-		JOY_BUTTON_DPAD_DOWN:
-			p1_index = mover_indice_2d(p1_index, "ABAJO")
-			movio = true
-		JOY_BUTTON_A, JOY_BUTTON_START:
-			confirmar_p1()
-			marcar_entrada_manejada()
-			return
-	if movio:
-		p1_pending_id = ""
-		actualizar_vista_p1()
+	var jugador := MenuNavegacion.jugador_de(event)
+	if jugador == 0:
+		return
+	if jugador == 1 and p1_confirmed or jugador == 2 and p2_confirmed:
+		return
+	var dir_pad := MenuNavegacion.direccion_de(event)
+	if dir_pad != "":
+		if jugador == 1:
+			p1_index = mover_indice_2d(p1_index, dir_pad)
+			p1_pending_id = ""
+			actualizar_vista_p1()
+		else:
+			p2_index = mover_indice_2d(p2_index, dir_pad)
+			p2_pending_id = ""
+			actualizar_vista_p2()
 		actualizar_instrucciones()
+		get_viewport().set_input_as_handled()
+		marcar_entrada_manejada()
+		return
+	var es_start: bool = event is InputEventJoypadButton and event.button_index == JOY_BUTTON_START and event.pressed
+	if MenuNavegacion.es_confirmar(event) or es_start:
+		get_viewport().set_input_as_handled()
+		if jugador == 1:
+			confirmar_p1()
+		else:
+			confirmar_p2()
 		marcar_entrada_manejada()
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -540,6 +544,7 @@ func confirmar_p1() -> void:
 	var target_id: String = current_fighter["id"]
 	
 	if p1_pending_id == target_id:
+		MenuNavegacion.sonar_boton()
 		if "random" in target_id:
 			p1_fighter_id = obtener_random()
 		else:
@@ -561,6 +566,7 @@ func confirmar_p2() -> void:
 	var target_id: String = current_fighter["id"]
 	
 	if p2_pending_id == target_id:
+		MenuNavegacion.sonar_boton()
 		if "random" in target_id:
 			p2_fighter_id = obtener_random()
 		else:

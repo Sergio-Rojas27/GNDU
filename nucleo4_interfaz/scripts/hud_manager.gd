@@ -57,6 +57,11 @@ const DEFAULT_PORTRAIT = preload("res://assets/Fighters/Default/default.png")
 
 var _prev_pausa_n2 := {1: false, 2: false}
 
+func _sfx(id: String) -> void:
+	var gestor = get_node_or_null("/root/SfxGlobal")
+	if gestor and gestor.has_method("reproducir"):
+		gestor.reproducir(id)
+
 func _ready() -> void:
 	EventBus.connect("estado_pausa_cambiado", Callable(self, "_on_pausa_solicitada"))
 	if EventBus.has_signal("on_combat_event"):
@@ -235,6 +240,7 @@ func _on_round_end(winner: String) -> void:
 		p1_gems[rondas_jugadas].texture = gem_Roja
 		p2_gems[rondas_jugadas].texture = gem_Verde
 	elif winner == "draw":
+		_sfx("draw")
 		p1_gems[rondas_jugadas].texture = gem_Amarilla
 		p2_gems[rondas_jugadas].texture = gem_Amarilla
 		
@@ -286,6 +292,7 @@ func _update_timer(data: Dictionary) -> void:
 	timer_label.text = str(time_left)
 
 func _play_round_sequence(round_num: int) -> void:
+	_sfx("round" + str(clampi(round_num, 1, 3)))
 	var state_round = "round_" + str(round_num)
 	
 	if not TEXTURES_ESTADOS.has(state_round): return
@@ -310,6 +317,7 @@ func _play_round_sequence(round_num: int) -> void:
 	
 	# 3. Cambia a "READY"
 	tween_status.tween_callback(func():
+		_sfx("ready_fight")
 		status_texture.texture = TEXTURES_ESTADOS["ready"]
 		status_texture.scale = Vector2(2.5, 2.5)
 		status_texture.modulate.a = 0.0
