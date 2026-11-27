@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://dfg1unqmqy17p"
-path="res://.godot/imported/White clouds in blue sky_ _ Premium Photo.jpg-bcdcb51c5e7cb67885ecc899efa26bc7.ctex"
+uid="uid://c3iocsfees074"
+path="res://.godot/imported/Tablas_Playa.png-710cafc4ffc6a194028afbb133ade886.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/Escenarios/Escenario_Playa/White clouds in blue sky_ _ Premium Photo.jpg"
-dest_files=["res://.godot/imported/White clouds in blue sky_ _ Premium Photo.jpg-bcdcb51c5e7cb67885ecc899efa26bc7.ctex"]
+source_file="res://assets/Escenarios/Escenario_Playa/Tablas_Playa.png"
+dest_files=["res://.godot/imported/Tablas_Playa.png-710cafc4ffc6a194028afbb133ade886.ctex"]
 
 [params]
 

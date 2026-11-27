@@ -1,11 +1,12 @@
 extends Control
 
+const RUTA_MENU_PRINCIPAL: String = "res://nucleo4_interfaz/scenes/Menu_Principal.tscn"
+
 var stage_catalog: Array[Dictionary] = [
 	{
 		"id": "Escenario_CampoEntrenamiento",
 		"name": "Centro de entrenamiento",
 		"bg_path": "res://assets/Menus/PortadasEscenarios/portada_CampoEntrenamiento.jpg"
-		
 	},
 	{
 		"id": "Escenario_Playa",
@@ -21,13 +22,11 @@ var stage_catalog: Array[Dictionary] = [
 		"id": "Escenario_Ciudad",
 		"name": "Ciudad",
 		"bg_path": "res://assets/Menus/PortadasEscenarios/portada_Ciudad.png"
-		
 	},
 	{
 		"id": "Escenario_Espacio",
 		"name": "Espacio",
 		"bg_path": "res://assets/Menus/PortadasEscenarios/portada_espacio.png"
-		
 	},
 	{
 		"id": "Escenario_Jungla",
@@ -57,6 +56,10 @@ var stage_catalog: Array[Dictionary] = [
 ]
 
 var pending_stage_id: String = ""
+var saliendo_escena: bool = false
+var selector_box: Panel
+var selector_tween: Tween
+var back_label: Label
 
 @onready var background_preview: TextureRect = $TextureRect
 @onready var stage_name_label: Label = $MarginContainer/VBoxContainer/PanelContainer/Label
@@ -70,7 +73,38 @@ func _ready() -> void:
 	var musica = get_node_or_null("/root/MusicaGlobal")
 	if musica:
 		musica.reproducir_musica("MENU")
+	crear_label_volver()
+	crear_cuadro_selector()
 	setup_stage_grid()
+
+func crear_label_volver() -> void:
+	back_label = Label.new()
+	back_label.top_level = true
+	back_label.position = Vector2(24, 20)
+	back_label.z_index = 50
+	back_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	
+	back_label.add_theme_font_size_override("font_size", 18)
+	back_label.add_theme_color_override("font_color", Color.WHITE)
+	back_label.add_theme_color_override("font_outline_color", Color.BLACK)
+	back_label.add_theme_constant_override("outline_size", 4)
+	
+	add_child(back_label)
+
+func crear_cuadro_selector() -> void:
+	selector_box = Panel.new()
+	selector_box.top_level = true
+	selector_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	selector_box.z_index = 10
+	
+	var style := StyleBoxFlat.new()
+	style.bg_color = Color(0, 0, 0, 0)
+	style.border_color = Color(1.0, 1.0, 1.0, 1.0)
+	style.set_border_width_all(6)
+	style.set_corner_radius_all(6)
+	
+	selector_box.add_theme_stylebox_override("panel", style)
+	add_child(selector_box)
 
 func setup_stage_grid() -> void:
 	for child in grid_container.get_children():
@@ -92,7 +126,7 @@ func setup_stage_grid() -> void:
 		else:
 			btn.texture_normal = load_stage_texture(stage_data["bg_path"])
 			
-		btn.focus_entered.connect(_on_stage_focused.bind(stage_data))
+		btn.focus_entered.connect(_on_stage_focused.bind(stage_data, btn))
 		btn.pressed.connect(_on_stage_selected.bind(stage_data))
 		
 		grid_container.add_child(btn)
@@ -101,11 +135,20 @@ func setup_stage_grid() -> void:
 			btn.grab_focus.call_deferred()
 
 func _input(event: InputEvent) -> void:
+	if saliendo_escena:
+		return
+
 	if event is InputEventMouseButton:
 		get_viewport().set_input_as_handled()
 		return
 
 	if not (event is InputEventKey and event.pressed and not event.echo):
+		return
+
+	# Volver al menú principal con ESC
+	if event.keycode == KEY_ESCAPE:
+		get_viewport().set_input_as_handled()
+		volver_a_menu_principal()
 		return
 
 	# Bloquear flechas y Enter
@@ -152,20 +195,67 @@ func _input(event: InputEvent) -> void:
 	if nuevo_indice >= 0 and nuevo_indice < total_botones:
 		grid_container.get_child(nuevo_indice).grab_focus()
 
-func _on_stage_focused(stage_data: Dictionary) -> void:
+func volver_a_menu_principal() -> void:
+	saliendo_escena = true
+	set_process_input(false)
+	
+	DatosGlobales.escenario_seleccionado_id = ""
+	DatosGlobales.escenario_seleccionado_nombre = ""
+	
+	var fade_rect = ColorRect.new()
+	fade_rect.set_anchors_preset(Control.PRESET_FULL_RECT)
+	fade_rect.color = Color(0, 0, 0, 0)
+	fade_rect.z_index = 4096
+	add_child(fade_rect)
+	
+	var fade_tween = create_tween()
+	fade_tween.tween_property(fade_rect, "color:a", 1.0, 0.25)
+	fade_tween.finished.connect(func():
+		await get_tree().process_frame
+		DatosGlobales.cambiar_estado(
+			DatosGlobales.AppState.MENU_PRINCIPAL,
+			RUTA_MENU_PRINCIPAL
+		)
+	)
+
+func _on_stage_focused(stage_data: Dictionary, btn: TextureButton) -> void:
 	pending_stage_id = ""
-	instructions_label.text = "Presione espacio para seleccionar un escenario"
+	if instructions_label:
+		instructions_label.text = ""
 	stage_name_label.text = stage_data["name"]
 	
 	if stage_data["id"] == "escenario_random":
 		background_preview.texture = create_random_icon_texture()
 	else:
 		background_preview.texture = load_stage_texture(stage_data["bg_path"])
+	
+	mover_selector_a_boton.call_deferred(btn)
+
+func mover_selector_a_boton(btn: TextureButton) -> void:
+	if not is_instance_valid(btn) or not is_instance_valid(selector_box):
+		return
+	
+	var margen := Vector2(6, 6)
+	var destino_pos := btn.global_position - margen
+	var destino_tam := btn.size + (margen * 2)
+	
+	if selector_box.size == Vector2.ZERO:
+		selector_box.global_position = destino_pos
+		selector_box.size = destino_tam
+		return
+	
+	if selector_tween and selector_tween.is_valid():
+		selector_tween.kill()
+		
+	selector_tween = create_tween().set_parallel(true)
+	selector_tween.tween_property(selector_box, "global_position", destino_pos, 0.12).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	selector_tween.tween_property(selector_box, "size", destino_tam, 0.12).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
 
 func _on_stage_selected(stage_data: Dictionary) -> void:
 	var target_id: String = stage_data["id"]
 	
 	if pending_stage_id == target_id:
+		saliendo_escena = true
 		if target_id == "escenario_random":
 			var escenario_azar = obtener_escenario_aleatorio()
 			DatosGlobales.escenario_seleccionado_id = escenario_azar["id"]

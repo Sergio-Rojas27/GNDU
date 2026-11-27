@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://jnue7l2e8wal"
-path="res://.godot/imported/estrella_playa.png-b6638dd9e59cbe3c60ae8a31a459e82d.ctex"
+uid="uid://b3g7vs5xb7gbu"
+path="res://.godot/imported/Silla_Playa.png-fd6db8172b5193be9db0f01df05eccdf.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/Escenarios/Escenario_Playa/estrella_playa.png"
-dest_files=["res://.godot/imported/estrella_playa.png-b6638dd9e59cbe3c60ae8a31a459e82d.ctex"]
+source_file="res://assets/Escenarios/Escenario_Playa/Silla_Playa.png"
+dest_files=["res://.godot/imported/Silla_Playa.png-fd6db8172b5193be9db0f01df05eccdf.ctex"]
 
 [params]
 
