@@ -4827,7 +4827,34 @@ class FairSpritePipeline:
                 lines[-1] if lines else "sin detalle",
             )
             return
-        LOG.info("Portrait, preview y pack generados para %s.", person)
+        LOG.info("Portrait y preview generados para %s.", person)
+        motor_script = ROOT / "empaquetar_motor.py"
+        if not motor_script.exists():
+            return
+        try:
+            motor_res = subprocess.run(
+                [sys.executable, str(motor_script), person],
+                cwd=ROOT,
+                capture_output=True,
+                text=True,
+                timeout=120,
+                check=False,
+            )
+        except (OSError, subprocess.SubprocessError) as exc:
+            LOG.warning(
+                "No se pudo publicar el pack del motor de %s: %s", person, exc
+            )
+            return
+        if motor_res.returncode != 0:
+            lines = (motor_res.stderr or motor_res.stdout or "").strip().splitlines()
+            LOG.warning(
+                "Pack del motor de %s falló (código %s): %s",
+                person,
+                motor_res.returncode,
+                lines[-1] if lines else "sin detalle",
+            )
+            return
+        LOG.info("Pack del motor publicado en assets/Fighters/%s.", person)
 
     def _generate_special_preview(
         self,

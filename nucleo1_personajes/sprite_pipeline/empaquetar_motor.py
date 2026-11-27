@@ -374,20 +374,37 @@ def _resolve_mixed_frames(
     return source_frames, source_parts
 
 
+def _copy_if_changed(src: Path, dst: Path) -> None:
+    if dst.exists() and src.stat().st_size == dst.stat().st_size:
+        if src.read_bytes() == dst.read_bytes():
+            return
+    shutil.copy2(src, dst)
+
+
+def _write_if_changed(dst: Path, text: str) -> None:
+    if dst.exists() and dst.read_text(encoding="utf-8") == text:
+        return
+    dst.write_text(text, encoding="utf-8")
+
+
 def publicar(config: dict, sheet_path: Path, persona: str) -> tuple[Path, Path]:
     """Copia la lámina y genera el SpriteFrames.tres dentro del proyecto Godot."""
     assets_dir = ASSETS_FIGHTERS / persona
     assets_dir.mkdir(parents=True, exist_ok=True)
     dest_sheet = assets_dir / "spritesheet.png"
-    shutil.copy2(sheet_path, dest_sheet)
+    _copy_if_changed(sheet_path, dest_sheet)
     sheet_res = f"res://assets/Fighters/{persona}/spritesheet.png"
     tres_path = assets_dir / "spriteframes.tres"
-    tres_path.write_text(generar_tres(config, sheet_res), encoding="utf-8")
+    _write_if_changed(tres_path, generar_tres(config, sheet_res))
+    _write_if_changed(
+        assets_dir / "motor_config.json",
+        json.dumps(config, ensure_ascii=False, indent=2) + "\n",
+    )
     base = SPRITES_SALIDA / persona
     for name in ("preview.png", "portrait.png"):
         source = base / name
         if source.exists():
-            shutil.copy2(source, assets_dir / name)
+            _copy_if_changed(source, assets_dir / name)
     return dest_sheet, tres_path
 
 
