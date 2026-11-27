@@ -1,9 +1,8 @@
 extends Control
 
-@onready var btn_jugar: TextureButton = $VBoxContainer/btn_jugar
-@onready var btn_config: TextureButton = $VBoxContainer/btn_config
-@onready var btn_salir: TextureButton = $VBoxContainer2/btn_salir
-@onready var btn_personajes: TextureButton = $VBoxContainer2/btn_personajes
+@onready var btn_jugar: TextureButton = $btn_jugar
+@onready var btn_config: TextureButton = $btn_jugar/btn_config
+@onready var btn_salir: TextureButton = $btn_jugar/btn_config/btn_salir
 
 var botones: Array[TextureButton] = []
 var indice_actual: int = 0
@@ -15,7 +14,6 @@ func _ready() -> void:
 		btn_jugar,
 		btn_config,
 		btn_salir,
-		btn_personajes
 	]
 	
 	for btn in botones:

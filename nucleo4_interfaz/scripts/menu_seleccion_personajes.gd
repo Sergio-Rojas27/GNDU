@@ -81,7 +81,6 @@ func _ready() -> void:
 
 func crear_label_volver() -> void:
 	back_label = Label.new()
-	back_label.text = "Presione ESC para volver"
 	back_label.top_level = true
 	back_label.position = Vector2(24, 20)
 	back_label.z_index = 50
@@ -479,7 +478,7 @@ func actualizar_vista_p1() -> void:
 	var fighter: Dictionary = total_fighters[p1_index]
 	p1_preview.texture = load_texture_runtime(fighter["preview_path"], "preview.png")
 	if p1_confirmed:
-		p1_name_label.text = "P1: " + fighter["name"] + " [LISTO]"
+		p1_name_label.text = "P1: " + fighter["name"] 
 	else:
 		p1_name_label.text = "P1: " + fighter["name"]
 	mover_cursor_p1()
@@ -488,18 +487,16 @@ func actualizar_vista_p2() -> void:
 	var fighter: Dictionary = total_fighters[p2_index]
 	p2_preview.texture = load_texture_runtime(fighter["preview_path"], "preview.png")
 	if p2_confirmed:
-		p2_name_label.text = "P2: " + fighter["name"] + " [LISTO]"
+		p2_name_label.text = "P2: " + fighter["name"] 
 	else:
 		p2_name_label.text = "P2: " + fighter["name"]
 	mover_cursor_p2()
 
 func actualizar_instrucciones() -> void:
-	if not p1_confirmed and not p2_confirmed:
-		instructions_label.text = "P1: W/A/S/D + Espacio  |  P2: Flechas + Enter"
-	elif p1_confirmed and not p2_confirmed:
-		instructions_label.text = "P1 LISTO — Esperando a P2 (Flechas + Enter)"
+	if p1_confirmed and not p2_confirmed:
+		instructions_label.text = "Esperando a P2"
 	elif not p1_confirmed and p2_confirmed:
-		instructions_label.text = "P2 LISTO — Esperando a P1 (W/A/S/D + Espacio)"
+		instructions_label.text = "Esperando a P1"
 
 func confirmar_p1() -> void:
 	var current_fighter: Dictionary = total_fighters[p1_index]
@@ -512,7 +509,7 @@ func confirmar_p1() -> void:
 			p1_fighter_id = target_id
 			
 		p1_confirmed = true
-		p1_name_label.text = "P1: " + current_fighter["name"] + " [LISTO]"
+		p1_name_label.text = "P1: " + current_fighter["name"] 
 		print("P1 Confirmado: ", p1_fighter_id)
 		
 		mover_cursor_p1()
@@ -520,7 +517,7 @@ func confirmar_p1() -> void:
 		verificar_inicio_combate()
 	else:
 		p1_pending_id = target_id
-		instructions_label.text = "P1: Presione Espacio nuevamente para confirmar a " + current_fighter["name"]
+		instructions_label.text = "P1: Presione nuevamente para confirmar a " + current_fighter["name"]
 
 func confirmar_p2() -> void:
 	var current_fighter: Dictionary = total_fighters[p2_index]
@@ -533,7 +530,7 @@ func confirmar_p2() -> void:
 			p2_fighter_id = target_id
 			
 		p2_confirmed = true
-		p2_name_label.text = "P2: " + current_fighter["name"] + " [LISTO]"
+		p2_name_label.text = "P2: " + current_fighter["name"]
 		print("P2 Confirmado: ", p2_fighter_id)
 		
 		mover_cursor_p2()
@@ -541,7 +538,7 @@ func confirmar_p2() -> void:
 		verificar_inicio_combate()
 	else:
 		p2_pending_id = target_id
-		instructions_label.text = "P2: Presione Enter nuevamente para confirmar a " + current_fighter["name"]
+		instructions_label.text = "P2: Presione nuevamente para confirmar a " + current_fighter["name"]
 
 func verificar_inicio_combate() -> void:
 	if p1_confirmed and p2_confirmed:

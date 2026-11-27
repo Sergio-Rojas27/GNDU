@@ -75,7 +75,6 @@ func _ready() -> void:
 
 func crear_label_volver() -> void:
 	back_label = Label.new()
-	back_label.text = "Presione ESC para volver"
 	back_label.top_level = true
 	back_label.position = Vector2(24, 20)
 	back_label.z_index = 50
@@ -217,7 +216,6 @@ func volver_a_menu_principal() -> void:
 
 func _on_stage_focused(stage_data: Dictionary, btn: TextureButton) -> void:
 	pending_stage_id = ""
-	instructions_label.text = "Presione espacio para seleccionar un escenario"
 	stage_name_label.text = stage_data["name"]
 	
 	if stage_data["id"] == "escenario_random":
