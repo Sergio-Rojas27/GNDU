@@ -71,6 +71,11 @@ El mapeo y los comandos se editan en `controls_config.json`. Al guardar, N2 lo
 recarga automáticamente en ~0.5 s. La configuración por defecto también vive en
 `scripts/controls_config.gd` como respaldo.
 
+También hay una pantalla gráfica: **Menú principal → Configuración**, con
+pestañas **AUDIO**, **TECLADO** y **MANDO**. En **MANDO** se ven dos controles
+estilo Xbox (J1 y J2) y se asigna una acción a cada botón con el teclado; los
+cambios se guardan directamente en `controls_config.json`.
+
 ## Pruebas
 
 ```bash

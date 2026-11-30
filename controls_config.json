@@ -1,259 +1,575 @@
 {
-  "version": 3,
   "buffer_size_frames": 30,
+  "commands": [
+    {
+      "cooldown": 12.0,
+      "final_window": 2.0,
+      "name": "HADOKEN",
+      "priority": 100.0,
+      "steps": [
+        {
+          "action": "left",
+          "max_gap": 10.0,
+          "mode": "press"
+        },
+        {
+          "action": "right",
+          "max_gap": 10.0,
+          "mode": "press"
+        },
+        {
+          "action": "punch",
+          "max_gap": 10.0,
+          "mode": "press"
+        }
+      ],
+      "window_frames": 24.0
+    },
+    {
+      "cooldown": 12.0,
+      "final_window": 2.0,
+      "name": "SHORYUKEN",
+      "priority": 100.0,
+      "steps": [
+        {
+          "action": "right",
+          "max_gap": 10.0,
+          "mode": "press"
+        },
+        {
+          "action": "down",
+          "max_gap": 10.0,
+          "mode": "press"
+        },
+        {
+          "action": "right",
+          "max_gap": 10.0,
+          "mode": "press"
+        },
+        {
+          "action": "punch",
+          "max_gap": 10.0,
+          "mode": "press"
+        }
+      ],
+      "window_frames": 32.0
+    },
+    {
+      "cooldown": 12.0,
+      "final_window": 2.0,
+      "name": "ABAJO_ARRIBA",
+      "priority": 95.0,
+      "steps": [
+        {
+          "action": "down",
+          "max_gap": 10.0,
+          "mode": "press"
+        },
+        {
+          "action": "up",
+          "max_gap": 10.0,
+          "mode": "press"
+        },
+        {
+          "action": "punch",
+          "max_gap": 10.0,
+          "mode": "press"
+        }
+      ],
+      "window_frames": 24.0
+    },
+    {
+      "cooldown": 12.0,
+      "final_window": 2.0,
+      "name": "DOBLE_PATADA",
+      "priority": 95.0,
+      "steps": [
+        {
+          "action": "down",
+          "max_gap": 10.0,
+          "mode": "press"
+        },
+        {
+          "action": "right",
+          "max_gap": 10.0,
+          "mode": "press"
+        },
+        {
+          "action": "kick",
+          "max_gap": 10.0,
+          "mode": "press"
+        }
+      ],
+      "window_frames": 24.0
+    },
+    {
+      "cooldown": 12.0,
+      "final_window": 2.0,
+      "name": "EMBESTIDA",
+      "priority": 98.0,
+      "steps": [
+        {
+          "action": "right",
+          "max_gap": 10.0,
+          "mode": "press"
+        },
+        {
+          "action": "down",
+          "max_gap": 10.0,
+          "mode": "press"
+        },
+        {
+          "action": "right",
+          "max_gap": 10.0,
+          "mode": "press"
+        },
+        {
+          "action": "kick",
+          "max_gap": 10.0,
+          "mode": "press"
+        }
+      ],
+      "window_frames": 32.0
+    },
+    {
+      "cooldown": 12.0,
+      "final_window": 2.0,
+      "name": "TATSUMAKI",
+      "priority": 95.0,
+      "steps": [
+        {
+          "action": "left",
+          "max_gap": 10.0,
+          "mode": "press"
+        },
+        {
+          "action": "right",
+          "max_gap": 10.0,
+          "mode": "press"
+        },
+        {
+          "action": "kick",
+          "max_gap": 10.0,
+          "mode": "press"
+        }
+      ],
+      "window_frames": 24.0
+    },
+    {
+      "cooldown": 10.0,
+      "final_window": 2.0,
+      "name": "DASH_RIGHT",
+      "priority": 50.0,
+      "steps": [
+        {
+          "action": "right",
+          "max_gap": 9.0,
+          "mode": "press"
+        },
+        {
+          "action": "right",
+          "exclusive": true,
+          "max_gap": 9.0,
+          "mode": "press"
+        }
+      ],
+      "window_frames": 18.0
+    },
+    {
+      "cooldown": 10.0,
+      "final_window": 2.0,
+      "name": "DASH_LEFT",
+      "priority": 50.0,
+      "steps": [
+        {
+          "action": "left",
+          "max_gap": 9.0,
+          "mode": "press"
+        },
+        {
+          "action": "left",
+          "exclusive": true,
+          "max_gap": 9.0,
+          "mode": "press"
+        }
+      ],
+      "window_frames": 18.0
+    },
+    {
+      "cooldown": 18.0,
+      "final_window": 2.0,
+      "name": "COMBO_AAA",
+      "priority": 80.0,
+      "steps": [
+        {
+          "action": "punch",
+          "max_gap": 12.0,
+          "mode": "press"
+        },
+        {
+          "action": "punch",
+          "max_gap": 12.0,
+          "mode": "press"
+        },
+        {
+          "action": "punch",
+          "max_gap": 12.0,
+          "mode": "press"
+        }
+      ],
+      "window_frames": 30.0
+    },
+    {
+      "cooldown": 18.0,
+      "final_window": 2.0,
+      "name": "COMBO_BBB",
+      "priority": 80.0,
+      "steps": [
+        {
+          "action": "kick",
+          "max_gap": 12.0,
+          "mode": "press"
+        },
+        {
+          "action": "kick",
+          "max_gap": 12.0,
+          "mode": "press"
+        },
+        {
+          "action": "kick",
+          "max_gap": 12.0,
+          "mode": "press"
+        }
+      ],
+      "window_frames": 30.0
+    },
+    {
+      "cooldown": 18.0,
+      "final_window": 2.0,
+      "name": "COMBO_ABA",
+      "priority": 85.0,
+      "steps": [
+        {
+          "action": "punch",
+          "max_gap": 12.0,
+          "mode": "press"
+        },
+        {
+          "action": "kick",
+          "max_gap": 12.0,
+          "mode": "press"
+        },
+        {
+          "action": "punch",
+          "max_gap": 12.0,
+          "mode": "press"
+        }
+      ],
+      "window_frames": 30.0
+    },
+    {
+      "cooldown": 18.0,
+      "final_window": 2.0,
+      "name": "COMBO_AAB",
+      "priority": 85.0,
+      "steps": [
+        {
+          "action": "punch",
+          "max_gap": 12.0,
+          "mode": "press"
+        },
+        {
+          "action": "punch",
+          "max_gap": 12.0,
+          "mode": "press"
+        },
+        {
+          "action": "kick",
+          "max_gap": 12.0,
+          "mode": "press"
+        }
+      ],
+      "window_frames": 30.0
+    }
+  ],
   "global_cooldown_frames": 2,
   "players": {
     "1": {
-      "device": {
-        "type": "hybrid",
-        "joypad_index": 0
-      },
       "bindings": {
-        "left": [
-          { "type": "key", "code": "A" },
-          { "type": "joy_button", "button": "dpad_left" },
-          { "type": "joy_axis", "axis": "left_x", "direction": -1, "deadzone": 0.25 }
-        ],
-        "right": [
-          { "type": "key", "code": "D" },
-          { "type": "joy_button", "button": "dpad_right" },
-          { "type": "joy_axis", "axis": "left_x", "direction": 1, "deadzone": 0.25 }
-        ],
-        "up": [
-          { "type": "key", "code": "W" },
-          { "type": "joy_button", "button": "dpad_up" },
-          { "type": "joy_axis", "axis": "left_y", "direction": -1, "deadzone": 0.25 }
+        "block": [
+          {
+            "code": "K",
+            "type": "key"
+          },
+          {
+            "button": "right_shoulder",
+            "type": "joy_button"
+          }
         ],
         "down": [
-          { "type": "key", "code": "S" },
-          { "type": "joy_button", "button": "dpad_down" },
-          { "type": "joy_axis", "axis": "left_y", "direction": 1, "deadzone": 0.25 }
-        ],
-        "jump": [
-          { "type": "key", "code": "Space" },
-          { "type": "joy_button", "button": "x" },
-          { "type": "joy_button", "button": "y" }
-        ],
-        "punch": [
-          { "type": "key", "code": "H" },
-          { "type": "joy_button", "button": "a" }
-        ],
-        "kick": [
-          { "type": "key", "code": "J" },
-          { "type": "joy_button", "button": "b" }
-        ],
-        "block": [
-          { "type": "key", "code": "K" },
-          { "type": "joy_button", "button": "right_shoulder" }
+          {
+            "code": "S",
+            "type": "key"
+          },
+          {
+            "button": "dpad_down",
+            "type": "joy_button"
+          },
+          {
+            "axis": "left_y",
+            "deadzone": 0.25,
+            "direction": 1.0,
+            "type": "joy_axis"
+          }
         ],
         "grab": [
-          { "type": "key", "code": "L" },
-          { "type": "joy_button", "button": "left_shoulder" }
+          {
+            "code": "L",
+            "type": "key"
+          },
+          {
+            "button": "left_shoulder",
+            "type": "joy_button"
+          }
+        ],
+        "jump": [
+          {
+            "code": "Space",
+            "type": "key"
+          },
+          {
+            "button": "x",
+            "type": "joy_button"
+          },
+          {
+            "button": "y",
+            "type": "joy_button"
+          }
+        ],
+        "kick": [
+          {
+            "code": "J",
+            "type": "key"
+          },
+          {
+            "button": "back",
+            "type": "joy_button"
+          },
+          {
+            "button": "a",
+            "type": "joy_button"
+          }
+        ],
+        "left": [
+          {
+            "code": "A",
+            "type": "key"
+          },
+          {
+            "button": "dpad_left",
+            "type": "joy_button"
+          },
+          {
+            "axis": "left_x",
+            "deadzone": 0.25,
+            "direction": -1.0,
+            "type": "joy_axis"
+          }
         ],
         "pause": [
-          { "type": "key", "code": "Escape" },
-          { "type": "joy_button", "button": "start" }
+          {
+            "code": "Escape",
+            "type": "key"
+          },
+          {
+            "button": "start",
+            "type": "joy_button"
+          }
+        ],
+        "punch": [
+          {
+            "code": "H",
+            "type": "key"
+          },
+          {
+            "button": "b",
+            "type": "joy_button"
+          }
+        ],
+        "right": [
+          {
+            "code": "D",
+            "type": "key"
+          },
+          {
+            "button": "dpad_right",
+            "type": "joy_button"
+          },
+          {
+            "axis": "left_x",
+            "deadzone": 0.25,
+            "direction": 1.0,
+            "type": "joy_axis"
+          }
+        ],
+        "up": [
+          {
+            "code": "W",
+            "type": "key"
+          },
+          {
+            "button": "dpad_up",
+            "type": "joy_button"
+          },
+          {
+            "axis": "left_y",
+            "deadzone": 0.25,
+            "direction": -1.0,
+            "type": "joy_axis"
+          }
         ]
+      },
+      "device": {
+        "joypad_index": 0.0,
+        "type": "hybrid"
       }
     },
     "2": {
-      "device": {
-        "type": "hybrid",
-        "joypad_index": 1
-      },
       "bindings": {
-        "left": [
-          { "type": "key", "code": "Left" },
-          { "type": "joy_button", "button": "dpad_left" },
-          { "type": "joy_axis", "axis": "left_x", "direction": -1, "deadzone": 0.25 }
-        ],
-        "right": [
-          { "type": "key", "code": "Right" },
-          { "type": "joy_button", "button": "dpad_right" },
-          { "type": "joy_axis", "axis": "left_x", "direction": 1, "deadzone": 0.25 }
-        ],
-        "up": [
-          { "type": "key", "code": "Up" },
-          { "type": "joy_button", "button": "dpad_up" },
-          { "type": "joy_axis", "axis": "left_y", "direction": -1, "deadzone": 0.25 }
+        "block": [
+          {
+            "code": "Ctrl",
+            "type": "key"
+          },
+          {
+            "button": "right_shoulder",
+            "type": "joy_button"
+          }
         ],
         "down": [
-          { "type": "key", "code": "Down" },
-          { "type": "joy_button", "button": "dpad_down" },
-          { "type": "joy_axis", "axis": "left_y", "direction": 1, "deadzone": 0.25 }
-        ],
-        "jump": [
-          { "type": "key", "code": "Slash" },
-          { "type": "joy_button", "button": "x" },
-          { "type": "joy_button", "button": "y" }
-        ],
-        "punch": [
-          { "type": "key", "code": "Shift" },
-          { "type": "joy_button", "button": "a" }
-        ],
-        "kick": [
-          { "type": "key", "code": "Enter" },
-          { "type": "joy_button", "button": "b" }
-        ],
-        "block": [
-          { "type": "key", "code": "Ctrl" },
-          { "type": "joy_button", "button": "right_shoulder" }
+          {
+            "code": "Down",
+            "type": "key"
+          },
+          {
+            "button": "dpad_down",
+            "type": "joy_button"
+          },
+          {
+            "axis": "left_y",
+            "deadzone": 0.25,
+            "direction": 1.0,
+            "type": "joy_axis"
+          }
         ],
         "grab": [
-          { "type": "key", "code": "Alt" },
-          { "type": "joy_button", "button": "left_shoulder" }
+          {
+            "code": "Alt",
+            "type": "key"
+          },
+          {
+            "button": "left_shoulder",
+            "type": "joy_button"
+          }
+        ],
+        "jump": [
+          {
+            "code": "Slash",
+            "type": "key"
+          },
+          {
+            "button": "x",
+            "type": "joy_button"
+          },
+          {
+            "button": "y",
+            "type": "joy_button"
+          }
+        ],
+        "kick": [
+          {
+            "code": "Enter",
+            "type": "key"
+          },
+          {
+            "button": "b",
+            "type": "joy_button"
+          }
+        ],
+        "left": [
+          {
+            "code": "Left",
+            "type": "key"
+          },
+          {
+            "button": "dpad_left",
+            "type": "joy_button"
+          },
+          {
+            "axis": "left_x",
+            "deadzone": 0.25,
+            "direction": -1.0,
+            "type": "joy_axis"
+          }
         ],
         "pause": [
-          { "type": "key", "code": "Backspace" },
-          { "type": "joy_button", "button": "start" }
+          {
+            "code": "Backspace",
+            "type": "key"
+          },
+          {
+            "button": "start",
+            "type": "joy_button"
+          }
+        ],
+        "punch": [
+          {
+            "code": "Shift",
+            "type": "key"
+          },
+          {
+            "button": "a",
+            "type": "joy_button"
+          }
+        ],
+        "right": [
+          {
+            "code": "Right",
+            "type": "key"
+          },
+          {
+            "button": "dpad_right",
+            "type": "joy_button"
+          },
+          {
+            "axis": "left_x",
+            "deadzone": 0.25,
+            "direction": 1.0,
+            "type": "joy_axis"
+          }
+        ],
+        "up": [
+          {
+            "code": "Up",
+            "type": "key"
+          },
+          {
+            "button": "dpad_up",
+            "type": "joy_button"
+          },
+          {
+            "axis": "left_y",
+            "deadzone": 0.25,
+            "direction": -1.0,
+            "type": "joy_axis"
+          }
         ]
+      },
+      "device": {
+        "joypad_index": 1.0,
+        "type": "hybrid"
       }
     }
   },
-  "commands": [
-    {
-      "name": "HADOKEN",
-      "priority": 100,
-      "window_frames": 24,
-      "final_window": 2,
-      "cooldown": 12,
-      "steps": [
-        { "action": "left", "mode": "press", "max_gap": 10 },
-        { "action": "right", "mode": "press", "max_gap": 10 },
-        { "action": "punch", "mode": "press", "max_gap": 10 }
-      ]
-    },
-    {
-      "name": "SHORYUKEN",
-      "priority": 100,
-      "window_frames": 32,
-      "final_window": 2,
-      "cooldown": 12,
-      "steps": [
-        { "action": "right", "mode": "press", "max_gap": 10 },
-        { "action": "down", "mode": "press", "max_gap": 10 },
-        { "action": "right", "mode": "press", "max_gap": 10 },
-        { "action": "punch", "mode": "press", "max_gap": 10 }
-      ]
-    },
-    {
-      "name": "ABAJO_ARRIBA",
-      "priority": 95,
-      "window_frames": 24,
-      "final_window": 2,
-      "cooldown": 12,
-      "steps": [
-        { "action": "down", "mode": "press", "max_gap": 10 },
-        { "action": "up", "mode": "press", "max_gap": 10 },
-        { "action": "punch", "mode": "press", "max_gap": 10 }
-      ]
-    },
-    {
-      "name": "DOBLE_PATADA",
-      "priority": 95,
-      "window_frames": 24,
-      "final_window": 2,
-      "cooldown": 12,
-      "steps": [
-        { "action": "down", "mode": "press", "max_gap": 10 },
-        { "action": "right", "mode": "press", "max_gap": 10 },
-        { "action": "kick", "mode": "press", "max_gap": 10 }
-      ]
-    },
-    {
-      "name": "EMBESTIDA",
-      "priority": 98,
-      "window_frames": 32,
-      "final_window": 2,
-      "cooldown": 12,
-      "steps": [
-        { "action": "right", "mode": "press", "max_gap": 10 },
-        { "action": "down", "mode": "press", "max_gap": 10 },
-        { "action": "right", "mode": "press", "max_gap": 10 },
-        { "action": "kick", "mode": "press", "max_gap": 10 }
-      ]
-    },
-    {
-      "name": "TATSUMAKI",
-      "priority": 95,
-      "window_frames": 24,
-      "final_window": 2,
-      "cooldown": 12,
-      "steps": [
-        { "action": "left", "mode": "press", "max_gap": 10 },
-        { "action": "right", "mode": "press", "max_gap": 10 },
-        { "action": "kick", "mode": "press", "max_gap": 10 }
-      ]
-    },
-    {
-      "name": "DASH_RIGHT",
-      "priority": 50,
-      "window_frames": 18,
-      "final_window": 2,
-      "cooldown": 10,
-      "steps": [
-        { "action": "right", "mode": "press", "max_gap": 9 },
-        { "action": "right", "mode": "press", "max_gap": 9, "exclusive": true }
-      ]
-    },
-    {
-      "name": "DASH_LEFT",
-      "priority": 50,
-      "window_frames": 18,
-      "final_window": 2,
-      "cooldown": 10,
-      "steps": [
-        { "action": "left", "mode": "press", "max_gap": 9 },
-        { "action": "left", "mode": "press", "max_gap": 9, "exclusive": true }
-      ]
-    },
-    {
-      "name": "COMBO_AAA",
-      "priority": 80,
-      "window_frames": 30,
-      "final_window": 2,
-      "cooldown": 18,
-      "steps": [
-        { "action": "punch", "mode": "press", "max_gap": 12 },
-        { "action": "punch", "mode": "press", "max_gap": 12 },
-        { "action": "punch", "mode": "press", "max_gap": 12 }
-      ]
-    },
-    {
-      "name": "COMBO_BBB",
-      "priority": 80,
-      "window_frames": 30,
-      "final_window": 2,
-      "cooldown": 18,
-      "steps": [
-        { "action": "kick", "mode": "press", "max_gap": 12 },
-        { "action": "kick", "mode": "press", "max_gap": 12 },
-        { "action": "kick", "mode": "press", "max_gap": 12 }
-      ]
-    },
-    {
-      "name": "COMBO_ABA",
-      "priority": 85,
-      "window_frames": 30,
-      "final_window": 2,
-      "cooldown": 18,
-      "steps": [
-        { "action": "punch", "mode": "press", "max_gap": 12 },
-        { "action": "kick", "mode": "press", "max_gap": 12 },
-        { "action": "punch", "mode": "press", "max_gap": 12 }
-      ]
-    },
-    {
-      "name": "COMBO_AAB",
-      "priority": 85,
-      "window_frames": 30,
-      "final_window": 2,
-      "cooldown": 18,
-      "steps": [
-        { "action": "punch", "mode": "press", "max_gap": 12 },
-        { "action": "punch", "mode": "press", "max_gap": 12 },
-        { "action": "kick", "mode": "press", "max_gap": 12 }
-      ]
-    }
-  ]
+  "version": 3
 }

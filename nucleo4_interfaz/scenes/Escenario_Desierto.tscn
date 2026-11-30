@@ -10,7 +10,7 @@
 [ext_resource type="Texture2D" uid="uid://co25gelmve2g8" path="res://assets/Escenarios/Escenario_Desierto/Roca1_Desierto.png" id="9_a2upx"]
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_ghrv1"]
-size = Vector2(3820, 150)
+size = Vector2(3820, 178)
 
 [node name="Escenario_desierto" type="Node2D" unique_id=1627048202]
 
@@ -94,7 +94,7 @@ scale = Vector2(0.94484615, 1.0019009)
 texture = ExtResource("3_qmfc4")
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="StaticBody2D" unique_id=1747517113]
-position = Vector2(1394, 1048)
+position = Vector2(1394, 1034)
 shape = SubResource("RectangleShape2D_ghrv1")
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="StaticBody2D/CollisionShape2D" unique_id=406856590]

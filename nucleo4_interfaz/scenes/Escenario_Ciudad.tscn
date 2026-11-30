@@ -35,8 +35,8 @@ texture = ExtResource("1_ac23l")
 [node name="StaticBody2D" type="StaticBody2D" parent="." unique_id=702936521]
 
 [node name="Piso" type="Sprite2D" parent="StaticBody2D" unique_id=42123500]
-position = Vector2(-81, 993.78986)
-scale = Vector2(1.2237569, 3.7742076)
+position = Vector2(-81, 998)
+scale = Vector2(1.2237569, 3.6521738)
 texture = ExtResource("2_u718f")
 
 [node name="Piso" type="Sprite2D" parent="StaticBody2D/Piso" unique_id=1553874459]
@@ -67,7 +67,7 @@ position = Vector2(3397.5, -23.5)
 shape = SubResource("RectangleShape2D_5q25o")
 
 [node name="CiudadFondo" type="Sprite2D" parent="." unique_id=1323412217]
-position = Vector2(150.00003, 415)
+position = Vector2(150.00003, 428)
 scale = Vector2(1.0725807, 1.6140894)
 texture = ExtResource("3_6xd2u")
 
@@ -83,7 +83,7 @@ texture = ExtResource("3_6xd2u")
 flip_h = true
 
 [node name="Casas" type="Sprite2D" parent="." unique_id=2060529545]
-position = Vector2(1030.9375, 625.75)
+position = Vector2(1030.9375, 637.75)
 scale = Vector2(0.95606834, 1.2088608)
 texture = ExtResource("5_6yovm")
 
@@ -105,24 +105,24 @@ scale = Vector2(1.0818639, 1.1247718)
 texture = ExtResource("7_twqfb")
 
 [node name="Banquito" type="Sprite2D" parent="Banquito" unique_id=605290714]
-position = Vector2(-2240.5776, -8.001556)
+position = Vector2(-2198.0583, -8.001556)
 scale = Vector2(1.0818639, 1.1247718)
 texture = ExtResource("7_twqfb")
 
 [node name="Matica" type="Sprite2D" parent="." unique_id=1411834613]
-position = Vector2(514, 807)
+position = Vector2(514, 823)
 texture = ExtResource("8_v87ld")
 
 [node name="Matica" type="Sprite2D" parent="Matica" unique_id=379437558]
-position = Vector2(-889, 0)
+position = Vector2(-942, 1)
 texture = ExtResource("8_v87ld")
 
 [node name="Matica2" type="Sprite2D" parent="." unique_id=75229835]
-position = Vector2(1966, 806)
+position = Vector2(1966, 820)
 texture = ExtResource("8_v87ld")
 
 [node name="Matica3" type="Sprite2D" parent="." unique_id=69306640]
-position = Vector2(1223, 808)
+position = Vector2(1223, 821)
 texture = ExtResource("8_v87ld")
 
 [node name="Parada" type="Sprite2D" parent="." unique_id=9162909]
@@ -130,7 +130,7 @@ position = Vector2(2697, 809)
 texture = ExtResource("9_ftlyn")
 
 [node name="Poste" type="Sprite2D" parent="." unique_id=2069081451]
-position = Vector2(338, 704)
+position = Vector2(338, 699.99994)
 scale = Vector2(0.16713408, 0.22741783)
 texture = ExtResource("10_8rjfs")
 

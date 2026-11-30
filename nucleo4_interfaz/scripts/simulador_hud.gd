@@ -199,7 +199,37 @@ func _verificar_vida_jugadores() -> void:
 			if hud:
 				hud.on_combat_event({"event_type": "round_end", "winner": "draw"})
 			
-		await get_tree().create_timer(2.0).timeout
+		# Efecto de cámara lenta y fondo rojo en victoria definitiva (detrás de los personajes)
+		Engine.time_scale = 0.25
+		var musica = get_node_or_null("/root/MusicaGlobal")
+		if musica:
+			musica.aplicar_ralentizacion(0.25)
+		var es_victoria_definitiva := (victorias_p1 >= 2 or victorias_p2 >= 2)
+		var fondo_rojo_temp: ColorRect = null
+		if es_victoria_definitiva:
+			fondo_rojo_temp = ColorRect.new()
+			fondo_rojo_temp.color = Color(0.85, 0.05, 0.08, 1.0)
+			fondo_rojo_temp.position = Vector2(-1500, -1000)
+			fondo_rojo_temp.size = Vector2(5000, 3000)
+			var root_node = get_parent()
+			if root_node and jugador1 and jugador1.get_parent() == root_node:
+				root_node.add_child(fondo_rojo_temp)
+				root_node.move_child(fondo_rojo_temp, jugador1.get_index())
+			else:
+				var stage = get_node_or_null("../StageContainer")
+				if stage:
+					stage.add_child(fondo_rojo_temp)
+				else:
+					add_child(fondo_rojo_temp)
+		
+		await get_tree().create_timer(1.0, true, false, true).timeout
+		Engine.time_scale = 1.0
+		if musica:
+			musica.restablecer_velocidad()
+		if fondo_rojo_temp and is_instance_valid(fondo_rojo_temp):
+			fondo_rojo_temp.queue_free()
+
+		await get_tree().create_timer(1.0, true, false, true).timeout
 		if hud:
 			hud.on_combat_event({"event_type": "match_state", "state": "clear"})
 		
@@ -273,6 +303,10 @@ func _verificar_fin_por_tiempo() -> void:
 	_preparar_siguiente_ronda()
 
 func _preparar_siguiente_ronda() -> void:
+	Engine.time_scale = 1.0
+	var musica = get_node_or_null("/root/MusicaGlobal")
+	if musica:
+		musica.restablecer_velocidad()
 	vida_p1 = 100.0
 	vida_p2 = 100.0
 	tiempo_actual = 99

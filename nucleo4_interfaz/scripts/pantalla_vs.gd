@@ -11,6 +11,10 @@ func _ready():
 	# Deshabilitar trackpad/ratón en esta pantalla
 	Input.mouse_mode = Input.MOUSE_MODE_HIDDEN
 
+	var musica = get_node_or_null("/root/MusicaGlobal")
+	if musica:
+		musica.reproducir_musica("MENU")
+
 	# Obtener IDs desde el Singleton
 	var p1 = DatosGlobales.p1_fighter_id
 	var p2 = DatosGlobales.p2_fighter_id
@@ -73,12 +77,19 @@ func _input(event: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 		return
 
+	if MenuNavegacion.es_confirmar(event) and MenuNavegacion.jugador_de(event) != 0:
+		get_viewport().set_input_as_handled()
+		MenuNavegacion.sonar_boton()
+		_ir_al_combate()
+		return
+
 	if not (event is InputEventKey and event.pressed and not event.echo):
 		return
 
 	# Si el jugador presiona ESPACIO, adelantamos el cambio a la pelea
 	if event.keycode == KEY_SPACE:
 		get_viewport().set_input_as_handled()
+		MenuNavegacion.sonar_boton()
 		_ir_al_combate()
 
 func _ir_al_combate() -> void:

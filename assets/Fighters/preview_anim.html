@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Animaciones GNDU</title>
+<style>
+  :root { color-scheme: dark; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: #171717; color: #eee; font-family: system-ui, sans-serif; }
+  header { position: sticky; top: 0; z-index: 2; background: #202020; padding: 14px 18px; border-bottom: 1px solid #333; display: flex; gap: 14px; align-items: center; flex-wrap: wrap; }
+  h1 { font-size: 18px; margin: 0; font-weight: 600; }
+  select, button { background: #2c2c2c; color: #eee; border: 1px solid #555; border-radius: 8px; padding: 8px 10px; font-size: 14px; }
+  button { cursor: pointer; }
+  #meta { color: #aaa; font-size: 13px; }
+  #grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 14px; padding: 18px; }
+  .card { background: #222; border: 1px solid #383838; border-radius: 12px; overflow: hidden; }
+  .card h2 { font-size: 13px; margin: 0; padding: 8px 10px; font-weight: 600; display: flex; justify-content: space-between; gap: 8px; }
+  .card h2 span { color: #999; font-weight: 400; font-size: 11px; }
+  .stage { background: #808080; aspect-ratio: 1; display: flex; align-items: center; justify-content: center; }
+  canvas { width: 100%; height: 100%; image-rendering: pixelated; }
+  .error { color: #ffb4a8; padding: 18px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Animaciones GNDU</h1>
+  <select id="person"></select>
+  <button id="toggle">Pausar</button>
+  <span id="meta"></span>
+</header>
+<main id="grid"></main>
+<script>
+const people = [{"id": "andres_ramirez", "label": "Andres Ramirez", "animations": 26}, {"id": "cecilia_diaz", "label": "Cecilia Diaz", "animations": 26}, {"id": "estudiante_angel", "label": "Estudiante Angel", "animations": 26}, {"id": "estudiante_aymara", "label": "Estudiante Aymara", "animations": 26}, {"id": "estudiante_gabriel", "label": "Estudiante Gabriel", "animations": 26}, {"id": "estudiante_isabella", "label": "Estudiante Isabella", "animations": 26}, {"id": "estudiante_miguel", "label": "Estudiante Miguel", "animations": 26}, {"id": "estudiante_miguelsu", "label": "Estudiante Miguelsu", "animations": 26}, {"id": "estudiante_sebastian", "label": "Estudiante Sebastian", "animations": 26}, {"id": "estudiante_sergio", "label": "Estudiante Sergio", "animations": 26}, {"id": "franklin_moreno", "label": "Franklin Moreno", "animations": 26}, {"id": "gabriel_vivas", "label": "Gabriel Vivas", "animations": 26}, {"id": "isabella_garrido", "label": "Isabella Garrido", "animations": 26}, {"id": "profesor_adrian", "label": "Profesor Adrian", "animations": 26}, {"id": "profesor_cesar", "label": "Profesor Cesar", "animations": 26}, {"id": "profesor_decanoflavio", "label": "Profesor Decanoflavio", "animations": 26}, {"id": "profesor_isabel", "label": "Profesor Isabel", "animations": 26}, {"id": "profesor_jesus", "label": "Profesor Jesus", "animations": 26}, {"id": "profesor_jhonny", "label": "Profesor Jhonny", "animations": 26}, {"id": "profesor_oswuald", "label": "Profesor Oswuald", "animations": 26}, {"id": "profesor_raimond", "label": "Profesor Raimond", "animations": 26}, {"id": "sergio_rojas", "label": "Sergio Rojas", "animations": 26}];
+const grid = document.getElementById('grid');
+const select = document.getElementById('person');
+const meta = document.getElementById('meta');
+const toggle = document.getElementById('toggle');
+let playing = true;
+let animation = null;
+let cards = [];
+for (const p of people) {
+  const opt = document.createElement('option');
+  opt.value = p.id;
+  opt.textContent = `${p.label} (${p.animations} animaciones)`;
+  select.appendChild(opt);
+}
+const preferred = 'estudiante_isabella';
+if (people.some(p => p.id === preferred)) select.value = preferred;
+
+function pretty(id) {
+  return id.replace(/_/g, ' ').replace(/\b\w/g, c => c.toUpperCase());
+}
+
+async function loadPerson(id) {
+  if (animation) { cancelAnimationFrame(animation); animation = null; }
+  grid.innerHTML = '';
+  cards = [];
+  const configUrl = `${id}/motor_config.json`;
+  const sheetUrl = `${id}/spritesheet_motor.png`;
+  let config;
+  try {
+    const r = await fetch(configUrl);
+    if (!r.ok) throw new Error(`HTTP ${r.status}`);
+    config = await r.json();
+  } catch (e) {
+    grid.innerHTML = `<div class="error">No se pudo cargar ${configUrl}: ${e.message}</div>`;
+    return;
+  }
+  const sheet = new Image();
+  sheet.src = sheetUrl;
+  try { await sheet.decode(); } catch (e) {
+    grid.innerHTML = `<div class="error">No se pudo cargar ${sheetUrl}: ${e.message}</div>`;
+    return;
+  }
+  const cell = config.spritesheet.cell_px || 256;
+  const cols = config.spritesheet.columns || 7;
+  meta.textContent = `${pretty(id)} · ${config.animations.length} animaciones · ${config.spritesheet.width}×${config.spritesheet.height}`;
+  for (const a of config.animations) {
+    const card = document.createElement('section');
+    card.className = 'card';
+    card.innerHTML = `<h2>${a.name}<span>${a.frame_count} frames · ${a.fps} fps</span></h2><div class="stage"><canvas width="${cell}" height="${cell}"></canvas></div>`;
+    grid.appendChild(card);
+    const canvas = card.querySelector('canvas');
+    const ctx = canvas.getContext('2d');
+    ctx.imageSmoothingEnabled = false;
+    cards.push({a, ctx, sheet, cell, cols, frame: 0, last: 0});
+  }
+  const start = performance.now();
+  const tick = (now) => {
+    for (const c of cards) {
+      const frameTime = 1000 / Math.max(1, c.a.fps || 5);
+      if (playing && now - c.last >= frameTime) {
+        c.last = now;
+        const n = Math.max(1, c.a.frames.length);
+        c.frame = (c.frame + 1) % n;
+      }
+      const f = c.a.frames[c.frame] || c.a.frames[0];
+      const col = f ? f.column : 0;
+      const row = c.a.row || 0;
+      c.ctx.clearRect(0, 0, c.cell, c.cell);
+      c.ctx.drawImage(c.sheet, col * c.cell, row * c.cell, c.cell, c.cell, 0, 0, c.cell, c.cell);
+    }
+    animation = requestAnimationFrame(tick);
+  };
+  animation = requestAnimationFrame(tick);
+}
+
+select.addEventListener('change', () => loadPerson(select.value));
+toggle.addEventListener('click', () => {
+  playing = !playing;
+  toggle.textContent = playing ? 'Pausar' : 'Reanudar';
+});
+if (people.length) loadPerson(select.value || people[0].id);
+</script>
+</body>
+</html>

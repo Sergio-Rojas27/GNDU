@@ -1,0 +1,8 @@
+{
+  "before": 7.7795418000000005,
+  "after": 7.7635418000000005,
+  "delta": 0.016,
+  "images": 1,
+  "created_utc": "2026-11-26T17:49:12+00:00",
+  "model": "qwen/qwen-image-2.1-turbo"
+}

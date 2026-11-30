@@ -1,0 +1,18 @@
+{
+  "chain": [
+    "6x3",
+    "4x3"
+  ],
+  "grids": {
+    "hoja_01": "6x3",
+    "hoja_02": "6x3",
+    "hoja_03": "4x3"
+  },
+  "rejected": [
+    {
+      "sheet": "hoja_03",
+      "grid": "6x3",
+      "error": "hoja 3/3 lote 1/2 intento 2: se detectaron 17 personajes grandes; se esperaban exactamente 18."
+    }
+  ]
+}

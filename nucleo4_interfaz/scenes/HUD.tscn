@@ -157,7 +157,7 @@ theme_override_colors/font_color = Color(0.9929301, 0.9929301, 0.99293, 1)
 theme_override_constants/outline_size = 5
 theme_override_fonts/font = ExtResource("6_a3qfq")
 theme_override_font_sizes/font_size = 30
-text = "Nombre del jugadorr"
+text = "Nombre del jugador"
 
 [node name="NombreP2" type="Label" parent="Control" unique_id=1089119421]
 layout_mode = 0
@@ -232,9 +232,9 @@ expand_mode = 1
 
 [node name="ComboLabelP1" type="Label" parent="Control" unique_id=2026776657]
 layout_mode = 0
-offset_left = 204.0
+offset_left = 259.0
 offset_top = 444.0
-offset_right = 404.0
+offset_right = 459.0
 offset_bottom = 488.0
 theme_override_constants/outline_size = 7
 theme_override_constants/shadow_outline_size = 3
@@ -243,16 +243,14 @@ theme_override_font_sizes/font_size = 50
 
 [node name="NumHitP1" type="Label" parent="Control/ComboLabelP1" unique_id=1383422028]
 layout_mode = 0
-offset_left = -57.0
+offset_left = -107.0
 offset_top = -22.0
-offset_right = -10.0
-offset_bottom = 123.0
+offset_right = -13.0
+offset_bottom = 197.0
 theme_override_constants/outline_size = 7
 theme_override_constants/shadow_outline_size = 3
 theme_override_fonts/font = ExtResource("6_a3qfq")
 theme_override_font_sizes/font_size = 80
-text = "
-"
 
 [node name="ComboLabelP2" type="Label" parent="Control" unique_id=1966838693]
 layout_mode = 0
@@ -264,12 +262,10 @@ theme_override_constants/outline_size = 7
 theme_override_constants/shadow_outline_size = 3
 theme_override_fonts/font = ExtResource("6_a3qfq")
 theme_override_font_sizes/font_size = 50
-text = "
-"
 
 [node name="NumHitP2" type="Label" parent="Control/ComboLabelP2" unique_id=1418857217]
 layout_mode = 0
-offset_left = -59.0
+offset_left = -106.0
 offset_top = -25.0
 offset_right = -12.0
 offset_bottom = 46.0

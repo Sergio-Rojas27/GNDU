@@ -56,6 +56,25 @@ func _input(event: InputEvent) -> void:
 	if not visible:
 		return
 
+	if event is InputEventJoypadButton or event is InputEventJoypadMotion:
+		if MenuNavegacion.es_retroceder(event):
+			get_viewport().set_input_as_handled()
+			_on_reanudar_pressed()
+			return
+		var dir_pad := MenuNavegacion.direccion_de(event)
+		var confirma := MenuNavegacion.es_confirmar(event)
+		if dir_pad != "" or confirma:
+			if MenuNavegacion.jugador_de(event) == 0:
+				return
+			get_viewport().set_input_as_handled()
+			if dir_pad in ["ARRIBA", "IZQUIERDA"]:
+				_cambiar_foco(-1)
+			elif dir_pad in ["ABAJO", "DERECHA"]:
+				_cambiar_foco(1)
+			elif confirma and botones.size() > 0:
+				botones[indice_actual].pressed.emit()
+			return
+
 	if not (event is InputEventKey and event.pressed and not event.echo):
 		return
 
@@ -109,9 +128,11 @@ func toggle_pausa() -> void:
 		DatosGlobales.on_state_change.emit(evento)
 
 func _on_reanudar_pressed() -> void:
+	MenuNavegacion.sonar_boton()
 	toggle_pausa()
 
 func _on_opciones_pressed() -> void:
+	MenuNavegacion.sonar_boton()
 	if info_abierta:
 		return
 	# Se abre como overlay (sin cambiar de escena) para conservar la partida en pausa
@@ -127,6 +148,7 @@ func _on_info_cerrada() -> void:
 	botones[indice_actual].call_deferred("grab_focus")
 
 func _on_salir_pressed() -> void:
+	MenuNavegacion.sonar_boton()
 	get_tree().paused = false
 	# Emitir on_state_change al salir al menú principal
 	DatosGlobales.cambiar_estado(

@@ -5,7 +5,8 @@ signal cerrada
 
 # Ruta a la que regresa si se abrió como escena independiente
 const RUTA_RETORNO := "res://nucleo4_interfaz/scenes/Menu_Principal.tscn"
-const RUTA_GUARDADO := "user://configuracion.cfg"
+
+const MandoXboxScript = preload("res://nucleo4_interfaz/scripts/mando_xbox.gd")
 
 # Recursos pixel art del proyecto (si alguno no existe se usan cajas planas cuadradas)
 const RUTA_FUENTE := "res://assets/General/VCR_OSD_MONO_1.001.ttf"
@@ -36,7 +37,7 @@ const CONTROLES_DEFECTO := {
 	"p2_grab": ["Agarre", KEY_ALT, KEY_NONE],
 }
 
-# Botones del mando (J1 = mando 0, J2 = mando 1; misma distribución). Clave = acción sin "p1_"/"p2_"
+# Botones del mando por defecto; solo se usa si N2ControlsConfig no está disponible.
 const MANDO := {
 	"left": "D-pad izq. / stick",
 	"right": "D-pad der. / stick",
@@ -47,6 +48,7 @@ const MANDO := {
 	"kick": "B (este)",
 	"block": "RB / R1",
 	"grab": "LB / L1",
+	"pause": "Start",
 }
 
 const RESOLUCION := Vector2(1920, 1080)
@@ -66,6 +68,11 @@ var btn_volver: Button
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS # funciona también con el juego en pausa
+	if not get_tree().paused:
+		var musica = get_node_or_null("/root/MusicaGlobal")
+		if musica:
+			musica.reproducir_musica("MENU")
+			
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT) # 1920x1080
 	texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST        # pixel art nítido
 	_aplicar_estilo_visual()
@@ -174,8 +181,8 @@ func _construir_interfaz() -> void:
 	caja.add_child(columnas)
 
 	var teclas := _cargar_teclas()
-	columnas.add_child(_crear_panel_jugador("p1", teclas))
-	columnas.add_child(_crear_panel_jugador("p2", teclas))
+	columnas.add_child(_crear_panel_jugador(1, teclas))
+	columnas.add_child(_crear_panel_jugador(2, teclas))
 
 	btn_volver = Button.new()
 	btn_volver.name = "BotonVolver"
@@ -187,12 +194,12 @@ func _construir_interfaz() -> void:
 	btn_volver.pressed.connect(_on_volver_pressed)
 	caja.add_child(btn_volver)
 
-	var ayuda := _etiqueta("ESC o ENTER: volver   (las teclas se cambian en Configuración)", Vector2.ZERO, COL_SUAVE, 22)
+	var ayuda := _etiqueta("ESC o ENTER: volver   (se cambian en Configuración → TECLADO / MANDO)", Vector2.ZERO, COL_SUAVE, 22)
 	ayuda.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	caja.add_child(ayuda)
 	_ajustar_escala()
 
-func _crear_panel_jugador(prefijo: String, teclas: Dictionary) -> PanelContainer:
+func _crear_panel_jugador(pid: int, teclas: Dictionary) -> PanelContainer:
 	var panel := PanelContainer.new()
 	panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
 
@@ -200,7 +207,7 @@ func _crear_panel_jugador(prefijo: String, teclas: Dictionary) -> PanelContainer
 	col.add_theme_constant_override("separation", 16)
 	panel.add_child(col)
 
-	var lbl_sub := _etiqueta("JUGADOR " + prefijo.substr(1) + " (teclado + mando)", Vector2.ZERO, COL_ACENTO, 32)
+	var lbl_sub := _etiqueta("JUGADOR %d · %s" % [pid, _etiqueta_dispositivo(pid)], Vector2.ZERO, COL_ACENTO, 30)
 	lbl_sub.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	col.add_child(lbl_sub)
 
@@ -215,19 +222,28 @@ func _crear_panel_jugador(prefijo: String, teclas: Dictionary) -> PanelContainer
 	grid.add_child(_etiqueta("TECLADO", Vector2(190, 0), COL_SUAVE, 22))
 	grid.add_child(_etiqueta("MANDO", Vector2(340, 0), COL_SUAVE, 22))
 
+	var prefijo := "p%d" % pid
+	var mando := _cargar_mando(pid)
 	for accion in CONTROLES_DEFECTO:
 		if not accion.begins_with(prefijo):
 			continue
+		var corta: String = str(accion).substr(3)
 		grid.add_child(_etiqueta(CONTROLES_DEFECTO[accion][0], Vector2(210, 38)))
 		grid.add_child(_etiqueta(_texto_tecla(accion, teclas), Vector2(190, 38), COL_ACENTO))
-		grid.add_child(_etiqueta(MANDO.get(accion.substr(3), ""), Vector2(340, 38), COL_TEXTO, 22))
+		grid.add_child(_etiqueta(_texto_mando(corta, mando), Vector2(340, 38), COL_TEXTO, 22))
 
-	# Pausa (fija, no se puede cambiar)
-	var pausa_key := "Esc" if prefijo == "p1" else "Backspace"
+	# Pausa: también sale del mapeo real
+	var pausa_key := int(teclas.get("%s_pause" % prefijo, KEY_ESCAPE))
 	grid.add_child(_etiqueta("Pausa", Vector2(210, 38)))
-	grid.add_child(_etiqueta(pausa_key, Vector2(190, 38), COL_ACENTO))
-	grid.add_child(_etiqueta("Start", Vector2(340, 38), COL_TEXTO, 22))
+	grid.add_child(_etiqueta(_nombre_tecla(pausa_key), Vector2(190, 38), COL_ACENTO))
+	grid.add_child(_etiqueta(_texto_mando("pause", mando), Vector2(340, 38), COL_TEXTO, 22))
 	return panel
+
+func _etiqueta_dispositivo(pid: int) -> String:
+	var n2_core := get_node_or_null("/root/N2InputCore")
+	if n2_core != null and n2_core.has_method("get_device_label"):
+		return str(n2_core.get_device_label(pid))
+	return "Mando %d" % (pid - 1)
 
 func _nombre_tecla(codigo: int) -> String:
 	match codigo:
@@ -241,27 +257,68 @@ func _nombre_tecla(codigo: int) -> String:
 		KEY_SHIFT: return "Shift"
 		KEY_CTRL: return "Ctrl"
 		KEY_ALT: return "Alt"
+		KEY_BACKSPACE: return "Backspace"
+		KEY_ESCAPE: return "Esc"
 		KEY_NONE: return "Sin tecla"
 	return OS.get_keycode_string(codigo as Key)
 
 func _texto_tecla(accion: String, teclas: Dictionary) -> String:
-	var texto := _nombre_tecla(teclas[accion])
+	var texto := _nombre_tecla(int(teclas.get(accion, KEY_NONE)))
 	var extra: int = int(CONTROLES_DEFECTO[accion][2])
 	if extra != KEY_NONE:
 		texto += " / " + _nombre_tecla(extra)
 	return texto
 
-# Lee las teclas guardadas en Configuración (o las de por defecto)
+# Lee las teclas reales desde N2ControlsConfig (o las de por defecto).
 func _cargar_teclas() -> Dictionary:
 	var resultado := {}
-	var cfg := ConfigFile.new()
-	var ok := cfg.load(RUTA_GUARDADO) == OK
+	var n2_cfg := get_node_or_null("/root/N2ControlsConfig")
 	for accion in CONTROLES_DEFECTO:
 		var codigo: int = int(CONTROLES_DEFECTO[accion][1])
-		if ok:
-			codigo = int(cfg.get_value("controles", accion, codigo))
+		if n2_cfg != null and n2_cfg.has_method("get_key_code"):
+			var pid: int = int(accion.substr(1, 1))
+			var leida: int = int(n2_cfg.get_key_code(pid, accion.substr(3)))
+			if leida != KEY_NONE:
+				codigo = leida
 		resultado[accion] = codigo
+	for pid in [1, 2]:
+		var pausa: int = KEY_ESCAPE if pid == 1 else KEY_BACKSPACE
+		if n2_cfg != null and n2_cfg.has_method("get_key_code"):
+			var leida: int = int(n2_cfg.get_key_code(pid, "pause"))
+			if leida != KEY_NONE:
+				pausa = leida
+		resultado["p%d_pause" % pid] = pausa
 	return resultado
+
+# Devuelve accion -> lista de etiquetas de botones del mando.
+func _cargar_mando(pid: int) -> Dictionary:
+	var por_accion := {}
+	var n2_cfg := get_node_or_null("/root/N2ControlsConfig")
+	if n2_cfg == null or not n2_cfg.has_method("get_joy_binding_map"):
+		for accion in MANDO:
+			por_accion[accion] = [str(MANDO[accion])]
+		return por_accion
+	var mapa: Dictionary = n2_cfg.get_joy_binding_map(pid)
+	for elemento in mapa:
+		var accion := str(mapa[elemento])
+		if not por_accion.has(accion):
+			por_accion[accion] = []
+		por_accion[accion].append(str(MandoXboxScript.ETIQUETAS.get(elemento, elemento)))
+	# El stick izquierdo mueve siempre, aunque no sea un botón reasignable.
+	for accion in ["left", "right", "up", "down"]:
+		if not por_accion.has(accion):
+			por_accion[accion] = []
+		if not por_accion[accion].has("Stick izq."):
+			por_accion[accion].append("Stick izq.")
+	return por_accion
+
+func _texto_mando(accion: String, mando: Dictionary) -> String:
+	var valores = mando.get(accion, [])
+	if valores is Array:
+		if valores.is_empty():
+			return "—"
+		return " / ".join(valores)
+	return str(valores)
 
 # ---------------------------------------------------------------- Entrada (solo teclado)
 
@@ -270,12 +327,17 @@ func _input(event: InputEvent) -> void:
 	if event is InputEventMouseButton or event is InputEventMouseMotion:
 		get_viewport().set_input_as_handled()
 		return
+	if (MenuNavegacion.es_confirmar(event) or MenuNavegacion.es_retroceder(event)) and MenuNavegacion.jugador_de(event) != 0:
+		get_viewport().set_input_as_handled()
+		_on_volver_pressed()
+		return
 	if event is InputEventKey and event.pressed and not event.echo:
 		if event.keycode in [KEY_ESCAPE, KEY_ENTER, KEY_KP_ENTER, KEY_SPACE]:
 			get_viewport().set_input_as_handled()
 			_on_volver_pressed()
 
 func _on_volver_pressed() -> void:
+	MenuNavegacion.sonar_boton()
 	# 1) Abierta como overlay (p. ej. sobre el menú de pausa): solo se cierra
 	if get_tree().current_scene != self:
 		cerrada.emit()

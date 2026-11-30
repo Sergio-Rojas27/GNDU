@@ -11,7 +11,7 @@
 [ext_resource type="Texture2D" uid="uid://ddmu51bet7n5w" path="res://assets/Escenarios/Escenario_Sakura/petalo_2.png" id="9_ausbr"]
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_rm7ke"]
-size = Vector2(3294, 112)
+size = Vector2(3294, 159)
 
 [sub_resource type="Curve" id="Curve_1j7oq"]
 _data = [Vector2(1, 0.03759408), 0.0, 0.0, 0, 0]
@@ -65,7 +65,7 @@ texture = ExtResource("3_xkmu3")
 flip_h = true
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="StaticBody2D" unique_id=170494714]
-position = Vector2(1014, 1069)
+position = Vector2(1014, 1045.5)
 shape = SubResource("RectangleShape2D_rm7ke")
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="StaticBody2D/CollisionShape2D" unique_id=890238527]
