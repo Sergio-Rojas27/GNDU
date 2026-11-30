@@ -272,24 +272,66 @@ func mover_indice_2d(indice_actual: int, direccion: String) -> int:
 	var total: int = all_buttons.size()
 	if total == 0:
 		return 0
-		
-	var nuevo_indice: int = indice_actual
-	
+
+	var n_prof: int = profesores_catalog.size()
+	var n_est: int = estudiantes_catalog.size()
+
+	# Si alguna de las dos grillas está vacía, navegar sobre la única grilla disponible
+	if n_prof == 0 or n_est == 0:
+		match direccion:
+			"IZQUIERDA":
+				return wrapi(indice_actual - 1, 0, total)
+			"DERECHA":
+				return wrapi(indice_actual + 1, 0, total)
+			"ARRIBA":
+				return wrapi(indice_actual - COLUMNAS_GRILLA, 0, total)
+			"ABAJO":
+				return wrapi(indice_actual + COLUMNAS_GRILLA, 0, total)
+		return indice_actual
+
+	var en_profesores: bool = indice_actual < n_prof
+	var local_idx: int = indice_actual if en_profesores else (indice_actual - n_prof)
+	var tam_actual: int = n_prof if en_profesores else n_est
+	var tam_otra: int = n_est if en_profesores else n_prof
+	var offset_actual: int = 0 if en_profesores else n_prof
+	var offset_otra: int = n_prof if en_profesores else 0
+
+	var fila: int = local_idx / COLUMNAS_GRILLA
+	var col: int = local_idx % COLUMNAS_GRILLA
+	var total_filas_actual: int = ceili(float(tam_actual) / float(COLUMNAS_GRILLA))
+	var total_filas_otra: int = ceili(float(tam_otra) / float(COLUMNAS_GRILLA))
+
 	match direccion:
 		"IZQUIERDA":
-			nuevo_indice = wrapi(indice_actual - 1, 0, total)
+			if col > 0:
+				return offset_actual + fila * COLUMNAS_GRILLA + (col - 1)
+			else:
+				var fila_dest: int = mini(fila, total_filas_otra - 1)
+				var col_dest: int = COLUMNAS_GRILLA - 1
+				var local_dest: int = mini(fila_dest * COLUMNAS_GRILLA + col_dest, tam_otra - 1)
+				return offset_otra + local_dest
 		"DERECHA":
-			nuevo_indice = wrapi(indice_actual + 1, 0, total)
+			var es_borde_derecho: bool = (col == COLUMNAS_GRILLA - 1) or (local_idx == tam_actual - 1)
+			if not es_borde_derecho:
+				return offset_actual + local_idx + 1
+			else:
+				var fila_dest: int = mini(fila, total_filas_otra - 1)
+				var local_dest: int = mini(fila_dest * COLUMNAS_GRILLA, tam_otra - 1)
+				return offset_otra + local_dest
 		"ARRIBA":
-			nuevo_indice = indice_actual - COLUMNAS_GRILLA
-			if nuevo_indice < 0:
-				nuevo_indice = wrapi(nuevo_indice, 0, total)
+			var fila_dest: int = fila - 1
+			if fila_dest < 0:
+				fila_dest = total_filas_actual - 1
+			var local_dest: int = mini(fila_dest * COLUMNAS_GRILLA + col, tam_actual - 1)
+			return offset_actual + local_dest
 		"ABAJO":
-			nuevo_indice = indice_actual + COLUMNAS_GRILLA
-			if nuevo_indice >= total:
-				nuevo_indice = wrapi(nuevo_indice, 0, total)
-				
-	return nuevo_indice
+			var fila_dest: int = fila + 1
+			if fila_dest >= total_filas_actual:
+				fila_dest = 0
+			var local_dest: int = mini(fila_dest * COLUMNAS_GRILLA + col, tam_actual - 1)
+			return offset_actual + local_dest
+
+	return indice_actual
 	
 func setup_grids() -> void:
 	for child in profesores_grid.get_children():
@@ -386,10 +428,16 @@ func _input(event: InputEvent) -> void:
 		_manejar_boton_mando(event)
 
 func _manejar_boton_mando(event: InputEvent) -> void:
-	if total_fighters.is_empty():
-		return
 	var jugador := MenuNavegacion.jugador_de(event)
 	if jugador == 0:
+		return
+	if MenuNavegacion.es_retroceder(event):
+		get_viewport().set_input_as_handled()
+		MenuNavegacion.sonar_boton()
+		volver_a_seleccion_escenario()
+		marcar_entrada_manejada()
+		return
+	if total_fighters.is_empty():
 		return
 	if jugador == 1 and p1_confirmed or jugador == 2 and p2_confirmed:
 		return

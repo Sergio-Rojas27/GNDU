@@ -1,0 +1,12 @@
+{
+  "chain": [
+    "6x3",
+    "4x3"
+  ],
+  "grids": {
+    "hoja_01": "cache",
+    "hoja_02": "cache",
+    "hoja_03": "6x3"
+  },
+  "rejected": []
+}

@@ -1,0 +1,12 @@
+{
+  "completed": true,
+  "person": "andres_ramirez",
+  "source_photo": "andres_ramirez.jpg",
+  "photo_sha256": "8c71576c0c96076919257a0dad95f4ac7f25b43a64286c5ca765b6c52728a5c8",
+  "completed_utc": "2026-11-22T05:01:55+00:00",
+  "frame_count": 180,
+  "master_sheet": "master_sheet_180.png",
+  "image_count": 12,
+  "estimated_cost_usd": 0.192,
+  "retry_count": 1
+}

@@ -1,0 +1,10 @@
+{
+  "completed": true,
+  "person": "profesor_richard",
+  "source_photo": "1.jpg",
+  "photo_sha256": "da6fe6b87ece6af1e9b36132722e8f99828a3c00e4cebfdc920c968bad0945b4",
+  "completed_utc": "2026-11-27T16:00:56+00:00",
+  "frame_count": 108,
+  "master_sheet": "master_sheet_108.png",
+  "catalog": "compact"
+}

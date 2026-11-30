@@ -327,7 +327,7 @@ func _input(event: InputEvent) -> void:
 	if event is InputEventMouseButton or event is InputEventMouseMotion:
 		get_viewport().set_input_as_handled()
 		return
-	if MenuNavegacion.es_confirmar(event) and MenuNavegacion.jugador_de(event) != 0:
+	if (MenuNavegacion.es_confirmar(event) or MenuNavegacion.es_retroceder(event)) and MenuNavegacion.jugador_de(event) != 0:
 		get_viewport().set_input_as_handled()
 		_on_volver_pressed()
 		return

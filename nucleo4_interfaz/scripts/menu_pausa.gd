@@ -57,6 +57,10 @@ func _input(event: InputEvent) -> void:
 		return
 
 	if event is InputEventJoypadButton or event is InputEventJoypadMotion:
+		if MenuNavegacion.es_retroceder(event):
+			get_viewport().set_input_as_handled()
+			_on_reanudar_pressed()
+			return
 		var dir_pad := MenuNavegacion.direccion_de(event)
 		var confirma := MenuNavegacion.es_confirmar(event)
 		if dir_pad != "" or confirma:

@@ -1,0 +1,1621 @@
+{
+  "schema_version": 1,
+  "person": "profesor_adrian",
+  "source_photo": "profesor_adrian.jpg",
+  "photo_sha256": "8b4eadf917e8ebc59fcfcf98db3713ed391fac3d201c991f7d00644c0260f150",
+  "created_utc": "2026-11-26T20:39:02+00:00",
+  "style": "capcom_cps2_16_32bit_pixel_art",
+  "expression": "deadpan serious glare",
+  "background_color": "#808080",
+  "background_extraction": "adaptive border flood fill + shadow removal",
+  "background_tolerance_rgb": 30,
+  "generation": {
+    "mode": "per_sheet_fallback",
+    "image_model": "qwen/qwen-image-2.1-turbo",
+    "batch_columns": 4,
+    "batch_rows": 3,
+    "batch_image_size": 1536,
+    "batch_concurrency": 5,
+    "frames_per_batch": 12,
+    "batches_per_sheet": 3,
+    "total_batches": 15,
+    "sheet_fallback_grids": [
+      "6x3",
+      "4x3"
+    ],
+    "sheet_grids": {
+      "hoja_01": "6x3",
+      "hoja_02": "6x3",
+      "hoja_03": "6x3",
+      "hoja_04": "6x3",
+      "hoja_05": "6x3"
+    },
+    "actual_total_batches": 10,
+    "rejected_attempts": [],
+    "seed": 424242
+  },
+  "frame_scale": {
+    "mode": "per_frame",
+    "target_height_px": 226,
+    "crouch_target_height_px": 205,
+    "horizontal_target_px": 240,
+    "max_width_px": 244,
+    "max_height_px": 240,
+    "pixel_art": {
+      "enabled": true,
+      "size": 0,
+      "colors": 0,
+      "outline": false
+    },
+    "anchor_pixelated": true,
+    "frames": [
+      {
+        "frame": "F001",
+        "mode": "upright",
+        "crop_height": 450,
+        "scale": 0.502222
+      },
+      {
+        "frame": "F002",
+        "mode": "upright",
+        "crop_height": 448,
+        "scale": 0.504464
+      },
+      {
+        "frame": "F003",
+        "mode": "upright",
+        "crop_height": 448,
+        "scale": 0.504464
+      },
+      {
+        "frame": "F004",
+        "mode": "upright",
+        "crop_height": 438,
+        "scale": 0.515982
+      },
+      {
+        "frame": "F005",
+        "mode": "upright",
+        "crop_height": 444,
+        "scale": 0.509009
+      },
+      {
+        "frame": "F006",
+        "mode": "upright",
+        "crop_height": 450,
+        "scale": 0.502222
+      },
+      {
+        "frame": "F007",
+        "mode": "upright",
+        "crop_height": 430,
+        "scale": 0.525581
+      },
+      {
+        "frame": "F008",
+        "mode": "upright",
+        "crop_height": 432,
+        "scale": 0.523148
+      },
+      {
+        "frame": "F009",
+        "mode": "upright",
+        "crop_height": 432,
+        "scale": 0.523148
+      },
+      {
+        "frame": "F010",
+        "mode": "upright",
+        "crop_height": 438,
+        "scale": 0.515982
+      },
+      {
+        "frame": "F011",
+        "mode": "upright",
+        "crop_height": 438,
+        "scale": 0.515982
+      },
+      {
+        "frame": "F012",
+        "mode": "upright",
+        "crop_height": 440,
+        "scale": 0.513636
+      },
+      {
+        "frame": "F013",
+        "mode": "upright",
+        "crop_height": 442,
+        "scale": 0.511312
+      },
+      {
+        "frame": "F014",
+        "mode": "upright",
+        "crop_height": 428,
+        "scale": 0.528037
+      },
+      {
+        "frame": "F015",
+        "mode": "upright",
+        "crop_height": 446,
+        "scale": 0.506726
+      },
+      {
+        "frame": "F016",
+        "mode": "upright",
+        "crop_height": 446,
+        "scale": 0.506726
+      },
+      {
+        "frame": "F017",
+        "mode": "upright",
+        "crop_height": 440,
+        "scale": 0.513636
+      },
+      {
+        "frame": "F018",
+        "mode": "upright",
+        "crop_height": 446,
+        "scale": 0.506726
+      },
+      {
+        "frame": "F019",
+        "mode": "upright",
+        "crop_height": 426,
+        "scale": 0.530516
+      },
+      {
+        "frame": "F020",
+        "mode": "upright",
+        "crop_height": 424,
+        "scale": 0.533019
+      },
+      {
+        "frame": "F021",
+        "mode": "upright",
+        "crop_height": 424,
+        "scale": 0.533019
+      },
+      {
+        "frame": "F022",
+        "mode": "upright",
+        "crop_height": 424,
+        "scale": 0.533019
+      },
+      {
+        "frame": "F023",
+        "mode": "upright",
+        "crop_height": 424,
+        "scale": 0.533019
+      },
+      {
+        "frame": "F024",
+        "mode": "upright",
+        "crop_height": 424,
+        "scale": 0.533019
+      },
+      {
+        "frame": "F025",
+        "mode": "upright",
+        "crop_height": 392,
+        "scale": 0.576531
+      },
+      {
+        "frame": "F026",
+        "mode": "upright",
+        "crop_height": 380,
+        "scale": 0.594737
+      },
+      {
+        "frame": "F027",
+        "mode": "upright",
+        "crop_height": 390,
+        "scale": 0.579487
+      },
+      {
+        "frame": "F028",
+        "mode": "upright",
+        "crop_height": 392,
+        "scale": 0.576531
+      },
+      {
+        "frame": "F029",
+        "mode": "upright",
+        "crop_height": 390,
+        "scale": 0.579487
+      },
+      {
+        "frame": "F030",
+        "mode": "upright",
+        "crop_height": 388,
+        "scale": 0.582474
+      },
+      {
+        "frame": "F031",
+        "mode": "upright",
+        "crop_height": 308,
+        "scale": 0.733766
+      },
+      {
+        "frame": "F032",
+        "mode": "upright",
+        "crop_height": 298,
+        "scale": 0.758389
+      },
+      {
+        "frame": "F033",
+        "mode": "upright",
+        "crop_height": 276,
+        "scale": 0.818841
+      },
+      {
+        "frame": "F034",
+        "mode": "upright",
+        "crop_height": 262,
+        "scale": 0.862595
+      },
+      {
+        "frame": "F035",
+        "mode": "upright",
+        "crop_height": 262,
+        "scale": 0.862595
+      },
+      {
+        "frame": "F036",
+        "mode": "upright",
+        "crop_height": 378,
+        "scale": 0.597884
+      },
+      {
+        "frame": "F037",
+        "mode": "upright",
+        "crop_height": 262,
+        "scale": 0.862595
+      },
+      {
+        "frame": "F038",
+        "mode": "upright",
+        "crop_height": 378,
+        "scale": 0.597884
+      },
+      {
+        "frame": "F039",
+        "mode": "upright",
+        "crop_height": 248,
+        "scale": 0.91129
+      },
+      {
+        "frame": "F040",
+        "mode": "upright",
+        "crop_height": 336,
+        "scale": 0.672619
+      },
+      {
+        "frame": "F041",
+        "mode": "upright",
+        "crop_height": 346,
+        "scale": 0.653179
+      },
+      {
+        "frame": "F042",
+        "mode": "upright",
+        "crop_height": 302,
+        "scale": 0.748344
+      },
+      {
+        "frame": "F043",
+        "mode": "upright",
+        "crop_height": 384,
+        "scale": 0.588542
+      },
+      {
+        "frame": "F044",
+        "mode": "upright",
+        "crop_height": 248,
+        "scale": 0.91129
+      },
+      {
+        "frame": "F045",
+        "mode": "upright",
+        "crop_height": 322,
+        "scale": 0.701863
+      },
+      {
+        "frame": "F046",
+        "mode": "upright",
+        "crop_height": 332,
+        "scale": 0.680723
+      },
+      {
+        "frame": "F047",
+        "mode": "upright",
+        "crop_height": 328,
+        "scale": 0.689024
+      },
+      {
+        "frame": "F048",
+        "mode": "upright",
+        "crop_height": 360,
+        "scale": 0.627778
+      },
+      {
+        "frame": "F049",
+        "mode": "upright",
+        "crop_height": 288,
+        "scale": 0.784722
+      },
+      {
+        "frame": "F050",
+        "mode": "upright",
+        "crop_height": 380,
+        "scale": 0.594737
+      },
+      {
+        "frame": "F051",
+        "mode": "upright",
+        "crop_height": 382,
+        "scale": 0.591623
+      },
+      {
+        "frame": "F052",
+        "mode": "upright",
+        "crop_height": 372,
+        "scale": 0.607527
+      },
+      {
+        "frame": "F053",
+        "mode": "upright",
+        "crop_height": 404,
+        "scale": 0.559406
+      },
+      {
+        "frame": "F054",
+        "mode": "upright",
+        "crop_height": 402,
+        "scale": 0.562189
+      },
+      {
+        "frame": "F055",
+        "mode": "upright",
+        "crop_height": 422,
+        "scale": 0.535545
+      },
+      {
+        "frame": "F056",
+        "mode": "upright",
+        "crop_height": 378,
+        "scale": 0.597884
+      },
+      {
+        "frame": "F057",
+        "mode": "upright",
+        "crop_height": 414,
+        "scale": 0.545894
+      },
+      {
+        "frame": "F058",
+        "mode": "upright",
+        "crop_height": 362,
+        "scale": 0.624309
+      },
+      {
+        "frame": "F059",
+        "mode": "upright",
+        "crop_height": 362,
+        "scale": 0.624309
+      },
+      {
+        "frame": "F060",
+        "mode": "upright",
+        "crop_height": 382,
+        "scale": 0.591623
+      },
+      {
+        "frame": "F061",
+        "mode": "upright",
+        "crop_height": 400,
+        "scale": 0.565
+      },
+      {
+        "frame": "F062",
+        "mode": "crouch",
+        "crop_height": 278,
+        "scale": 0.73741
+      },
+      {
+        "frame": "F063",
+        "mode": "crouch",
+        "crop_height": 364,
+        "scale": 0.563187
+      },
+      {
+        "frame": "F064",
+        "mode": "crouch",
+        "crop_height": 298,
+        "scale": 0.687919
+      },
+      {
+        "frame": "F065",
+        "mode": "crouch",
+        "crop_height": 358,
+        "scale": 0.572626
+      },
+      {
+        "frame": "F066",
+        "mode": "upright",
+        "crop_height": 394,
+        "scale": 0.573604
+      },
+      {
+        "frame": "F067",
+        "mode": "upright",
+        "crop_height": 392,
+        "scale": 0.576531
+      },
+      {
+        "frame": "F068",
+        "mode": "upright",
+        "crop_height": 382,
+        "scale": 0.591623
+      },
+      {
+        "frame": "F069",
+        "mode": "upright",
+        "crop_height": 372,
+        "scale": 0.607527
+      },
+      {
+        "frame": "F070",
+        "mode": "upright",
+        "crop_height": 380,
+        "scale": 0.594737
+      },
+      {
+        "frame": "F071",
+        "mode": "upright",
+        "crop_height": 400,
+        "scale": 0.565
+      },
+      {
+        "frame": "F072",
+        "mode": "upright",
+        "crop_height": 386,
+        "scale": 0.585492
+      },
+      {
+        "frame": "F073",
+        "mode": "upright",
+        "crop_height": 398,
+        "scale": 0.567839
+      },
+      {
+        "frame": "F074",
+        "mode": "upright",
+        "crop_height": 378,
+        "scale": 0.597884
+      },
+      {
+        "frame": "F075",
+        "mode": "upright",
+        "crop_height": 392,
+        "scale": 0.576531
+      },
+      {
+        "frame": "F076",
+        "mode": "crouch",
+        "crop_height": 254,
+        "scale": 0.807087
+      },
+      {
+        "frame": "F077",
+        "mode": "crouch",
+        "crop_height": 332,
+        "scale": 0.61747
+      },
+      {
+        "frame": "F078",
+        "mode": "crouch",
+        "crop_height": 358,
+        "scale": 0.572626
+      },
+      {
+        "frame": "F079",
+        "mode": "crouch",
+        "crop_height": 366,
+        "scale": 0.560109
+      },
+      {
+        "frame": "F080",
+        "mode": "crouch",
+        "crop_height": 346,
+        "scale": 0.592486
+      },
+      {
+        "frame": "F081",
+        "mode": "upright",
+        "crop_height": 354,
+        "scale": 0.638418
+      },
+      {
+        "frame": "F082",
+        "mode": "upright",
+        "crop_height": 364,
+        "scale": 0.620879
+      },
+      {
+        "frame": "F083",
+        "mode": "upright",
+        "crop_height": 336,
+        "scale": 0.672619
+      },
+      {
+        "frame": "F084",
+        "mode": "upright",
+        "crop_height": 378,
+        "scale": 0.597884
+      },
+      {
+        "frame": "F085",
+        "mode": "upright",
+        "crop_height": 386,
+        "scale": 0.585492
+      },
+      {
+        "frame": "F086",
+        "mode": "upright",
+        "crop_height": 386,
+        "scale": 0.585492
+      },
+      {
+        "frame": "F087",
+        "mode": "upright",
+        "crop_height": 388,
+        "scale": 0.582474
+      },
+      {
+        "frame": "F088",
+        "mode": "upright",
+        "crop_height": 372,
+        "scale": 0.607527
+      },
+      {
+        "frame": "F089",
+        "mode": "crouch",
+        "crop_height": 348,
+        "scale": 0.58908
+      },
+      {
+        "frame": "F090",
+        "mode": "crouch",
+        "crop_height": 344,
+        "scale": 0.59593
+      },
+      {
+        "frame": "F091",
+        "mode": "crouch",
+        "crop_height": 386,
+        "scale": 0.531088
+      },
+      {
+        "frame": "F092",
+        "mode": "crouch",
+        "crop_height": 368,
+        "scale": 0.557065
+      },
+      {
+        "frame": "F093",
+        "mode": "crouch",
+        "crop_height": 316,
+        "scale": 0.648734
+      },
+      {
+        "frame": "F094",
+        "mode": "upright",
+        "crop_height": 392,
+        "scale": 0.576531
+      },
+      {
+        "frame": "F095",
+        "mode": "upright",
+        "crop_height": 348,
+        "scale": 0.649425
+      },
+      {
+        "frame": "F096",
+        "mode": "upright",
+        "crop_height": 382,
+        "scale": 0.591623
+      },
+      {
+        "frame": "F097",
+        "mode": "upright",
+        "crop_height": 384,
+        "scale": 0.588542
+      },
+      {
+        "frame": "F098",
+        "mode": "upright",
+        "crop_height": 370,
+        "scale": 0.610811
+      },
+      {
+        "frame": "F099",
+        "mode": "upright",
+        "crop_height": 372,
+        "scale": 0.607527
+      },
+      {
+        "frame": "F100",
+        "mode": "upright",
+        "crop_height": 370,
+        "scale": 0.610811
+      },
+      {
+        "frame": "F101",
+        "mode": "upright",
+        "crop_height": 370,
+        "scale": 0.610811
+      },
+      {
+        "frame": "F102",
+        "mode": "crouch",
+        "crop_height": 272,
+        "scale": 0.753676
+      },
+      {
+        "frame": "F103",
+        "mode": "crouch",
+        "crop_height": 382,
+        "scale": 0.536649
+      },
+      {
+        "frame": "F104",
+        "mode": "crouch",
+        "crop_height": 358,
+        "scale": 0.572626
+      },
+      {
+        "frame": "F105",
+        "mode": "upright",
+        "crop_height": 316,
+        "scale": 0.71519
+      },
+      {
+        "frame": "F106",
+        "mode": "upright",
+        "crop_height": 308,
+        "scale": 0.733766
+      },
+      {
+        "frame": "F107",
+        "mode": "upright",
+        "crop_height": 388,
+        "scale": 0.582474
+      },
+      {
+        "frame": "F108",
+        "mode": "upright",
+        "crop_height": 386,
+        "scale": 0.585492
+      },
+      {
+        "frame": "F109",
+        "mode": "upright",
+        "crop_height": 442,
+        "scale": 0.511312
+      },
+      {
+        "frame": "F110",
+        "mode": "upright",
+        "crop_height": 426,
+        "scale": 0.530516
+      },
+      {
+        "frame": "F111",
+        "mode": "upright",
+        "crop_height": 422,
+        "scale": 0.535545
+      },
+      {
+        "frame": "F112",
+        "mode": "upright",
+        "crop_height": 424,
+        "scale": 0.533019
+      },
+      {
+        "frame": "F113",
+        "mode": "upright",
+        "crop_height": 412,
+        "scale": 0.548544
+      },
+      {
+        "frame": "F114",
+        "mode": "upright",
+        "crop_height": 368,
+        "scale": 0.61413
+      },
+      {
+        "frame": "F115",
+        "mode": "upright",
+        "crop_height": 294,
+        "scale": 0.768707
+      },
+      {
+        "frame": "F116",
+        "mode": "upright",
+        "crop_height": 330,
+        "scale": 0.684848
+      },
+      {
+        "frame": "F117",
+        "mode": "crouch",
+        "crop_height": 252,
+        "scale": 0.813492
+      },
+      {
+        "frame": "F118",
+        "mode": "crouch",
+        "crop_height": 298,
+        "scale": 0.687919
+      },
+      {
+        "frame": "F119",
+        "mode": "crouch",
+        "crop_height": 330,
+        "scale": 0.621212
+      },
+      {
+        "frame": "F120",
+        "mode": "upright",
+        "crop_height": 304,
+        "scale": 0.743421
+      },
+      {
+        "frame": "F121",
+        "mode": "upright",
+        "crop_height": 358,
+        "scale": 0.631285
+      },
+      {
+        "frame": "F122",
+        "mode": "upright",
+        "crop_height": 312,
+        "scale": 0.724359
+      },
+      {
+        "frame": "F123",
+        "mode": "horizontal",
+        "crop_height": 106,
+        "scale": 0.857143
+      },
+      {
+        "frame": "F124",
+        "mode": "horizontal",
+        "crop_height": 102,
+        "scale": 0.888889
+      },
+      {
+        "frame": "F125",
+        "mode": "horizontal",
+        "crop_height": 328,
+        "scale": 0.731707
+      },
+      {
+        "frame": "F126",
+        "mode": "horizontal",
+        "crop_height": 256,
+        "scale": 0.9375
+      },
+      {
+        "frame": "F127",
+        "mode": "horizontal",
+        "crop_height": 120,
+        "scale": 0.869565
+      },
+      {
+        "frame": "F128",
+        "mode": "horizontal",
+        "crop_height": 154,
+        "scale": 1.052632
+      },
+      {
+        "frame": "F129",
+        "mode": "upright",
+        "crop_height": 358,
+        "scale": 0.631285
+      },
+      {
+        "frame": "F130",
+        "mode": "upright",
+        "crop_height": 286,
+        "scale": 0.79021
+      },
+      {
+        "frame": "F131",
+        "mode": "upright",
+        "crop_height": 360,
+        "scale": 0.627778
+      },
+      {
+        "frame": "F132",
+        "mode": "upright",
+        "crop_height": 346,
+        "scale": 0.653179
+      },
+      {
+        "frame": "F133",
+        "mode": "upright",
+        "crop_height": 374,
+        "scale": 0.604278
+      },
+      {
+        "frame": "F134",
+        "mode": "upright",
+        "crop_height": 280,
+        "scale": 0.807143
+      },
+      {
+        "frame": "F135",
+        "mode": "upright",
+        "crop_height": 310,
+        "scale": 0.729032
+      },
+      {
+        "frame": "F136",
+        "mode": "upright",
+        "crop_height": 320,
+        "scale": 0.70625
+      },
+      {
+        "frame": "F137",
+        "mode": "upright",
+        "crop_height": 328,
+        "scale": 0.689024
+      },
+      {
+        "frame": "F138",
+        "mode": "upright",
+        "crop_height": 336,
+        "scale": 0.672619
+      },
+      {
+        "frame": "F139",
+        "mode": "upright",
+        "crop_height": 332,
+        "scale": 0.680723
+      },
+      {
+        "frame": "F140",
+        "mode": "upright",
+        "crop_height": 298,
+        "scale": 0.758389
+      },
+      {
+        "frame": "F141",
+        "mode": "upright",
+        "crop_height": 342,
+        "scale": 0.660819
+      },
+      {
+        "frame": "F142",
+        "mode": "upright",
+        "crop_height": 332,
+        "scale": 0.680723
+      },
+      {
+        "frame": "F143",
+        "mode": "upright",
+        "crop_height": 340,
+        "scale": 0.664706
+      },
+      {
+        "frame": "F144",
+        "mode": "upright",
+        "crop_height": 332,
+        "scale": 0.680723
+      },
+      {
+        "frame": "F145",
+        "mode": "upright",
+        "crop_height": 424,
+        "scale": 0.533019
+      },
+      {
+        "frame": "F146",
+        "mode": "upright",
+        "crop_height": 280,
+        "scale": 0.807143
+      },
+      {
+        "frame": "F147",
+        "mode": "upright",
+        "crop_height": 422,
+        "scale": 0.535545
+      },
+      {
+        "frame": "F148",
+        "mode": "upright",
+        "crop_height": 438,
+        "scale": 0.515982
+      },
+      {
+        "frame": "F149",
+        "mode": "upright",
+        "crop_height": 430,
+        "scale": 0.525581
+      },
+      {
+        "frame": "F150",
+        "mode": "upright",
+        "crop_height": 406,
+        "scale": 0.55665
+      },
+      {
+        "frame": "F151",
+        "mode": "upright",
+        "crop_height": 378,
+        "scale": 0.597884
+      },
+      {
+        "frame": "F152",
+        "mode": "upright",
+        "crop_height": 270,
+        "scale": 0.837037
+      },
+      {
+        "frame": "F153",
+        "mode": "upright",
+        "crop_height": 368,
+        "scale": 0.61413
+      },
+      {
+        "frame": "F154",
+        "mode": "upright",
+        "crop_height": 358,
+        "scale": 0.631285
+      },
+      {
+        "frame": "F155",
+        "mode": "upright",
+        "crop_height": 366,
+        "scale": 0.617486
+      },
+      {
+        "frame": "F156",
+        "mode": "upright",
+        "crop_height": 360,
+        "scale": 0.627778
+      },
+      {
+        "frame": "F157",
+        "mode": "upright",
+        "crop_height": 438,
+        "scale": 0.515982
+      },
+      {
+        "frame": "F158",
+        "mode": "upright",
+        "crop_height": 394,
+        "scale": 0.573604
+      },
+      {
+        "frame": "F159",
+        "mode": "upright",
+        "crop_height": 394,
+        "scale": 0.573604
+      },
+      {
+        "frame": "F160",
+        "mode": "upright",
+        "crop_height": 392,
+        "scale": 0.576531
+      },
+      {
+        "frame": "F161",
+        "mode": "upright",
+        "crop_height": 394,
+        "scale": 0.573604
+      },
+      {
+        "frame": "F162",
+        "mode": "upright",
+        "crop_height": 392,
+        "scale": 0.576531
+      },
+      {
+        "frame": "F163",
+        "mode": "upright",
+        "crop_height": 392,
+        "scale": 0.576531
+      },
+      {
+        "frame": "F164",
+        "mode": "upright",
+        "crop_height": 386,
+        "scale": 0.585492
+      },
+      {
+        "frame": "F165",
+        "mode": "upright",
+        "crop_height": 390,
+        "scale": 0.579487
+      },
+      {
+        "frame": "F166",
+        "mode": "upright",
+        "crop_height": 382,
+        "scale": 0.591623
+      },
+      {
+        "frame": "F167",
+        "mode": "upright",
+        "crop_height": 392,
+        "scale": 0.576531
+      },
+      {
+        "frame": "F168",
+        "mode": "upright",
+        "crop_height": 392,
+        "scale": 0.576531
+      },
+      {
+        "frame": "F169",
+        "mode": "upright",
+        "crop_height": 378,
+        "scale": 0.597884
+      },
+      {
+        "frame": "F170",
+        "mode": "upright",
+        "crop_height": 374,
+        "scale": 0.604278
+      },
+      {
+        "frame": "F171",
+        "mode": "upright",
+        "crop_height": 392,
+        "scale": 0.576531
+      },
+      {
+        "frame": "F172",
+        "mode": "upright",
+        "crop_height": 374,
+        "scale": 0.604278
+      },
+      {
+        "frame": "F173",
+        "mode": "upright",
+        "crop_height": 386,
+        "scale": 0.585492
+      },
+      {
+        "frame": "F174",
+        "mode": "upright",
+        "crop_height": 386,
+        "scale": 0.585492
+      },
+      {
+        "frame": "F175",
+        "mode": "upright",
+        "crop_height": 372,
+        "scale": 0.607527
+      },
+      {
+        "frame": "F176",
+        "mode": "upright",
+        "crop_height": 356,
+        "scale": 0.634831
+      },
+      {
+        "frame": "F177",
+        "mode": "upright",
+        "crop_height": 360,
+        "scale": 0.627778
+      },
+      {
+        "frame": "F178",
+        "mode": "upright",
+        "crop_height": 376,
+        "scale": 0.601064
+      },
+      {
+        "frame": "F179",
+        "mode": "upright",
+        "crop_height": 380,
+        "scale": 0.594737
+      },
+      {
+        "frame": "F180",
+        "mode": "upright",
+        "crop_height": 382,
+        "scale": 0.591623
+      }
+    ]
+  },
+  "raw_batches": {
+    "directory": "lotes",
+    "kept": true,
+    "cleanup_flag": "--discard-raw-batches"
+  },
+  "frame_count": 180,
+  "animation_count": 37,
+  "frame_pattern": "frames/frame_{frame:03d}.png",
+  "anchor": "anchor.png",
+  "movement_guide": "guia_movimientos.png",
+  "animation_guides_dir": "qa/animaciones",
+  "source_sheets": [
+    "hojas/hoja_01.png",
+    "hojas/hoja_02.png",
+    "hojas/hoja_03.png",
+    "hojas/hoja_04.png",
+    "hojas/hoja_05.png"
+  ],
+  "master_sheet": {
+    "file": "master_sheet_180.png",
+    "width": 3072,
+    "height": 3840,
+    "columns": 12,
+    "rows": 15,
+    "cell_width": 256,
+    "cell_height": 256
+  },
+  "sheet_grid": {
+    "columns": 6,
+    "rows": 6,
+    "cell_width": 256,
+    "cell_height": 256,
+    "sheet_width": 1536,
+    "sheet_height": 1536,
+    "sheet_count": 5
+  },
+  "animations": [
+    {
+      "id": "idle",
+      "label": "Quieto / guardia neutral",
+      "start_frame": 1,
+      "end_frame": 6,
+      "frame_count": 6,
+      "sheets": [
+        1
+      ],
+      "loop": true,
+      "guide": "qa/animaciones/idle.png"
+    },
+    {
+      "id": "idle_long",
+      "label": "Quieto prolongado / ajuste de ropa",
+      "start_frame": 7,
+      "end_frame": 16,
+      "frame_count": 10,
+      "sheets": [
+        1
+      ],
+      "loop": false,
+      "guide": "qa/animaciones/idle_long.png"
+    },
+    {
+      "id": "walk_forward",
+      "label": "Caminar adelante manteniendo guardia",
+      "start_frame": 17,
+      "end_frame": 23,
+      "frame_count": 7,
+      "sheets": [
+        1
+      ],
+      "loop": true,
+      "guide": "qa/animaciones/walk_forward.png"
+    },
+    {
+      "id": "walk_backward",
+      "label": "Caminar atrás defensivo",
+      "start_frame": 24,
+      "end_frame": 30,
+      "frame_count": 7,
+      "sheets": [
+        1
+      ],
+      "loop": true,
+      "guide": "qa/animaciones/walk_backward.png"
+    },
+    {
+      "id": "dash",
+      "label": "Dash / impulso rápido",
+      "start_frame": 31,
+      "end_frame": 34,
+      "frame_count": 4,
+      "sheets": [
+        1
+      ],
+      "loop": false,
+      "guide": "qa/animaciones/dash.png"
+    },
+    {
+      "id": "jump_vertical",
+      "label": "Salto vertical",
+      "start_frame": 35,
+      "end_frame": 39,
+      "frame_count": 5,
+      "sheets": [
+        1,
+        2
+      ],
+      "loop": false,
+      "guide": "qa/animaciones/jump_vertical.png"
+    },
+    {
+      "id": "jump_forward",
+      "label": "Salto adelante diagonal",
+      "start_frame": 40,
+      "end_frame": 44,
+      "frame_count": 5,
+      "sheets": [
+        2
+      ],
+      "loop": false,
+      "guide": "qa/animaciones/jump_forward.png"
+    },
+    {
+      "id": "jump_backward",
+      "label": "Salto atrás con giro de torso",
+      "start_frame": 45,
+      "end_frame": 49,
+      "frame_count": 5,
+      "sheets": [
+        2
+      ],
+      "loop": false,
+      "guide": "qa/animaciones/jump_backward.png"
+    },
+    {
+      "id": "punch_neutral",
+      "label": "Golpe quieto (punch)",
+      "start_frame": 50,
+      "end_frame": 53,
+      "frame_count": 4,
+      "sheets": [
+        2
+      ],
+      "loop": false,
+      "guide": "qa/animaciones/punch_neutral.png"
+    },
+    {
+      "id": "punch_high",
+      "label": "Golpe alto extendido",
+      "start_frame": 54,
+      "end_frame": 57,
+      "frame_count": 4,
+      "sheets": [
+        2
+      ],
+      "loop": false,
+      "guide": "qa/animaciones/punch_high.png"
+    },
+    {
+      "id": "punch_air",
+      "label": "Golpe en el aire",
+      "start_frame": 58,
+      "end_frame": 61,
+      "frame_count": 4,
+      "sheets": [
+        2
+      ],
+      "loop": false,
+      "guide": "qa/animaciones/punch_air.png"
+    },
+    {
+      "id": "punch_crouch",
+      "label": "Golpe agachado",
+      "start_frame": 62,
+      "end_frame": 65,
+      "frame_count": 4,
+      "sheets": [
+        2
+      ],
+      "loop": false,
+      "guide": "qa/animaciones/punch_crouch.png"
+    },
+    {
+      "id": "kick_neutral",
+      "label": "Patada quieta (kick)",
+      "start_frame": 66,
+      "end_frame": 70,
+      "frame_count": 5,
+      "sheets": [
+        2
+      ],
+      "loop": false,
+      "guide": "qa/animaciones/kick_neutral.png"
+    },
+    {
+      "id": "kick_high",
+      "label": "Patada alta",
+      "start_frame": 71,
+      "end_frame": 75,
+      "frame_count": 5,
+      "sheets": [
+        2,
+        3
+      ],
+      "loop": false,
+      "guide": "qa/animaciones/kick_high.png"
+    },
+    {
+      "id": "kick_sweep",
+      "label": "Patada agachada / barrida baja",
+      "start_frame": 76,
+      "end_frame": 80,
+      "frame_count": 5,
+      "sheets": [
+        3
+      ],
+      "loop": false,
+      "guide": "qa/animaciones/kick_sweep.png"
+    },
+    {
+      "id": "kick_air",
+      "label": "Patada en el aire",
+      "start_frame": 81,
+      "end_frame": 84,
+      "frame_count": 4,
+      "sheets": [
+        3
+      ],
+      "loop": false,
+      "guide": "qa/animaciones/kick_air.png"
+    },
+    {
+      "id": "grab",
+      "label": "Agarre hacia adelante",
+      "start_frame": 85,
+      "end_frame": 88,
+      "frame_count": 4,
+      "sheets": [
+        3
+      ],
+      "loop": false,
+      "guide": "qa/animaciones/grab.png"
+    },
+    {
+      "id": "grabbed",
+      "label": "Estado agarrado por el rival",
+      "start_frame": 89,
+      "end_frame": 91,
+      "frame_count": 3,
+      "sheets": [
+        3
+      ],
+      "loop": false,
+      "guide": "qa/animaciones/grabbed.png"
+    },
+    {
+      "id": "crouch_transition",
+      "label": "Agacharse / ponerse de pie",
+      "start_frame": 92,
+      "end_frame": 93,
+      "frame_count": 2,
+      "sheets": [
+        3
+      ],
+      "loop": false,
+      "guide": "qa/animaciones/crouch_transition.png"
+    },
+    {
+      "id": "stun",
+      "label": "Mareo / stun desequilibrado",
+      "start_frame": 94,
+      "end_frame": 98,
+      "frame_count": 5,
+      "sheets": [
+        3
+      ],
+      "loop": false,
+      "guide": "qa/animaciones/stun.png"
+    },
+    {
+      "id": "block_standing",
+      "label": "Bloqueo de pie / guardia alta",
+      "start_frame": 99,
+      "end_frame": 101,
+      "frame_count": 3,
+      "sheets": [
+        3
+      ],
+      "loop": false,
+      "guide": "qa/animaciones/block_standing.png"
+    },
+    {
+      "id": "block_crouching",
+      "label": "Bloqueo agachado / guardia baja",
+      "start_frame": 102,
+      "end_frame": 104,
+      "frame_count": 3,
+      "sheets": [
+        3
+      ],
+      "loop": false,
+      "guide": "qa/animaciones/block_crouching.png"
+    },
+    {
+      "id": "block_air",
+      "label": "Bloqueo en el aire",
+      "start_frame": 105,
+      "end_frame": 106,
+      "frame_count": 2,
+      "sheets": [
+        3
+      ],
+      "loop": false,
+      "guide": "qa/animaciones/block_air.png"
+    },
+    {
+      "id": "block_reaction",
+      "label": "Reacción a bloqueo",
+      "start_frame": 107,
+      "end_frame": 109,
+      "frame_count": 3,
+      "sheets": [
+        3,
+        4
+      ],
+      "loop": false,
+      "guide": "qa/animaciones/block_reaction.png"
+    },
+    {
+      "id": "hurt_high_light",
+      "label": "Daño alto leve",
+      "start_frame": 110,
+      "end_frame": 112,
+      "frame_count": 3,
+      "sheets": [
+        4
+      ],
+      "loop": false,
+      "guide": "qa/animaciones/hurt_high_light.png"
+    },
+    {
+      "id": "hurt_high_heavy",
+      "label": "Daño alto pesado",
+      "start_frame": 113,
+      "end_frame": 116,
+      "frame_count": 4,
+      "sheets": [
+        4
+      ],
+      "loop": false,
+      "guide": "qa/animaciones/hurt_high_heavy.png"
+    },
+    {
+      "id": "hurt_crouch",
+      "label": "Daño agachado encogido",
+      "start_frame": 117,
+      "end_frame": 119,
+      "frame_count": 3,
+      "sheets": [
+        4
+      ],
+      "loop": false,
+      "guide": "qa/animaciones/hurt_crouch.png"
+    },
+    {
+      "id": "hurt_air",
+      "label": "Daño en el aire / retroceso",
+      "start_frame": 120,
+      "end_frame": 122,
+      "frame_count": 3,
+      "sheets": [
+        4
+      ],
+      "loop": false,
+      "guide": "qa/animaciones/hurt_air.png"
+    },
+    {
+      "id": "knockdown",
+      "label": "Derribo / caída de espaldas",
+      "start_frame": 123,
+      "end_frame": 127,
+      "frame_count": 5,
+      "sheets": [
+        4
+      ],
+      "loop": false,
+      "guide": "qa/animaciones/knockdown.png"
+    },
+    {
+      "id": "wake_up",
+      "label": "Levantarse (wake-up)",
+      "start_frame": 128,
+      "end_frame": 132,
+      "frame_count": 5,
+      "sheets": [
+        4
+      ],
+      "loop": false,
+      "guide": "qa/animaciones/wake_up.png"
+    },
+    {
+      "id": "special_1",
+      "label": "Especial 1 / proyectil de energía",
+      "start_frame": 133,
+      "end_frame": 138,
+      "frame_count": 6,
+      "sheets": [
+        4
+      ],
+      "loop": false,
+      "guide": "qa/animaciones/special_1.png"
+    },
+    {
+      "id": "special_2",
+      "label": "Especial 2 / variante pesada",
+      "start_frame": 139,
+      "end_frame": 145,
+      "frame_count": 7,
+      "sheets": [
+        4,
+        5
+      ],
+      "loop": false,
+      "guide": "qa/animaciones/special_2.png"
+    },
+    {
+      "id": "special_3",
+      "label": "Especial 3 / golpe ascendente anti-aéreo",
+      "start_frame": 146,
+      "end_frame": 152,
+      "frame_count": 7,
+      "sheets": [
+        5
+      ],
+      "loop": false,
+      "guide": "qa/animaciones/special_3.png"
+    },
+    {
+      "id": "special_4",
+      "label": "Especial 4 / ataque giratorio con remate",
+      "start_frame": 153,
+      "end_frame": 158,
+      "frame_count": 6,
+      "sheets": [
+        5
+      ],
+      "loop": false,
+      "guide": "qa/animaciones/special_4.png"
+    },
+    {
+      "id": "combo_1",
+      "label": "Combo 1 / cadena rápida A-A-A",
+      "start_frame": 159,
+      "end_frame": 165,
+      "frame_count": 7,
+      "sheets": [
+        5
+      ],
+      "loop": false,
+      "guide": "qa/animaciones/combo_1.png"
+    },
+    {
+      "id": "combo_2",
+      "label": "Combo 2 / cadena pesada B-B-B",
+      "start_frame": 166,
+      "end_frame": 173,
+      "frame_count": 8,
+      "sheets": [
+        5
+      ],
+      "loop": false,
+      "guide": "qa/animaciones/combo_2.png"
+    },
+    {
+      "id": "combo_3",
+      "label": "Combo 3 / combinación mixta A-B-A",
+      "start_frame": 174,
+      "end_frame": 180,
+      "frame_count": 7,
+      "sheets": [
+        5
+      ],
+      "loop": false,
+      "guide": "qa/animaciones/combo_3.png"
+    }
+  ],
+  "warnings": []
+}

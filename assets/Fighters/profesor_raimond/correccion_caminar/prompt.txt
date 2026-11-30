@@ -1,0 +1,41 @@
+STYLE LOCK — authentic 1990s Marvel vs. Capcom / Capcom CPS-2 arcade pixel-art sprite. Chunky visible pixel blocks, thick hard black outline, hard 3-tone cel shading, limited 16-to-24-color palette, high contrast. It must look like a real 16-bit arcade sprite, NOT a smooth digital illustration, NOT vector art, NOT anime key art, NOT a modern cartoon. NO TEXT AT ALL: no letters, numbers, frame codes, labels, captions, UI, watermarks or signatures anywhere in the image. Only the characters and the flat background. LAYOUT LOCK: exactly 3 columns by 3 rows, 9 characters total. Do not use 4 columns. Create a sprite batch for sheet 1 of 3. This is batch 1 of 1 with 9 consecutive poses.
+Use the supplied character anchor image as the ABSOLUTE identity and costume reference. Preserve the exact face, hair, glasses if present, skin tone, body build, shirt, collar, pockets, logo, trousers, shoes, watch, accessories and expression. Do not redesign or recolor anything.
+The anchor is ONLY an identity/costume reference. DO NOT copy its standing pose. Change the arms, torso and legs to match each described action. Never make all the characters stand in the same guard or point a finger instead of attacking.
+
+IDENTITY AND OUTFIT: A late-20s man with an oval face, warm medium-brown skin, dark brown eyes, thick straight black eyebrows, broad nose, and neat black mustache-goatee; short black hair is swept back with textured volume. Average, slightly slim build. He wears an open charcoal textured knee-length overcoat with side pockets over a black collared polo shirt with button placket, light blue jeans, and brown leather oxfords; no glasses, logos, or visible jewelry.
+Keep the exact facial hair described above: same beard or mustache, same length and shape.  Do not change the person's sex, age, skin tone or body build.
+EXPRESSION, IDENTICAL IN ALL 9: manic joyful grin.
+
+ACTIONS ARE MANDATORY: each cell must show its described motion clearly, with the limbs in the stated position. Attack frames must have an extended punch or kick, not an idle stance. All poses must be visibly different from each other.
+
+LAYOUT: exactly 9 full-body characters, arranged in exactly 3 COLUMNS by 3 ROWS (9 cells). Do not use any other layout. Each character occupies its own imaginary cell. Leave clear empty background gutters between all columns and all rows. No character may touch or cross into a neighboring cell. Each character's entire head, torso, arms, legs and feet must be visible. Every character must have exactly the same body height, foot baseline and camera distance; never draw the second row smaller than the first row.
+
+9 CONSECUTIVE POSES, reading left-to-right, top-to-bottom:
+row 1, column 1: Neutral fighting guard, weight centered, both feet planted, fists up.
+row 1, column 2: Lead knee lifts forward, torso upright, rear foot planted, guard tight.
+row 1, column 3: Lead foot reaches forward, heel leading, weight starts to transfer.
+row 2, column 1: Full weight on the lead leg, rear heel peels off the ground, torso advances.
+row 2, column 2: Rear foot lifts and passes beneath the hips, guard steady, body moving forward.
+row 2, column 3: Rear leg swings forward, shoulders level, guard tight.
+row 3, column 1: Rear foot reaches forward, heel leading, rear arm guarding the ribs.
+row 3, column 2: Rear foot lands beside the lead foot, stance compressed and ready.
+row 3, column 3: Settle into the signature guard, feet planted, ready to loop.
+
+STYLE: Authentic 1990s arcade fighting-game pixel art in the exact style of Marvel vs. Capcom and Capcom CPS-2: chunky, clearly visible square pixels; hard-edged color clusters; clean thick near-black outlines; deliberate 3-to-4-tone cel shading; a limited 16-to-24-color palette; high contrast; no anti-aliasing, no soft gradients, no vector art, no photorealism, no 3D render, no painterly rendering, no modern digital illustration. Full-body arcade sprite with heroic 7-to-7.5-head proportions, large readable hands and feet, strong silhouette, no chibi proportions. The character faces screen-right in a three-quarter side view. No logos, watermarks, signatures, frame numbers, captions, UI, borders, grid lines, checkerboards, floor lines, scenery or cast shadows.
+
+STRICT CLEANUP RULES:
+- The background is exactly the medium gray #808080 (RGB 128,128,128) everywhere outside the characters. It is NOT white, off-white, cream or beige.
+- Flat uniform neutral gray background #808080 everywhere outside the 9 characters. No beige, cream or white background.
+- Absolutely no contact shadow, oval shadow under the feet, floor, horizon, scenery, vignette or gradient.
+- No visible grid lines, dividers, borders, labels, numbers, text, logos or UI.
+- One copy of the character per cell, no opponent, no clone, no afterimage, no motion blur, no duplicate limbs and no extra character.
+- Keep the same pixel size, black outline weight, cel shading, palette and camera scale in all poses.
+- Only small contained energy effects may appear in special moves, and they must stay inside their own cell.
+- COUNT CHECK: exactly 9 characters, 3 per row.
+- Output one square image, 1536x1536, 3 columns by 3 rows, exactly 9 characters, seed 424242.
+
+TWO REFERENCE IMAGES ARE PROVIDED.
+IMAGE 1 is the character identity and costume anchor. IMAGE 2 is a black-and-white pose reference sheet with exactly the same 3-column by 3-row layout as this batch.
+For each cell, copy the exact silhouette, limb directions, stance, torso tilt, head position and body height from the corresponding cell of IMAGE 2. IMAGE 2 overrides the text pose description if they conflict.
+Do NOT copy IMAGE 2's black background, white/gray flat color, mannequin face, clothing, outline, energy effects or rendering style. Use IMAGE 1 for the character's identity, face, hair, glasses, skin, clothing, colors and cel-shaded pixel-art rendering.
+Each generated character must occupy the same cell position and foot baseline as its silhouette in IMAGE 2. Do not add, remove or reorder characters.
