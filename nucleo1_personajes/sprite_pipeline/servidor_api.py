@@ -193,19 +193,25 @@ class ApiHandler(BaseHTTPRequestHandler):
 
     def _json(self, payload: object, status: int = 200) -> None:
         data = json.dumps(payload, ensure_ascii=False).encode("utf-8")
-        self._headers(status, "application/json; charset=utf-8", len(data))
-        self.wfile.write(data)
+        try:
+            self._headers(status, "application/json; charset=utf-8", len(data))
+            self.wfile.write(data)
+        except (BrokenPipeError, ConnectionResetError, TimeoutError):
+            pass
 
     def _file(self, path: Path) -> None:
         data = path.read_bytes()
         content_type = mimetypes.guess_type(path.name)[0] or "application/octet-stream"
-        self._headers(
-            200,
-            content_type,
-            len(data),
-            {"Cache-Control": "no-store"},
-        )
-        self.wfile.write(data)
+        try:
+            self._headers(
+                200,
+                content_type,
+                len(data),
+                {"Cache-Control": "no-store"},
+            )
+            self.wfile.write(data)
+        except (BrokenPipeError, ConnectionResetError, TimeoutError):
+            pass
 
     def _not_found(self, message: str = "No encontrado") -> None:
         self._json({"error": message}, HTTPStatus.NOT_FOUND)
@@ -391,6 +397,7 @@ class ApiHandler(BaseHTTPRequestHandler):
 
 class ApiServer(ThreadingHTTPServer):
     allow_reuse_address = True
+    daemon_threads = True
 
 
 def parse_args() -> argparse.Namespace:

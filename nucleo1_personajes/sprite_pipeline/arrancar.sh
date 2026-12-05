@@ -7,9 +7,13 @@ PY=".venv/bin/python"
 APK="android/app/build/outputs/apk/debug/app-debug.apk"
 API_PID=""
 WATCHER_PID=""
+ADB_WATCHDOG_PID=""
 
 cleanup() {
     trap - EXIT INT TERM
+    if [[ -n "$ADB_WATCHDOG_PID" ]] && kill -0 "$ADB_WATCHDOG_PID" 2>/dev/null; then
+        kill "$ADB_WATCHDOG_PID" 2>/dev/null || true
+    fi
     if [[ -n "$WATCHER_PID" ]] && kill -0 "$WATCHER_PID" 2>/dev/null; then
         kill "$WATCHER_PID" 2>/dev/null || true
     fi
@@ -65,7 +69,29 @@ fi
 "$PY" generar_sprites.py &
 WATCHER_PID=$!
 
+if command -v adb >/dev/null 2>&1; then
+    (
+        LAST_DEV=""
+        while true; do
+            DEV="$(adb devices 2>/dev/null | awk 'NR > 1 && $2 == "device" {print $1; exit}')"
+            if [[ -n "$DEV" ]]; then
+                if ! adb -s "$DEV" reverse --list 2>/dev/null | grep -q "tcp:8765"; then
+                    if adb -s "$DEV" reverse tcp:8765 tcp:8765 >/dev/null 2>&1; then
+                        echo "[adb] túnel tcp:8765 activo en $DEV"
+                    fi
+                fi
+                LAST_DEV="$DEV"
+            elif [[ -n "$LAST_DEV" ]]; then
+                echo "[adb] teléfono desconectado; esperando reconexión USB…"
+                LAST_DEV=""
+            fi
+            sleep 2
+        done
+    ) &
+    ADB_WATCHDOG_PID=$!
+fi
+
 echo ""
-echo "Backend y watcher activos. Ctrl+C para detener."
+echo "Backend, watcher y auto-reconexión USB activos. Ctrl+C para detener."
 echo "Abrí la app y enviá la foto."
 wait "$WATCHER_PID"

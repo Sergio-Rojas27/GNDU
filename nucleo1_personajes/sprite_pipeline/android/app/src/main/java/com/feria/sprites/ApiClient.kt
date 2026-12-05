@@ -3,6 +3,7 @@ package com.feria.sprites
 import android.net.Uri
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import okhttp3.ConnectionPool
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient
 import okhttp3.Request
@@ -16,10 +17,28 @@ object ApiClient {
     const val BASE_URL = "http://127.0.0.1:8765"
 
     private val client = OkHttpClient.Builder()
-        .connectTimeout(10, TimeUnit.SECONDS)
+        .connectTimeout(5, TimeUnit.SECONDS)
         .readTimeout(60, TimeUnit.SECONDS)
         .writeTimeout(30, TimeUnit.SECONDS)
+        .retryOnConnectionFailure(true)
+        .connectionPool(ConnectionPool(4, 15, TimeUnit.SECONDS))
         .build()
+
+    private val healthClient = OkHttpClient.Builder()
+        .connectTimeout(2, TimeUnit.SECONDS)
+        .readTimeout(3, TimeUnit.SECONDS)
+        .retryOnConnectionFailure(true)
+        .build()
+
+    suspend fun pingHealth(): Boolean = withContext(Dispatchers.IO) {
+        val request = Request.Builder().url("$BASE_URL/api/health").get().build()
+        try {
+            healthClient.newCall(request).execute().use { it.isSuccessful }
+        } catch (_: IOException) {
+            client.connectionPool.evictAll()
+            false
+        }
+    }
 
     suspend fun uploadPhoto(file: File, filename: String): UploadResult =
         withContext(Dispatchers.IO) {
@@ -122,13 +141,30 @@ object ApiClient {
         return "$BASE_URL/api/people/$encodedPerson/file?path=$encodedPath"
     }
 
-    private fun requestJson(request: Request): JSONObject {
-        client.newCall(request).execute().use { response ->
-            val body = response.body?.string().orEmpty()
-            if (!response.isSuccessful) {
-                throw IOException("HTTP ${response.code}: ${body.take(180)}")
+    private fun requestJson(request: Request, retries: Int = 2): JSONObject {
+        var lastError: IOException? = null
+        for (attempt in 0..retries) {
+            try {
+                client.newCall(request).execute().use { response ->
+                    val body = response.body?.string().orEmpty()
+                    if (!response.isSuccessful) {
+                        throw IOException("HTTP ${response.code}: ${body.take(180)}")
+                    }
+                    return JSONObject(body)
+                }
+            } catch (error: IOException) {
+                lastError = error
+                client.connectionPool.evictAll()
+                if (attempt < retries) {
+                    try {
+                        Thread.sleep(600L * (attempt + 1))
+                    } catch (_: InterruptedException) {
+                        Thread.currentThread().interrupt()
+                        break
+                    }
+                }
             }
-            return JSONObject(body)
         }
+        throw lastError ?: IOException("Sin respuesta del servidor.")
     }
 }

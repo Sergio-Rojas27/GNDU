@@ -36,6 +36,7 @@ data class UiState(
     val people: List<PersonResult> = emptyList(),
     val loadingPeople: Boolean = false,
     val uploading: Boolean = false,
+    val serverConnected: Boolean? = null,
     val error: String? = null,
 ) {
     val activeQueueCount: Int
@@ -53,7 +54,50 @@ class AppViewModel : ViewModel() {
 
     private var pollJob: Job? = null
     private var uploadJob: Job? = null
+    private var healthJob: Job? = null
     private var nextQueueId: Long = 1L
+
+    init {
+        startConnectionMonitor()
+    }
+
+    private fun startConnectionMonitor() {
+        healthJob?.cancel()
+        healthJob = viewModelScope.launch {
+            var wasDisconnected = false
+            while (isActive) {
+                val ok = ApiClient.pingHealth()
+                _state.update { it.copy(serverConnected = ok) }
+                if (ok && wasDisconnected) {
+                    // Al reconectar USB, reintenta automáticamente subidas fallidas.
+                    val hadUploadError = _state.value.queue.any {
+                        it.status == QueueItemStatus.ERROR && it.serverPersonId == null
+                    }
+                    if (hadUploadError) {
+                        _state.update { current ->
+                            current.copy(
+                                queue = current.queue.map { item ->
+                                    if (item.status == QueueItemStatus.ERROR && item.serverPersonId == null) {
+                                        item.copy(
+                                            status = QueueItemStatus.WAITING,
+                                            message = "Reconectado · reintentando…",
+                                            errorMessage = null,
+                                        )
+                                    } else {
+                                        item
+                                    }
+                                }
+                            )
+                        }
+                        ensureQueueUploader()
+                        ensureQueuePolling()
+                    }
+                }
+                wasDisconnected = !ok
+                delay(if (ok) 3_000 else 1_500)
+            }
+        }
+    }
 
     fun setRole(role: Role) = _state.update { it.copy(role = role) }
 
@@ -498,6 +542,7 @@ class AppViewModel : ViewModel() {
     override fun onCleared() {
         pollJob?.cancel()
         uploadJob?.cancel()
+        healthJob?.cancel()
         super.onCleared()
     }
 
