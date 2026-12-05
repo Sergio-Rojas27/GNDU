@@ -1,6 +1,7 @@
 extends Control
 
-const RUTA_MENU_PRINCIPAL: String = "res://nucleo4_interfaz/scenes/Menu_Principal.tscn"
+const RUTA_MENU_ANTERIOR: String = "res://nucleo4_interfaz/scenes/menu_seleccion_personajes.tscn"
+const RUTA_PANTALLA_VS: String = "res://nucleo4_interfaz/scenes/Pantalla_VS.tscn"
 
 var stage_catalog: Array[Dictionary] = [
 	{
@@ -146,7 +147,7 @@ func _input(event: InputEvent) -> void:
 		if MenuNavegacion.es_retroceder(event):
 			get_viewport().set_input_as_handled()
 			MenuNavegacion.sonar_boton()
-			volver_a_menu_principal()
+			volver_a_seleccion_personajes()
 			return
 		var dir_pad := MenuNavegacion.direccion_de(event)
 		var confirma := MenuNavegacion.es_confirmar(event)
@@ -175,10 +176,11 @@ func _input(event: InputEvent) -> void:
 	if not (event is InputEventKey and event.pressed and not event.echo):
 		return
 
-	# Volver al menú principal con ESC
+	# Volver a la selección de personajes con ESC
 	if event.keycode == KEY_ESCAPE:
 		get_viewport().set_input_as_handled()
-		volver_a_menu_principal()
+		MenuNavegacion.sonar_boton()
+		volver_a_seleccion_personajes()
 		return
 
 	# Bloquear flechas y Enter
@@ -225,7 +227,7 @@ func _mover_foco(paso: int) -> void:
 	if nuevo_indice >= 0 and nuevo_indice < total_botones:
 		grid_container.get_child(nuevo_indice).grab_focus()
 
-func volver_a_menu_principal() -> void:
+func volver_a_seleccion_personajes() -> void:
 	saliendo_escena = true
 	set_process_input(false)
 	
@@ -243,8 +245,8 @@ func volver_a_menu_principal() -> void:
 	fade_tween.finished.connect(func():
 		await get_tree().process_frame
 		DatosGlobales.cambiar_estado(
-			DatosGlobales.AppState.MENU_PRINCIPAL,
-			RUTA_MENU_PRINCIPAL
+			DatosGlobales.AppState.MENU_SELECCION_PERSONAJES,
+			RUTA_MENU_ANTERIOR
 		)
 	)
 
@@ -329,8 +331,45 @@ func load_stage_texture(path: String) -> Texture2D:
 func create_random_icon_texture() -> Texture2D:
 	return load_stage_texture(stage_catalog[9]["bg_path"])
 
+func emitir_evento_match_start() -> void:
+	var match_data: Dictionary = {
+		"event_name": "on_match_start",
+		"source_core": "nucleo4_interfaz",
+		"frame": 0,
+		"data": {
+			"player_1_fighter_id": DatosGlobales.p1_fighter_id,
+			"player_2_fighter_id": DatosGlobales.p2_fighter_id,
+			"stage_id": DatosGlobales.escenario_seleccionado_id,
+			"round_time": 99,
+			"rounds_to_win": 2
+		}
+	}
+	
+	print("\n==============================================")
+	print("--- EMITIENDO EVENTO GLOBAL: on_match_start ---")
+	print(JSON.stringify(match_data, "\t"))
+	print("==============================================\n")
+	
+	var bus := get_node_or_null("/root/EventBus")
+	if bus and bus.has_signal("on_match_start"):
+		bus.emit_signal("on_match_start", match_data)
+
 func cambiar_escena() -> void:
-	DatosGlobales.cambiar_estado(
-		DatosGlobales.AppState.MENU_SELECCION_PERSONAJES,
-		"res://nucleo4_interfaz/scenes/menu_seleccion_personajes.tscn"
+	set_process_input(false)
+	emitir_evento_match_start()
+	
+	var fade_rect = ColorRect.new()
+	fade_rect.set_anchors_preset(Control.PRESET_FULL_RECT)
+	fade_rect.color = Color(0, 0, 0, 0)
+	fade_rect.z_index = 4096
+	add_child(fade_rect)
+	
+	var fade_tween = create_tween()
+	fade_tween.tween_property(fade_rect, "color:a", 1.0, 0.3)
+	fade_tween.finished.connect(func():
+		await get_tree().process_frame
+		DatosGlobales.cambiar_estado(
+			DatosGlobales.AppState.PANTALLA_VS,
+			RUTA_PANTALLA_VS
+		)
 	)

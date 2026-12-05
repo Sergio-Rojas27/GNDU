@@ -89,6 +89,13 @@ const COOLDOWN_ATAQUE := 0.18
 const COOLDOWN_ATAQUE_FINAL := 0.45
 const COOLDOWN_ESPECIAL := 0.7
 
+# Escape anti-infinito contra la pared (tras 3 impactos en el borde durante un combo)
+const REBOTES_PARED_PARA_ESCAPE := 3
+const VELOCIDAD_REBOTE_PARED_X := 440.0
+const VELOCIDAD_REBOTE_PARED_Y := -440.0
+const DURACION_INVULNERABLE_REBOTE_PARED := 0.45
+const DURACION_EFECTO_REBOTE_PARED := 0.25
+
 # Pushboxes estilo Mortal Kombat
 const DISTANCIA_PUSHBOX := 150.0
 const ALTURA_PUSHBOX := 170.0
@@ -353,13 +360,35 @@ var _advertencias_animacion_emitidas: Dictionary = {}
 @onready var hurtbox_baja: Area2D = $"Hurtbox-Baja"
 @onready var hurtbox_baja_collision: CollisionShape2D = $"Hurtbox-Baja/HurtboxArea-Baja"
 
-# Hitboxes segmentadas (Alta, Media y Baja)
-@onready var hitbox_alta: Area2D = $"Hitbox-Alta"
-@onready var hitbox_alta_collision: CollisionShape2D = $"Hitbox-Alta/HitboxArea"
-@onready var hitbox_media: Area2D = $"Hitbox-Media"
-@onready var hitbox_media_collision: CollisionShape2D = $"Hitbox-Media/HitboxArea"
-@onready var hitbox_baja: Area2D = $"Hitbox-Baja"
-@onready var hitbox_baja_collision: CollisionShape2D = $"Hitbox-Baja/HitboxArea"
+# Hitboxes especializadas por ataque (registradas dinámicamente en _inicializar_hitboxes)
+const NODOS_HITBOX: Dictionary = {
+	"PUNIO": "Hitbox-Punio",
+	"PUNIO_ARRIBA": "Hitbox-Punio-Arriba",
+	"PUNIO_ABAJO": "Hitbox-Punio-Abajo",
+	"PUNIO_AIRE": "Hitbox-Punio-Aire",
+	"PATADA": "Hitbox-Patada",
+	"PATADA_ARRIBA": "Hitbox-Patada-Arriba",
+	"PATADA_ABAJO": "Hitbox-Patada-Abajo",
+	"PATADA_AIRE": "Hitbox-Patada-Aire",
+	"AGARRE": "Hitbox-Agarre",
+	"SHORYUKEN": "Hitbox-Shoryuken",
+	"TATSUMAKI": "Hitbox-Tatsumaki",
+	"EMBESTIDA": "Hitbox-Embestida",
+}
+
+const PERFILES_HITBOX: Dictionary = {
+	"COMBO_PUNIO_FIN": ["PUNIO", "PUNIO_ARRIBA"],
+	"COMBO_PATADA_ALTA": ["PATADA_ARRIBA", "PATADA"],
+	"COMBO_ABAJO_ARRIBA": ["SHORYUKEN", "PUNIO"],
+	# Alias de compatibilidad
+	"ALTO": ["PUNIO_ARRIBA"],
+	"MEDIO": ["PUNIO"],
+	"BAJO": ["PATADA_ABAJO"],
+	"ALTO_MEDIO": ["PUNIO_ARRIBA", "PUNIO"],
+	"MEDIO_BAJO": ["PATADA", "PATADA_ABAJO"],
+}
+
+var _hitboxes_registradas: Dictionary = {}
 
 var estado_actual: String = "reposo"
 var current_hp: float = 100.0
@@ -411,6 +440,15 @@ var _ataque_aereo_usado: bool = false
 var _castigo_shoryuken_pendiente: bool = false
 var _golpe_conectado_en_ataque: bool = false
 
+# Control de rebotes contra la pared (anti-infinito en esquina)
+var _rebotes_pared_combo: int = 0
+var _ultimo_lado_pared: int = 0
+var _toque_pared_registrado_en_golpe: bool = false
+var _en_rebote_escape_pared: bool = false
+var _tiempo_invulnerable_rebote: float = 0.0
+var _tiempo_efecto_rebote_pared: float = 0.0
+var _lado_efecto_rebote_pared: float = 1.0
+
 # Contador de combo (golpes seguidos mientras el rival sigue en stun)
 var combo_actual: int = 0
 var combo_label: Label
@@ -460,12 +498,9 @@ func _ready() -> void:
 	current_hp = max_hp
 	collision_layer = CAPA_JUGADOR
 	collision_mask = MASCARA_MUNDO
+	_inicializar_hitboxes()
 	desactivar_todas_hitboxes()
 	_actualizar_hurtbox()
-	
-	if hitbox_alta: hitbox_alta.area_entered.connect(_on_hitbox_area_entered)
-	if hitbox_media: hitbox_media.area_entered.connect(_on_hitbox_area_entered)
-	if hitbox_baja: hitbox_baja.area_entered.connect(_on_hitbox_area_entered)
 	
 	if sprite:
 		sprite.frame_changed.connect(_on_sprite_frame_changed)
@@ -1150,29 +1185,83 @@ func _cargar_sprites_personaje() -> void:
 		sprite.sprite_frames = nuevo_frames
 		_ajustar_escala_y_posicion_visual(nuevo_frames)
 
-func desactivar_todas_hitboxes() -> void:
-	if hitbox_alta_collision: hitbox_alta_collision.set_deferred("disabled", true)
-	if hitbox_media_collision: hitbox_media_collision.set_deferred("disabled", true)
-	if hitbox_baja_collision: hitbox_baja_collision.set_deferred("disabled", true)
+func _inicializar_hitboxes() -> void:
+	_hitboxes_registradas.clear()
+	for clave in NODOS_HITBOX.keys():
+		var nombre_nodo: String = NODOS_HITBOX[clave]
+		var area := get_node_or_null(nombre_nodo) as Area2D
+		if area == null:
+			continue
+		var col := area.get_node_or_null("HitboxArea") as CollisionShape2D
+		if col == null:
+			continue
+		_hitboxes_registradas[clave] = [area, col]
+		if not area.area_entered.is_connected(_on_hitbox_area_entered):
+			area.area_entered.connect(_on_hitbox_area_entered)
 
-func activar_hitbox(altura: String) -> void:
+func _aplicar_direccion_hitboxes(dir_x: float) -> void:
+	for par in _hitboxes_registradas.values():
+		var area: Area2D = par[0]
+		if area:
+			area.scale.x = dir_x
+
+func desactivar_todas_hitboxes() -> void:
+	for par in _hitboxes_registradas.values():
+		var col: CollisionShape2D = par[1]
+		if col:
+			col.set_deferred("disabled", true)
+
+func activar_hitbox(tipo: String) -> void:
 	desactivar_todas_hitboxes()
-	match altura:
-		"ALTO":
-			if hitbox_alta_collision: hitbox_alta_collision.set_deferred("disabled", false)
-		"MEDIO":
-			if hitbox_media_collision: hitbox_media_collision.set_deferred("disabled", false)
-		"BAJO":
-			if hitbox_baja_collision: hitbox_baja_collision.set_deferred("disabled", false)
-		"ALTO_MEDIO":
-			if hitbox_alta_collision: hitbox_alta_collision.set_deferred("disabled", false)
-			if hitbox_media_collision: hitbox_media_collision.set_deferred("disabled", false)
-		"MEDIO_BAJO":
-			if hitbox_media_collision: hitbox_media_collision.set_deferred("disabled", false)
-			if hitbox_baja_collision: hitbox_baja_collision.set_deferred("disabled", false)
+	var claves: Array = []
+	if PERFILES_HITBOX.has(tipo):
+		claves = PERFILES_HITBOX[tipo]
+	elif _hitboxes_registradas.has(tipo):
+		claves = [tipo]
+	for clave in claves:
+		if _hitboxes_registradas.has(clave):
+			var col: CollisionShape2D = _hitboxes_registradas[clave][1]
+			if col:
+				col.set_deferred("disabled", false)
+
+func _hitbox_para_estado(estado: String) -> String:
+	match estado:
+		"ataque_golpe":
+			return "PUNIO"
+		"ataque_punio_arriba", "ataque_combo_punio_2":
+			return "PUNIO_ARRIBA"
+		"ataque_combo_punio_3", "ataque_combo_aba_3":
+			return "COMBO_PUNIO_FIN"
+		"ataque_punio_abajo":
+			return "PUNIO_ABAJO"
+		"ataque_aire_punio":
+			return "PUNIO_AIRE"
+		"ataque_patada", "ataque_combo_patada_2", "ataque_combo_patada_3":
+			return "PATADA"
+		"ataque_patada_arriba":
+			return "PATADA_ARRIBA"
+		"ataque_combo_aab_3":
+			return "COMBO_PATADA_ALTA"
+		"ataque_patada_abajo", "ataque_combo_aba_2":
+			return "PATADA_ABAJO"
+		"ataque_aire_patada":
+			return "PATADA_AIRE"
+		"intentar_agarre":
+			return "AGARRE"
+		"ataque_especial":
+			return "SHORYUKEN"
+		"ataque_abajo_arriba":
+			return "COMBO_ABAJO_ARRIBA"
+		"ataque_tatsumaki":
+			return "TATSUMAKI"
+		"ataque_embestida":
+			return "EMBESTIDA"
+		"ataque_doble_patada":
+			return "COMBO_PATADA_ALTA" if _fase_doble_patada <= 1 else "PATADA_AIRE"
+	return "PUNIO"
 
 func _actualizar_hurtbox() -> void:
-	if estado_actual in ["derrota", "en_suelo"]:
+	if estado_actual in ["derrota", "en_suelo"] or _tiempo_invulnerable_rebote > 0.0:
 		if hurtbox_estandar_collision: hurtbox_estandar_collision.disabled = true
 		if hurtbox_baja_collision: hurtbox_baja_collision.disabled = true
 		return
@@ -1538,9 +1627,10 @@ func _iniciar_ataque_especial(mirando_derecha: bool) -> void:
 	_castigo_shoryuken_pendiente = true
 	_reset_combo()
 	var direccion := 1.0 if mirando_derecha else -1.0
+	_aplicar_direccion_hitboxes(direccion)
 	velocity = Vector2(IMPULSO_ESPECIAL_X * direccion, IMPULSO_ESPECIAL_Y)
 	actualizar_animacion("Shoryuken")
-	activar_hitbox("ALTO")
+	activar_hitbox("SHORYUKEN")
 	_sfx("ascending_special")
 
 # --- ABAJO DERECHA + B: DOBLE PATADA HACIA ARRIBA ---
@@ -1549,11 +1639,12 @@ func _iniciar_ataque_doble_patada(mirando_derecha: bool) -> void:
 	_golpe_conectado_en_ataque = false
 	_reset_combo()
 	_direccion_doble_patada = 1.0 if mirando_derecha else -1.0
+	_aplicar_direccion_hitboxes(_direccion_doble_patada)
 	_tiempo_doble_patada = _duracion_doble_patada_final
 	_fase_doble_patada = 1
 	velocity = Vector2(_direccion_doble_patada * 160.0, -270.0)
 	actualizar_animacion("Patada_Arriba", true)
-	activar_hitbox("ALTO_MEDIO")
+	activar_hitbox("COMBO_PATADA_ALTA")
 	_sfx("kick")
 
 func _procesar_ataque_doble_patada(delta: float) -> void:
@@ -1563,7 +1654,7 @@ func _procesar_ataque_doble_patada(delta: float) -> void:
 		_golpe_conectado_en_ataque = false
 		velocity = Vector2(_direccion_doble_patada * 120.0, -340.0)
 		actualizar_animacion("Patada_Aire", true)
-		activar_hitbox("ALTO_MEDIO")
+		activar_hitbox("PATADA_AIRE")
 	if not is_on_floor():
 		velocity += get_gravity() * delta
 	velocity.x = move_toward(velocity.x, 0.0, 260.0 * delta)
@@ -1584,10 +1675,11 @@ func _iniciar_ataque_embestida(mirando_derecha: bool) -> void:
 	_golpe_conectado_en_ataque = false
 	_reset_combo()
 	_direccion_embestida = 1.0 if mirando_derecha else -1.0
+	_aplicar_direccion_hitboxes(_direccion_embestida)
 	_tiempo_embestida = _duracion_embestida_final
 	velocity = Vector2(_direccion_embestida * VELOCIDAD_EMBESTIDA, 0.0)
 	actualizar_animacion("Dash_Adelante", true)
-	activar_hitbox("ALTO_MEDIO")
+	activar_hitbox("EMBESTIDA")
 	_sfx("kick")
 
 func _procesar_ataque_embestida(delta: float) -> void:
@@ -1620,11 +1712,12 @@ func _iniciar_ataque_abajo_arriba(mirando_derecha: bool) -> void:
 	_ataque_aereo_usado = false
 	_reset_combo()
 	_direccion_abajo_arriba = 1.0 if mirando_derecha else -1.0
+	_aplicar_direccion_hitboxes(_direccion_abajo_arriba)
 	_tiempo_abajo_arriba = 0.0
 	_retroceso_abajo_arriba_aplicado = false
 	velocity = Vector2.ZERO
 	actualizar_animacion("Shoryuken", true)
-	activar_hitbox("ALTO_MEDIO")
+	activar_hitbox("COMBO_ABAJO_ARRIBA")
 	_sfx("ascending_special")
 
 func _aplicar_retroceso_abajo_arriba() -> void:
@@ -1663,7 +1756,7 @@ func _intentar_ataque_aereo() -> bool:
 		_reset_combo()
 		estado_actual = "ataque_aire_punio"
 		actualizar_animacion("Punio_Aire", true)
-		activar_hitbox("MEDIO")
+		activar_hitbox("PUNIO_AIRE")
 		_sfx("punch")
 		return true
 	elif input_nucleo2["kick"]:
@@ -1672,7 +1765,7 @@ func _intentar_ataque_aereo() -> bool:
 		_reset_combo()
 		estado_actual = "ataque_aire_patada"
 		actualizar_animacion("Patada_Aire", true)
-		activar_hitbox("BAJO")
+		activar_hitbox("PATADA_AIRE")
 		_sfx("kick")
 		return true
 	return false
@@ -1744,10 +1837,11 @@ func _iniciar_ataque_tatsumaki(mirando_derecha: bool) -> void:
 	_golpe_conectado_en_ataque = false
 	_reset_combo()
 	_direccion_tatsumaki = 1.0 if mirando_derecha else -1.0
+	_aplicar_direccion_hitboxes(_direccion_tatsumaki)
 	_tiempo_tatsumaki = _duracion_tatsumaki_final
 	velocity = Vector2(_direccion_tatsumaki * VELOCIDAD_TATSUMAKI, 0.0)
 	actualizar_animacion("Tatsumaki")
-	activar_hitbox("MEDIO")
+	activar_hitbox("TATSUMAKI")
 	_sfx("spin_special")
 
 func _procesar_ataque_tatsumaki(delta: float) -> void:
@@ -1804,39 +1898,31 @@ func _iniciar_combo(tipo: String, secuencia_forzada: String = "") -> void:
 		"A":
 			estado_actual = "ataque_golpe"
 			actualizar_animacion("Golpear", true)
-			activar_hitbox("MEDIO")
 		"AA":
 			estado_actual = "ataque_combo_punio_2"
 			actualizar_animacion("Punio_Arriba", true)
-			activar_hitbox("ALTO_MEDIO")
 		"AAA":
 			estado_actual = "ataque_combo_punio_3"
 			actualizar_animacion("Golpear", true)
-			activar_hitbox("ALTO_MEDIO")
 		"AB":
 			estado_actual = "ataque_combo_aba_2"
 			actualizar_animacion("Patada_Abajo", true)
-			activar_hitbox("MEDIO_BAJO")
 		"ABA":
 			estado_actual = "ataque_combo_aba_3"
 			actualizar_animacion("Golpear", true)
-			activar_hitbox("ALTO_MEDIO")
 		"AAB":
 			estado_actual = "ataque_combo_aab_3"
 			actualizar_animacion("Patada_Arriba", true)
-			activar_hitbox("ALTO_MEDIO")
 		"B":
 			estado_actual = "ataque_patada"
 			actualizar_animacion("Patada", true)
-			activar_hitbox("MEDIO")
 		"BB":
 			estado_actual = "ataque_combo_patada_2"
 			actualizar_animacion("Patada", true)
-			activar_hitbox("MEDIO")
 		"BBB":
 			estado_actual = "ataque_combo_patada_3"
 			actualizar_animacion("Patada", true)
-			activar_hitbox("MEDIO")
+	activar_hitbox(_hitbox_para_estado(estado_actual))
 	_sfx_inicio_ataque()
 
 func _intentar_encadenar_combo() -> bool:
@@ -1933,6 +2019,10 @@ func _physics_process(delta: float) -> void:
 		_tiempo_retroceso_bloqueo = maxf(0.0, _tiempo_retroceso_bloqueo - delta)
 	if _tiempo_efecto_bloqueo > 0.0:
 		_tiempo_efecto_bloqueo = maxf(0.0, _tiempo_efecto_bloqueo - delta)
+	if _tiempo_invulnerable_rebote > 0.0:
+		_tiempo_invulnerable_rebote = maxf(0.0, _tiempo_invulnerable_rebote - delta)
+	if _tiempo_efecto_rebote_pared > 0.0:
+		_tiempo_efecto_rebote_pared = maxf(0.0, _tiempo_efecto_rebote_pared - delta)
 
 	_actualizar_efectos_visuales()
 	_actualizar_sfx_stun()
@@ -1958,9 +2048,7 @@ func _physics_process(delta: float) -> void:
 	]:
 		sprite.flip_h = not mirando_derecha
 		var dir_x = 1.0 if mirando_derecha else -1.0
-		if hitbox_alta: hitbox_alta.scale.x = dir_x
-		if hitbox_media: hitbox_media.scale.x = dir_x
-		if hitbox_baja: hitbox_baja.scale.x = dir_x
+		_aplicar_direccion_hitboxes(dir_x)
 	# 2. ESTADOS RESTRICTIVOS
 	if estado_actual == "agarrado":
 		_tiempo_agarrado += delta
@@ -1981,6 +2069,11 @@ func _physics_process(delta: float) -> void:
 			if estado_actual == "dano":
 				_tiempo_stun = max(0.15, _tiempo_stun - delta)
 		else:
+			if _en_rebote_escape_pared and velocity.y >= 0.0:
+				_en_rebote_escape_pared = false
+				_tiempo_invulnerable_rebote = 0.0
+				if estado_actual == "dano":
+					_tiempo_stun = minf(_tiempo_stun, 0.08)
 			if estado_actual == "dano" and _rebote_suave_pendiente and velocity.y >= 0.0:
 				_rebote_suave_pendiente = false
 				velocity.y = -195.0
@@ -1993,17 +2086,26 @@ func _physics_process(delta: float) -> void:
 						actualizar_animacion("Stun", true)
 					if _tiempo_stun <= 0.0:
 						_en_mareo = false
+						_reset_rebotes_pared()
 						estado_actual = "agachado" if input_nucleo2["move_y"] == -1 else "reposo"
 						actualizar_animacion("Agachado" if input_nucleo2["move_y"] == -1 else "Reposo")
 						_actualizar_contador_combo()
 
 		# Si un golpe acerca al jugador hacia el rival, evitar que lo atraviese
-		if estado_actual == "dano" and rival and is_instance_valid(rival):
+		# (excepto durante el rebote de escape de pared para permitirle salir de la esquina)
+		if estado_actual == "dano" and not _en_rebote_escape_pared and rival and is_instance_valid(rival):
 			var dist_al_rival := rival.global_position.x - global_position.x
 			if absf(dist_al_rival) < 95.0 and velocity.x * dist_al_rival > 0.0:
 				velocity.x = 0.0
 		
+		var vel_x_antes := velocity.x
 		move_and_slide()
+		if is_on_wall() and _debe_contar_impacto_pared(vel_x_antes):
+			var normal_pared_x := get_wall_normal().x
+			if normal_pared_x > 0.5 and vel_x_antes < -10.0:
+				_registrar_impacto_pared(1.0)
+			elif normal_pared_x < -0.5 and vel_x_antes > 10.0:
+				_registrar_impacto_pared(-1.0)
 		_aplicar_limites_camara()
 		_resolver_pushbox()
 		
@@ -2190,7 +2292,7 @@ func _physics_process(delta: float) -> void:
 				_golpe_conectado_en_ataque = false
 				estado_actual = "ataque_patada_abajo"
 				actualizar_animacion("Patada_Abajo", true)
-				activar_hitbox("BAJO")
+				activar_hitbox("PATADA_ABAJO")
 				_sfx("kick")
 			else:
 				estado_actual = "agachado"
@@ -2428,23 +2530,8 @@ func _on_sprite_frame_changed() -> void:
 	var total_frames := sprite.sprite_frames.get_frame_count(sprite.animation) if sprite.sprite_frames else 1
 	var ultimo_frame_activo := maxi(1, int(ceil(float(total_frames) * 0.6)) - 1)
 	if sprite.frame >= 1 and sprite.frame <= ultimo_frame_activo and not _golpe_conectado_en_ataque:
-		match estado_actual:
-			"ataque_golpe", "ataque_patada", "ataque_combo_patada_2", "ataque_combo_patada_3":
-				activar_hitbox("MEDIO")
-			"ataque_combo_punio_2", "ataque_combo_punio_3", "ataque_combo_aba_3", "ataque_combo_aab_3":
-				activar_hitbox("ALTO_MEDIO")
-			"ataque_combo_aba_2":
-				activar_hitbox("MEDIO_BAJO")
-			"ataque_punio_arriba", "ataque_patada_arriba":
-				activar_hitbox("ALTO")
-			"ataque_punio_abajo", "ataque_patada_abajo":
-				activar_hitbox("BAJO")
-			"ataque_aire_punio":
-				activar_hitbox("MEDIO")
-			"ataque_aire_patada":
-				activar_hitbox("BAJO")
-			"intentar_agarre":
-				activar_hitbox("MEDIO")
+		if estado_actual.begins_with("ataque_") or estado_actual == "intentar_agarre":
+			activar_hitbox(_hitbox_para_estado(estado_actual))
 	elif sprite.frame > ultimo_frame_activo:
 		# En fotogramas finales de recuperación, apagar hitboxes
 		if estado_actual.begins_with("ataque_") or estado_actual == "intentar_agarre":
@@ -2510,11 +2597,7 @@ func _verificar_colision_hitboxes_activas() -> void:
 		return
 	if not (estado_actual.begins_with("ataque_") or estado_actual == "intentar_agarre"):
 		return
-	for par in [
-		[hitbox_alta, hitbox_alta_collision],
-		[hitbox_media, hitbox_media_collision],
-		[hitbox_baja, hitbox_baja_collision],
-	]:
+	for par in _hitboxes_registradas.values():
 		var area: Area2D = par[0]
 		var col: CollisionShape2D = par[1]
 		if area and col and not col.disabled:
@@ -2603,6 +2686,8 @@ func _liberar_rival_agarrado() -> void:
 func recibir_ataque(cantidad: float, empuje: Vector2, atacante_id: int, altura: String, es_agarre: bool) -> void:
 	if estado_actual in ["derrota", "en_suelo", "agarrado"]:
 		return
+	if _tiempo_invulnerable_rebote > 0.0:
+		return
 	if es_agarre and (not is_on_floor() or estado_actual in ["lanzado", "caida_rebote"]):
 		return
 
@@ -2610,6 +2695,7 @@ func recibir_ataque(cantidad: float, empuje: Vector2, atacante_id: int, altura: 
 		_liberar_rival_agarrado()
 
 	var estaba_en_stun := (estado_actual == "dano")
+	var en_combo_recibido := estado_actual in ["dano", "lanzado", "caida_rebote"]
 	_castigo_shoryuken_pendiente = false
 	reiniciar_contador_combo()
 	_reset_combo()
@@ -2617,6 +2703,7 @@ func recibir_ataque(cantidad: float, empuje: Vector2, atacante_id: int, altura: 
 	if es_agarre:
 		_en_mareo = false
 		_rebote_suave_pendiente = false
+		_reset_rebotes_pared()
 		_tiempo_agarrado = 0.0
 		estado_actual = "agarrado"
 		velocity = Vector2.ZERO
@@ -2636,6 +2723,7 @@ func recibir_ataque(cantidad: float, empuje: Vector2, atacante_id: int, altura: 
 	desactivar_todas_hitboxes()
 
 	if fue_bloqueado:
+		_reset_rebotes_pared()
 		var danio_bloqueo := DANIO_BLOQUEO
 		current_hp = maxf(0.0, current_hp - danio_bloqueo)
 		var dir_retroceso := -1.0 if (rival and global_position.x < rival.global_position.x) else (1.0 if rival else signf(empuje.x))
@@ -2657,6 +2745,11 @@ func recibir_ataque(cantidad: float, empuje: Vector2, atacante_id: int, altura: 
 			imprimir_evento_combate("KO", atacante_id, player_id, danio_bloqueo, 0)
 			actualizar_animacion("Tumbar")
 	else:
+		if not en_combo_recibido:
+			_rebotes_pared_combo = 0
+			_ultimo_lado_pared = 0
+		_toque_pared_registrado_en_golpe = false
+		_en_rebote_escape_pared = false
 		var danio_aplicado := clampf(float(cantidad), DANIO_MINIMO * 0.5, DANIO_MAXIMO)
 		current_hp = maxf(0.0, current_hp - danio_aplicado)
 		estado_actual = "dano"
@@ -2704,6 +2797,12 @@ func ser_lanzado(fuerza_vector: Vector2, danio_recibido: float = DANIO_LANZAMIEN
 	if estado_actual == "agarrando" or rival_agarrado != null:
 		_liberar_rival_agarrado()
 	var estaba_en_stun := (estado_actual == "dano")
+	var en_combo_recibido := estado_actual in ["dano", "lanzado", "caida_rebote"]
+	if not en_combo_recibido:
+		_rebotes_pared_combo = 0
+		_ultimo_lado_pared = 0
+	_toque_pared_registrado_en_golpe = false
+	_en_rebote_escape_pared = false
 	estado_actual = "lanzado"
 	_tiempo_stun = 0.0
 	_en_mareo = false
@@ -2744,6 +2843,7 @@ func _seguridad_levantarse(numero_lanzamiento: int) -> void:
 
 func _iniciar_levantarse_del_suelo() -> void:
 	rebotes_restantes = 0
+	_reset_rebotes_pared()
 	estado_actual = "en_suelo"
 	velocity = Vector2.ZERO
 	desactivar_todas_hitboxes()
@@ -2833,11 +2933,57 @@ func _aplicar_limites_camara() -> void:
 	if global_position.x < limite_izq:
 		global_position.x = limite_izq
 		if velocity.x < 0:
-			velocity.x = 0
+			if not (_debe_contar_impacto_pared(velocity.x) and _registrar_impacto_pared(1.0)):
+				velocity.x = 0
 	elif global_position.x > limite_der:
 		global_position.x = limite_der
 		if velocity.x > 0:
-			velocity.x = 0
+			if not (_debe_contar_impacto_pared(velocity.x) and _registrar_impacto_pared(-1.0)):
+				velocity.x = 0
+
+func _reset_rebotes_pared() -> void:
+	_rebotes_pared_combo = 0
+	_ultimo_lado_pared = 0
+	_toque_pared_registrado_en_golpe = false
+	_en_rebote_escape_pared = false
+
+func _debe_contar_impacto_pared(vel_x: float) -> bool:
+	if current_hp <= 0.0:
+		return false
+	if estado_actual not in ["dano", "lanzado", "caida_rebote"]:
+		return false
+	if _en_rebote_escape_pared or _toque_pared_registrado_en_golpe:
+		return false
+	return absf(vel_x) > 10.0
+
+func _registrar_impacto_pared(dir_escape: float) -> bool:
+	var lado_pared: int = -1 if dir_escape > 0.0 else 1
+	_toque_pared_registrado_en_golpe = true
+	if _ultimo_lado_pared != 0 and _ultimo_lado_pared != lado_pared:
+		_rebotes_pared_combo = 1
+	else:
+		_rebotes_pared_combo += 1
+	_ultimo_lado_pared = lado_pared
+
+	if _rebotes_pared_combo >= REBOTES_PARED_PARA_ESCAPE:
+		_ejecutar_rebote_escape_pared(dir_escape)
+		return true
+	return false
+
+func _ejecutar_rebote_escape_pared(dir_escape: float) -> void:
+	_rebotes_pared_combo = 0
+	_ultimo_lado_pared = 0
+	_en_rebote_escape_pared = true
+	_tiempo_invulnerable_rebote = DURACION_INVULNERABLE_REBOTE_PARED
+	_tiempo_efecto_rebote_pared = DURACION_EFECTO_REBOTE_PARED
+	_lado_efecto_rebote_pared = -dir_escape
+	_rebote_suave_pendiente = false
+	_en_mareo = false
+	_tiempo_stun = minf(_tiempo_stun, 0.25)
+	velocity.x = dir_escape * VELOCIDAD_REBOTE_PARED_X
+	velocity.y = minf(velocity.y, VELOCIDAD_REBOTE_PARED_Y)
+	global_position.x += dir_escape * 8.0
+	_sfx("landing")
 
 func liberar_agarre() -> void:
 	_tiempo_agarrado = 0.0
@@ -3009,6 +3155,9 @@ func reiniciar_para_round(posicion_inicial: Vector2) -> void:
 	_ataque_aereo_usado = false
 	_castigo_shoryuken_pendiente = false
 	_golpe_conectado_en_ataque = false
+	_reset_rebotes_pared()
+	_tiempo_invulnerable_rebote = 0.0
+	_tiempo_efecto_rebote_pared = 0.0
 	_reset_combo()
 	reiniciar_contador_combo()
 	for accion in _buffers_entrada.keys():
@@ -3032,6 +3181,8 @@ func _actualizar_efectos_visuales() -> void:
 		if _tiempo_efecto_bloqueo > 0.0:
 			var t := _tiempo_efecto_bloqueo / DURACION_RETROCESO_BLOQUEO
 			sprite.modulate = Color(1.0 - 0.35 * t, 1.0 - 0.05 * t, 1.0 + 0.35 * t, 1.0)
+		elif _tiempo_invulnerable_rebote > 0.0:
+			sprite.modulate = Color(1.22, 1.25, 1.35, 0.85)
 		elif _en_mareo and estado_actual == "dano" and _tiempo_stun > 0.0:
 			var pulso := 0.5 + 0.5 * sin(float(Time.get_ticks_msec()) * 0.018)
 			sprite.modulate = Color(1.0, 0.92 + 0.08 * pulso, 0.45 + 0.35 * pulso, 1.0)
@@ -3052,6 +3203,16 @@ func _on_fx_overlay_draw() -> void:
 		var ang_base := 0.0 if dir_mirada > 0.0 else PI
 		fx_overlay.draw_arc(centro, radio, ang_base - 1.15, ang_base + 1.15, 20, Color(0.45, 0.88, 1.0, alpha), 4.0)
 		fx_overlay.draw_arc(centro, radio * 0.72, ang_base - 0.85, ang_base + 0.85, 16, Color(0.85, 0.97, 1.0, alpha * 0.85), 2.5)
+
+	# Efecto visual de rebote contra la pared al escapar de una esquina
+	if _tiempo_efecto_rebote_pared > 0.0:
+		var progreso_pared := 1.0 - (_tiempo_efecto_rebote_pared / DURACION_EFECTO_REBOTE_PARED)
+		var alpha_pared := (1.0 - progreso_pared) * 0.9
+		var centro_pared := Vector2(46.0 * _lado_efecto_rebote_pared, -30.0)
+		var radio_pared := 34.0 + progreso_pared * 44.0
+		var ang_pared := PI if _lado_efecto_rebote_pared > 0.0 else 0.0
+		fx_overlay.draw_arc(centro_pared, radio_pared, ang_pared - 1.25, ang_pared + 1.25, 22, Color(1.0, 0.78, 0.35, alpha_pared), 5.0)
+		fx_overlay.draw_arc(centro_pared, radio_pared * 0.68, ang_pared - 0.95, ang_pared + 0.95, 16, Color(1.0, 0.96, 0.8, alpha_pared), 3.0)
 
 	# Efecto visual de mareo al romper guardia con la embestida
 	if _en_mareo and estado_actual == "dano" and _tiempo_stun > 0.0:
@@ -3077,12 +3238,10 @@ func _on_debug_overlay_draw() -> void:
 		_dibujar_forma_rect(hurtbox_baja_collision, Color(0.0, 0.85, 0.25, 0.25), Color(0.0, 1.0, 0.35, 0.95))
 		
 	# 3. Hitboxes activas (Rojo semitransparente)
-	if hitbox_alta_collision and not hitbox_alta_collision.disabled:
-		_dibujar_forma_rect(hitbox_alta_collision, Color(1.0, 0.1, 0.1, 0.35), Color(1.0, 0.2, 0.2, 0.95))
-	if hitbox_media_collision and not hitbox_media_collision.disabled:
-		_dibujar_forma_rect(hitbox_media_collision, Color(1.0, 0.1, 0.1, 0.35), Color(1.0, 0.2, 0.2, 0.95))
-	if hitbox_baja_collision and not hitbox_baja_collision.disabled:
-		_dibujar_forma_rect(hitbox_baja_collision, Color(1.0, 0.1, 0.1, 0.35), Color(1.0, 0.2, 0.2, 0.95))
+	for par in _hitboxes_registradas.values():
+		var col: CollisionShape2D = par[1]
+		if col and not col.disabled:
+			_dibujar_forma_rect(col, Color(1.0, 0.1, 0.1, 0.35), Color(1.0, 0.2, 0.2, 0.95))
 
 func _dibujar_forma_rect(col: CollisionShape2D, color_relleno: Color, color_borde: Color) -> void:
 	if not col or not col.shape or not debug_overlay:

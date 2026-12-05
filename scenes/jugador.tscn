@@ -650,19 +650,46 @@ animations = [{
 }]
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_nyj2t"]
-size = Vector2(150, 247.75)
+size = Vector2(136, 320)
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_yf5fn"]
-size = Vector2(150, 121.5)
+size = Vector2(140, 206)
 
-[sub_resource type="RectangleShape2D" id="RectangleShape2D_ukvfq"]
-size = Vector2(150, 180)
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_hb_punio"]
+size = Vector2(128, 72)
 
-[sub_resource type="RectangleShape2D" id="RectangleShape2D_67qoh"]
-size = Vector2(114.75, 89)
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_hb_punio_arriba"]
+size = Vector2(144, 138)
 
-[sub_resource type="RectangleShape2D" id="RectangleShape2D_57qmd"]
-size = Vector2(160, 86)
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_hb_punio_abajo"]
+size = Vector2(132, 88)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_hb_punio_aire"]
+size = Vector2(128, 88)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_hb_patada"]
+size = Vector2(140, 70)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_hb_patada_arriba"]
+size = Vector2(136, 130)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_hb_patada_abajo"]
+size = Vector2(146, 72)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_hb_patada_aire"]
+size = Vector2(134, 112)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_hb_agarre"]
+size = Vector2(108, 108)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_hb_shoryuken"]
+size = Vector2(136, 206)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_hb_tatsumaki"]
+size = Vector2(220, 94)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_hb_embestida"]
+size = Vector2(136, 144)
 
 [node name="Jugador" type="CharacterBody2D" unique_id=655716964]
 script = ExtResource("1_h4r5d")
@@ -700,36 +727,97 @@ animation = &"Reposo"
 [node name="Hurtbox-Estandar" type="Area2D" parent="." unique_id=283507046]
 
 [node name="HurtboxArea" type="CollisionShape2D" parent="Hurtbox-Estandar" unique_id=1859270240]
-position = Vector2(0.99999046, 1.125)
-rotation = -3.1415925
+position = Vector2(0, -35)
 shape = SubResource("RectangleShape2D_nyj2t")
 debug_color = Color(0.9843137, 0, 0.33333334, 0.101960786)
 
 [node name="Hurtbox-Baja" type="Area2D" parent="." unique_id=1390999714]
 
 [node name="HurtboxArea-Baja" type="CollisionShape2D" parent="Hurtbox-Baja" unique_id=482358598]
-position = Vector2(0, 64)
-rotation = -3.1415925
+position = Vector2(0, 22)
 shape = SubResource("RectangleShape2D_yf5fn")
 debug_color = Color(0.9843137, 0, 0.33333334, 0.101960786)
 
-[node name="Hitbox-Alta" type="Area2D" parent="." unique_id=1655027874]
+[node name="Hitbox-Punio" type="Area2D" parent="."]
 
-[node name="HitboxArea" type="CollisionShape2D" parent="Hitbox-Alta" unique_id=4613849]
-position = Vector2(74, -125)
-shape = SubResource("RectangleShape2D_ukvfq")
+[node name="HitboxArea" type="CollisionShape2D" parent="Hitbox-Punio"]
+position = Vector2(82, -118)
+shape = SubResource("RectangleShape2D_hb_punio")
 debug_color = Color(0, 0.5596874, 0.8895528, 0.41960785)
 
-[node name="Hitbox-Media" type="Area2D" parent="." unique_id=1512885188]
+[node name="Hitbox-Punio-Arriba" type="Area2D" parent="."]
 
-[node name="HitboxArea" type="CollisionShape2D" parent="Hitbox-Media" unique_id=558772888]
-position = Vector2(127, -58)
-shape = SubResource("RectangleShape2D_67qoh")
-debug_color = Color(0, 0.5596874, 0.8895528, 0.41960785)
+[node name="HitboxArea" type="CollisionShape2D" parent="Hitbox-Punio-Arriba"]
+position = Vector2(64, -158)
+shape = SubResource("RectangleShape2D_hb_punio_arriba")
+debug_color = Color(0.15, 0.65, 0.95, 0.41960785)
 
-[node name="Hitbox-Baja" type="Area2D" parent="." unique_id=1859240033]
+[node name="Hitbox-Punio-Abajo" type="Area2D" parent="."]
 
-[node name="HitboxArea" type="CollisionShape2D" parent="Hitbox-Baja" unique_id=503595862]
-position = Vector2(60, 89)
-shape = SubResource("RectangleShape2D_57qmd")
-debug_color = Color(0, 0.5596874, 0.8895528, 0.41960785)
+[node name="HitboxArea" type="CollisionShape2D" parent="Hitbox-Punio-Abajo"]
+position = Vector2(82, -62)
+shape = SubResource("RectangleShape2D_hb_punio_abajo")
+debug_color = Color(0, 0.48, 0.85, 0.41960785)
+
+[node name="Hitbox-Punio-Aire" type="Area2D" parent="."]
+
+[node name="HitboxArea" type="CollisionShape2D" parent="Hitbox-Punio-Aire"]
+position = Vector2(82, -104)
+shape = SubResource("RectangleShape2D_hb_punio_aire")
+debug_color = Color(0.2, 0.7, 1.0, 0.41960785)
+
+[node name="Hitbox-Patada" type="Area2D" parent="."]
+
+[node name="HitboxArea" type="CollisionShape2D" parent="Hitbox-Patada"]
+position = Vector2(92, -56)
+shape = SubResource("RectangleShape2D_hb_patada")
+debug_color = Color(0.95, 0.55, 0.1, 0.41960785)
+
+[node name="Hitbox-Patada-Arriba" type="Area2D" parent="."]
+
+[node name="HitboxArea" type="CollisionShape2D" parent="Hitbox-Patada-Arriba"]
+position = Vector2(80, -138)
+shape = SubResource("RectangleShape2D_hb_patada_arriba")
+debug_color = Color(1.0, 0.65, 0.15, 0.41960785)
+
+[node name="Hitbox-Patada-Abajo" type="Area2D" parent="."]
+
+[node name="HitboxArea" type="CollisionShape2D" parent="Hitbox-Patada-Abajo"]
+position = Vector2(84, 82)
+shape = SubResource("RectangleShape2D_hb_patada_abajo")
+debug_color = Color(0.88, 0.42, 0.08, 0.41960785)
+
+[node name="Hitbox-Patada-Aire" type="Area2D" parent="."]
+
+[node name="HitboxArea" type="CollisionShape2D" parent="Hitbox-Patada-Aire"]
+position = Vector2(78, -58)
+shape = SubResource("RectangleShape2D_hb_patada_aire")
+debug_color = Color(1.0, 0.72, 0.25, 0.41960785)
+
+[node name="Hitbox-Agarre" type="Area2D" parent="."]
+
+[node name="HitboxArea" type="CollisionShape2D" parent="Hitbox-Agarre"]
+position = Vector2(66, -76)
+shape = SubResource("RectangleShape2D_hb_agarre")
+debug_color = Color(0.75, 0.25, 0.95, 0.41960785)
+
+[node name="Hitbox-Shoryuken" type="Area2D" parent="."]
+
+[node name="HitboxArea" type="CollisionShape2D" parent="Hitbox-Shoryuken"]
+position = Vector2(48, -138)
+shape = SubResource("RectangleShape2D_hb_shoryuken")
+debug_color = Color(1.0, 0.2, 0.2, 0.41960785)
+
+[node name="Hitbox-Tatsumaki" type="Area2D" parent="."]
+
+[node name="HitboxArea" type="CollisionShape2D" parent="Hitbox-Tatsumaki"]
+position = Vector2(18, -62)
+shape = SubResource("RectangleShape2D_hb_tatsumaki")
+debug_color = Color(1.0, 0.35, 0.25, 0.41960785)
+
+[node name="Hitbox-Embestida" type="Area2D" parent="."]
+
+[node name="HitboxArea" type="CollisionShape2D" parent="Hitbox-Embestida"]
+position = Vector2(66, -66)
+shape = SubResource("RectangleShape2D_hb_embestida")
+debug_color = Color(0.95, 0.15, 0.45, 0.41960785)

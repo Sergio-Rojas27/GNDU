@@ -161,11 +161,11 @@ func _process(delta: float) -> void:
 	if _carga_terminada and progress_bar.value >= 100.0:
 		_transicion_iniciada = true
 		label_estado.text = "Listo"
-		_ir_a_seleccion_escenario()
+		_ir_a_seleccion_personajes()
 
-func _ir_a_seleccion_escenario() -> void:
+func _ir_a_seleccion_personajes() -> void:
 	await get_tree().process_frame
 	DatosGlobales.cambiar_estado(
-		DatosGlobales.AppState.MENU_SELECCION_ESCENARIO,
-		ESCENA_SELECCION_ESCENARIO
+		DatosGlobales.AppState.MENU_SELECCION_PERSONAJES,
+		ESCENA_SELECCION_PERSONAJES
 	)

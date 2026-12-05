@@ -7,7 +7,8 @@ const COLUMNAS_GRILLA: int = 3
 const MAX_FILAS_VISIBLES: int = 5
 const ALTO_BOTON: float = 100.0
 const SEPARACION_SCROLLBAR: float = 12.0 # Píxeles de separación entre la grilla y la barra de scroll
-const RUTA_MENU_ANTERIOR: String = "res://nucleo4_interfaz/scenes/menu_seleccion_escenario.tscn"
+const RUTA_MENU_ANTERIOR: String = "res://nucleo4_interfaz/scenes/Menu_Principal.tscn"
+const RUTA_SELECCION_ESCENARIO: String = "res://nucleo4_interfaz/scenes/menu_seleccion_escenario.tscn"
 
 # Catálogos dinámicos de luchadores
 var profesores_catalog: Array[Dictionary] = []
@@ -70,17 +71,18 @@ func _ready() -> void:
 	
 	# Carga inicial forzada
 	refrescar_luchadores_si_hubo_cambios(true)
+
+	# Si el jugador volvió desde la selección de escenario, restaurar la posición del cursor
+	if not total_fighters.is_empty():
+		if DatosGlobales.p1_fighter_id != "":
+			p1_index = buscar_indice_por_id(DatosGlobales.p1_fighter_id)
+			actualizar_vista_p1()
+		if DatosGlobales.p2_fighter_id != "":
+			p2_index = buscar_indice_por_id(DatosGlobales.p2_fighter_id)
+			actualizar_vista_p2()
 	
 	# Configurar el temporizador para vigilar carpetas nuevas en ejecución
 	iniciar_vigilancia_carpetas()
-	
-	# Validar el escenario persistido en DatosGlobales
-	var stage_id: String = DatosGlobales.escenario_seleccionado_id
-	var stage_name: String = DatosGlobales.escenario_seleccionado_nombre
-	if stage_id != "":
-		print("Escenario cargado desde DatosGlobales: ", stage_name, " (", stage_id, ")")
-	else:
-		DatosGlobales.escenario_seleccionado_id = "Escenario_Uni"
 
 func crear_label_volver() -> void:
 	back_label = Label.new()
@@ -434,7 +436,7 @@ func _manejar_boton_mando(event: InputEvent) -> void:
 	if MenuNavegacion.es_retroceder(event):
 		get_viewport().set_input_as_handled()
 		MenuNavegacion.sonar_boton()
-		volver_a_seleccion_escenario()
+		volver_a_menu_principal()
 		marcar_entrada_manejada()
 		return
 	if total_fighters.is_empty():
@@ -475,7 +477,8 @@ func _unhandled_input(event: InputEvent) -> void:
 	# --- VOLVER CON ESC ---
 	if key_event.keycode == KEY_ESCAPE:
 		marcar_entrada_manejada()
-		volver_a_seleccion_escenario()
+		MenuNavegacion.sonar_boton()
+		volver_a_menu_principal()
 		return
 
 	if total_fighters.is_empty():
@@ -531,14 +534,17 @@ func _unhandled_input(event: InputEvent) -> void:
 			actualizar_instrucciones()
 			marcar_entrada_manejada()
 
-func volver_a_seleccion_escenario() -> void:
+func volver_a_menu_principal() -> void:
 	saliendo_escena = true
 	set_process_unhandled_input(false)
+	set_process_input(false)
 	if scan_timer:
 		scan_timer.stop()
 	
 	DatosGlobales.p1_fighter_id = ""
 	DatosGlobales.p2_fighter_id = ""
+	DatosGlobales.escenario_seleccionado_id = ""
+	DatosGlobales.escenario_seleccionado_nombre = ""
 	
 	var fade_rect = ColorRect.new()
 	fade_rect.set_anchors_preset(Control.PRESET_FULL_RECT)
@@ -551,7 +557,7 @@ func volver_a_seleccion_escenario() -> void:
 	fade_tween.finished.connect(func():
 		await get_tree().process_frame
 		DatosGlobales.cambiar_estado(
-			DatosGlobales.AppState.MENU_SELECCION_ESCENARIO,
+			DatosGlobales.AppState.MENU_PRINCIPAL,
 			RUTA_MENU_ANTERIOR
 		)
 	)
@@ -637,9 +643,8 @@ func verificar_inicio_combate() -> void:
 		DatosGlobales.p1_fighter_id = p1_fighter_id
 		DatosGlobales.p2_fighter_id = p2_fighter_id
 		
-		emitir_evento_match_start()
-		
 		set_process_unhandled_input(false)
+		set_process_input(false)
 		if scan_timer:
 			scan_timer.stop()
 			
@@ -650,13 +655,13 @@ func verificar_inicio_combate() -> void:
 		add_child(fade_rect)
 		
 		var fade_tween = create_tween()
-		fade_tween.tween_property(fade_rect, "color:a", 1.0, 0.3)
+		fade_tween.tween_property(fade_rect, "color:a", 1.0, 0.25)
 		
 		fade_tween.finished.connect(func():
 			await get_tree().process_frame
 			DatosGlobales.cambiar_estado(
-				DatosGlobales.AppState.PANTALLA_VS,
-				"res://nucleo4_interfaz/scenes/Pantalla_VS.tscn" 
+				DatosGlobales.AppState.MENU_SELECCION_ESCENARIO,
+				RUTA_SELECCION_ESCENARIO
 			)
 		)
 		
