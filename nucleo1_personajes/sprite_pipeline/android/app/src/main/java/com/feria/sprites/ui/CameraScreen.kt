@@ -63,6 +63,7 @@ fun ColumnScope.CameraScreen(
     onSpecialModeChange: (Boolean) -> Unit,
     onContinue: () -> Unit,
     onError: (String) -> Unit,
+    onShowQueue: () -> Unit,
     onShowResults: () -> Unit,
 ) {
     val context = LocalContext.current
@@ -277,11 +278,27 @@ fun ColumnScope.CameraScreen(
         modifier = Modifier.padding(bottom = 4.dp),
     )
 
-    TextButton(
-        onClick = onShowResults,
+    Row(
         modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        Text("Ver resultados")
+        TextButton(
+            onClick = onShowQueue,
+            modifier = Modifier.weight(1f),
+        ) {
+            val label = when {
+                state.activeQueueCount > 0 -> "Cola (${state.activeQueueCount})"
+                state.queue.isNotEmpty() -> "Cola (${state.queue.size})"
+                else -> "Cola"
+            }
+            Text(label)
+        }
+        TextButton(
+            onClick = onShowResults,
+            modifier = Modifier.weight(1f),
+        ) {
+            Text("Ver resultados")
+        }
     }
 }
 

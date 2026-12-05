@@ -1717,19 +1717,110 @@ def _flood_background_mask(rgb: np.ndarray, bg: np.ndarray, tolerance: int) -> n
     return visited
 
 
+def _flood_mask_from_seeds(
+    candidate: np.ndarray,
+    seeds: np.ndarray,
+) -> np.ndarray:
+    """Expande una máscara candidata solo desde píxeles semilla conectados."""
+    height, width = candidate.shape
+    visited = np.zeros((height, width), dtype=bool)
+    queue: deque[int] = deque()
+    ys, xs = np.where(candidate & seeds)
+    for y, x in zip(ys.tolist(), xs.tolist()):
+        visited[y, x] = True
+        queue.append(y * width + x)
+    while queue:
+        index = queue.popleft()
+        y, x = divmod(index, width)
+        if y > 0 and candidate[y - 1, x] and not visited[y - 1, x]:
+            visited[y - 1, x] = True
+            queue.append((y - 1) * width + x)
+        if y + 1 < height and candidate[y + 1, x] and not visited[y + 1, x]:
+            visited[y + 1, x] = True
+            queue.append((y + 1) * width + x)
+        if x > 0 and candidate[y, x - 1] and not visited[y, x - 1]:
+            visited[y, x - 1] = True
+            queue.append(y * width + x - 1)
+        if x + 1 < width and candidate[y, x + 1] and not visited[y, x + 1]:
+            visited[y, x + 1] = True
+            queue.append(y * width + x + 1)
+    return visited
+
+
+def _adjacent_to_mask(mask: np.ndarray) -> np.ndarray:
+    adj = np.zeros_like(mask, dtype=bool)
+    adj[1:, :] |= mask[:-1, :]
+    adj[:-1, :] |= mask[1:, :]
+    adj[:, 1:] |= mask[:, :-1]
+    adj[:, :-1] |= mask[:, 1:]
+    return adj
+
+
+def _enclosed_background_holes(
+    rgb: np.ndarray,
+    bg: np.ndarray,
+    exterior_bg: np.ndarray,
+    close_tolerance: int = 8,
+) -> np.ndarray:
+    """Detecta huecos de fondo encerrados (ej. entre brazo y torso) sin morder ropa gris.
+
+    Solo elimina una región interior plana de color de fondo si al menos el 72%
+    de su borde inmediato está formado por contorno oscuro (luminancia <= 75),
+    evitando perforar pantalones, zapatillas o camisas grises.
+    """
+    height, width, _ = rgb.shape
+    distance = np.max(np.abs(rgb.astype(np.int16) - bg), axis=2)
+    candidate = (~exterior_bg) & (distance <= close_tolerance)
+    luminance = rgb.astype(np.int16).mean(axis=2)
+    visited = np.zeros((height, width), dtype=bool)
+    holes = np.zeros((height, width), dtype=bool)
+    ys, xs = np.where(candidate)
+    for sy, sx in zip(ys.tolist(), xs.tolist()):
+        if visited[sy, sx]:
+            continue
+        comp: list[tuple[int, int]] = []
+        queue: deque[int] = deque([sy * width + sx])
+        visited[sy, sx] = True
+        border_total = 0
+        border_dark = 0
+        while queue:
+            index = queue.popleft()
+            y, x = divmod(index, width)
+            comp.append((y, x))
+            for ny, nx in ((y - 1, x), (y + 1, x), (y, x - 1), (y, x + 1)):
+                if 0 <= ny < height and 0 <= nx < width:
+                    if candidate[ny, nx]:
+                        if not visited[ny, nx]:
+                            visited[ny, nx] = True
+                            queue.append(ny * width + nx)
+                    elif not exterior_bg[ny, nx]:
+                        border_total += 1
+                        if luminance[ny, nx] <= 75:
+                            border_dark += 1
+        if (
+            len(comp) >= 12
+            and border_total > 0
+            and (border_dark / border_total) >= 0.72
+        ):
+            for y, x in comp:
+                holes[y, x] = True
+    return holes
+
+
 def _alpha_from_flat_background(
     rgb: np.ndarray,
     tolerance: int = BATCH_BG_TOLERANCE,
     close_tolerance: int = BATCH_BG_CLOSE_TOLERANCE,
 ) -> tuple[np.ndarray, np.ndarray]:
-    """Separa el personaje de fondos planos y elimina sombras de contacto."""
+    """Separa el personaje de fondos planos y elimina sombras de contacto exteriores."""
     height, _width, _ = rgb.shape
     bg = _border_background_color(rgb)
-    distance = np.max(np.abs(rgb.astype(np.int16) - bg), axis=2)
     background = _flood_background_mask(rgb, bg, tolerance)
-    # El fondo encerrado entre piernas/brazos no está conectado al borde.
-    # Se elimina solo si es casi idéntico al color dominante.
-    background |= distance <= close_tolerance
+    # Solo borra huecos de fondo encerrados rodeados de contorno oscuro,
+    # evitando perforar ropa o pantalones grises del personaje.
+    background |= _enclosed_background_holes(
+        rgb, bg, background, close_tolerance=min(close_tolerance, 8)
+    )
 
     alpha = np.where(background, 0, 255).astype(np.uint8)
     foreground_y, _ = np.where(alpha > 0)
@@ -1755,7 +1846,9 @@ def _alpha_from_flat_background(
         & (luminance <= min(bg_luminance - 8.0, 205.0))
         & (top_band | bottom_band)
     )
-    alpha[shadow_like] = 0
+    # Solo elimina sombras conectadas al fondo exterior para no morder ropa gris.
+    exterior_adj = _adjacent_to_mask(alpha == 0)
+    alpha[_flood_mask_from_seeds(shadow_like, exterior_adj)] = 0
     return alpha, bg
 
 
@@ -1764,7 +1857,7 @@ def _remove_contact_shadow(
     alpha: np.ndarray,
     bg: np.ndarray,
 ) -> np.ndarray:
-    """Elimina sombras grises de contacto dentro del recorte de un personaje."""
+    """Elimina sombras grises de contacto conectadas al exterior del personaje."""
     height, width = alpha.shape
     if height < 8 or width < 8:
         return alpha
@@ -1789,7 +1882,8 @@ def _remove_contact_shadow(
         & (luminance <= min(bg_luminance - 8.0, 205.0))
     )
     alpha = alpha.copy()
-    alpha[shadow] = 0
+    exterior_adj = _adjacent_to_mask(alpha == 0)
+    alpha[_flood_mask_from_seeds(shadow, exterior_adj)] = 0
     return alpha
 
 
@@ -4585,21 +4679,21 @@ class FairSpritePipeline:
                 f"se esperaba {SHEET_SIZE}x{SHEET_SIZE}."
             )
         rgba = np.asarray(sheet.convert("RGBA"), dtype=np.uint8).copy()
-        rgb = rgba[:, :, :3].astype(np.int16)
-        background = np.all(np.abs(rgb - BG_RGB) <= BG_TOLERANCE, axis=2)
-        rgba[background, 3] = 0
-        # Neutraliza el RGB oculto para que no aparezcan halos grises al filtrar.
-        rgba[background, 0:3] = 0
-
         cells: list[Image.Image] = []
         for row in range(SHEET_ROWS):
             for col in range(SHEET_COLUMNS):
                 left = col * CELL_SIZE
                 top = row * CELL_SIZE
-                cell = Image.fromarray(
-                    rgba[top : top + CELL_SIZE, left : left + CELL_SIZE]
+                cell_rgba = rgba[top : top + CELL_SIZE, left : left + CELL_SIZE].copy()
+                cell_rgb = cell_rgba[:, :, :3]
+                background = _flood_background_mask(cell_rgb, BG_RGB, BG_TOLERANCE)
+                background |= _enclosed_background_holes(
+                    cell_rgb, BG_RGB, background, close_tolerance=2
                 )
-                cells.append(cell)
+                cell_rgba[background, 3] = 0
+                # Neutraliza el RGB oculto para que no aparezcan halos grises al filtrar.
+                cell_rgba[background, 0:3] = 0
+                cells.append(Image.fromarray(cell_rgba))
         if len(cells) != FRAMES_PER_SHEET:
             raise PipelineError("Error interno recortando una hoja.")
         return cells

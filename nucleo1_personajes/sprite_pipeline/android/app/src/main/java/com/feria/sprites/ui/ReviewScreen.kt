@@ -27,6 +27,7 @@ fun ColumnScope.ReviewScreen(
     state: UiState,
     onRetake: () -> Unit,
     onSend: () -> Unit,
+    onEnqueueAndContinue: () -> Unit,
 ) {
     AsyncImage(
         model = state.photoFile,
@@ -77,11 +78,18 @@ fun ColumnScope.ReviewScreen(
         ) {
             Text(if (state.specialMode) "Cambiar fotos" else "Repetir")
         }
-        Button(
-            onClick = onSend,
+        OutlinedButton(
+            onClick = onEnqueueAndContinue,
             modifier = Modifier.weight(1f),
         ) {
-            Text("Enviar render")
+            Text("Encolar y seguir")
         }
+    }
+
+    Button(
+        onClick = onSend,
+        modifier = Modifier.fillMaxWidth(),
+    ) {
+        Text("Agregar a la cola y ver progreso")
     }
 }

@@ -13,7 +13,7 @@ import kotlinx.coroutines.launch
 import java.io.File
 import java.text.Normalizer
 
-enum class AppScreen { CAMERA, REVIEW, PROGRESS, RESULTS_LIST, RESULTS }
+enum class AppScreen { CAMERA, REVIEW, PROGRESS, QUEUE, RESULTS_LIST, RESULTS }
 
 enum class Role(val prefix: String, val label: String) {
     PROFESOR("profesor", "Profesor"),
@@ -31,17 +31,29 @@ data class UiState(
     val status: RenderStatus? = null,
     val statusIsMine: Boolean = false,
     val pending: Int = 0,
+    val serverPendingNames: List<String> = emptyList(),
+    val queue: List<RenderQueueItem> = emptyList(),
     val people: List<PersonResult> = emptyList(),
     val loadingPeople: Boolean = false,
     val uploading: Boolean = false,
     val error: String? = null,
-)
+) {
+    val activeQueueCount: Int
+        get() = queue.count {
+            it.status == QueueItemStatus.WAITING ||
+                it.status == QueueItemStatus.UPLOADING ||
+                it.status == QueueItemStatus.QUEUED_ON_SERVER ||
+                it.status == QueueItemStatus.RENDERING
+        }
+}
 
 class AppViewModel : ViewModel() {
     private val _state = MutableStateFlow(UiState())
     val state: StateFlow<UiState> = _state.asStateFlow()
 
     private var pollJob: Job? = null
+    private var uploadJob: Job? = null
+    private var nextQueueId: Long = 1L
 
     fun setRole(role: Role) = _state.update { it.copy(role = role) }
 
@@ -167,7 +179,14 @@ class AppViewModel : ViewModel() {
         }
     }
 
-    fun sendRender() {
+    fun openQueue() {
+        _state.update {
+            it.copy(screen = AppScreen.QUEUE, error = null)
+        }
+        ensureQueuePolling()
+    }
+
+    fun sendRender(openQueueAfter: Boolean = true) {
         val current = _state.value
         val name = current.name.trim()
         if (name.isBlank()) {
@@ -187,111 +206,276 @@ class AppViewModel : ViewModel() {
             return
         }
         val folder = "${current.role.prefix}_${slugify(name)}"
-        val filename = "$folder.jpg"
+        val item = RenderQueueItem(
+            id = nextQueueId++,
+            role = current.role,
+            displayName = name,
+            folder = folder,
+            specialMode = current.specialMode,
+            photoFile = photo,
+            specialPreviewFile = preview,
+        )
 
-        pollJob?.cancel()
         _state.update {
             it.copy(
-                screen = AppScreen.PROGRESS,
-                uploading = true,
+                screen = if (openQueueAfter) AppScreen.QUEUE else AppScreen.CAMERA,
+                name = "",
+                photoFile = null,
+                specialPreviewFile = null,
+                queue = it.queue + item,
                 error = null,
-                status = null,
-                statusIsMine = false,
-                personId = null,
             )
         }
 
-        viewModelScope.launch {
-            try {
-                val upload = if (current.specialMode && preview != null) {
-                    ApiClient.uploadSpecial(folder, photo, preview)
+        ensureQueueUploader()
+        ensureQueuePolling()
+    }
+
+    fun removeQueueItem(itemId: Long) {
+        _state.update { current ->
+            val filtered = current.queue.filterNot { item ->
+                item.id == itemId && (
+                    item.status == QueueItemStatus.WAITING ||
+                        item.status == QueueItemStatus.ERROR ||
+                        item.status == QueueItemStatus.DONE
+                    )
+            }
+            current.copy(queue = filtered)
+        }
+    }
+
+    fun retryQueueItem(itemId: Long) {
+        _state.update { current ->
+            val updated = current.queue.map { item ->
+                if (item.id == itemId && item.status == QueueItemStatus.ERROR) {
+                    item.copy(
+                        status = QueueItemStatus.WAITING,
+                        phase = "",
+                        message = "Reintentando envío…",
+                        progress = 0.0,
+                        errorMessage = null,
+                    )
                 } else {
-                    ApiClient.uploadPhoto(photo, filename)
+                    item
                 }
-                val person = if (current.specialMode) {
-                    upload.filename.ifBlank { folder }
-                } else {
-                    upload.filename.substringBeforeLast('.')
+            }
+            current.copy(queue = updated, error = null)
+        }
+        ensureQueueUploader()
+        ensureQueuePolling()
+    }
+
+    fun clearCompletedQueue() {
+        _state.update { current ->
+            current.copy(
+                queue = current.queue.filterNot { it.status == QueueItemStatus.DONE }
+            )
+        }
+    }
+
+    fun openQueueResult(personId: String) {
+        _state.update {
+            it.copy(
+                personId = personId,
+                screen = AppScreen.RESULTS,
+                error = null,
+            )
+        }
+        if (_state.value.people.none { it.person == personId }) {
+            loadPeople()
+        }
+    }
+
+    private fun updateQueueItem(
+        itemId: Long,
+        transform: (RenderQueueItem) -> RenderQueueItem,
+    ) {
+        _state.update { current ->
+            current.copy(
+                queue = current.queue.map { item ->
+                    if (item.id == itemId) transform(item) else item
                 }
-                _state.update {
+            )
+        }
+    }
+
+    private fun ensureQueueUploader() {
+        if (uploadJob?.isActive == true) return
+        uploadJob = viewModelScope.launch {
+            while (isActive) {
+                val next = _state.value.queue.firstOrNull {
+                    it.status == QueueItemStatus.WAITING
+                } ?: break
+
+                updateQueueItem(next.id) {
                     it.copy(
-                        uploading = false,
-                        personId = person,
-                        pending = upload.pending,
+                        status = QueueItemStatus.UPLOADING,
+                        message = "Subiendo foto…",
+                        errorMessage = null,
                     )
                 }
-                startPolling(person)
-            } catch (error: Exception) {
-                _state.update {
-                    it.copy(
-                        uploading = false,
-                        screen = AppScreen.REVIEW,
-                        error = error.message ?: "No se pudo enviar la foto.",
-                    )
+
+                try {
+                    val upload = if (next.specialMode && next.specialPreviewFile != null) {
+                        ApiClient.uploadSpecial(
+                            next.folder,
+                            next.photoFile,
+                            next.specialPreviewFile,
+                        )
+                    } else {
+                        ApiClient.uploadPhoto(next.photoFile, "${next.folder}.jpg")
+                    }
+                    val person = if (next.specialMode) {
+                        upload.filename.ifBlank { next.folder }
+                    } else {
+                        upload.filename.substringBeforeLast('.')
+                    }
+                    updateQueueItem(next.id) {
+                        it.copy(
+                            serverPersonId = person,
+                            status = QueueItemStatus.QUEUED_ON_SERVER,
+                            message = "En cola del servidor",
+                            errorMessage = null,
+                        )
+                    }
+                    _state.update { it.copy(pending = upload.pending) }
+                    ensureQueuePolling()
+                } catch (error: Exception) {
+                    updateQueueItem(next.id) {
+                        it.copy(
+                            status = QueueItemStatus.ERROR,
+                            message = "Error al subir",
+                            errorMessage = error.message ?: "No se pudo enviar la foto.",
+                        )
+                    }
                 }
             }
         }
     }
 
-    private fun startPolling(person: String) {
+    private fun ensureQueuePolling() {
+        if (pollJob?.isActive == true) return
         pollJob = viewModelScope.launch {
+            var lastServerPerson: String? = null
+            var lastPendingCount = -1
             while (isActive) {
+                val snap = _state.value
+                val hasActiveServerWork = snap.queue.any {
+                    it.status == QueueItemStatus.QUEUED_ON_SERVER ||
+                        it.status == QueueItemStatus.RENDERING ||
+                        it.status == QueueItemStatus.UPLOADING ||
+                        it.status == QueueItemStatus.WAITING
+                }
+                if (!hasActiveServerWork && snap.screen != AppScreen.QUEUE) {
+                    return@launch
+                }
+
                 try {
                     val envelope = ApiClient.fetchStatus()
-                    val mine = envelope.status.person == person
-                    _state.update {
-                        it.copy(
-                            status = envelope.status,
-                            statusIsMine = mine,
-                            pending = envelope.pending,
-                            error = null,
-                        )
-                    }
-                    if (mine && envelope.status.phase == "done") {
-                        val people = ApiClient.fetchPeople()
-                        _state.update {
-                            it.copy(
-                                people = people,
-                                screen = AppScreen.RESULTS,
-                            )
+                    val serverPerson = envelope.status.person
+                    val pendingSet = envelope.pendingNames
+                        .map { it.substringBeforeLast('.') }
+                        .toSet()
+
+                    val shouldRefreshPeople =
+                        (envelope.status.phase == "done" && serverPerson != null) ||
+                            (lastServerPerson != null && lastServerPerson != serverPerson) ||
+                            (lastPendingCount > envelope.pending)
+
+                    var latestPeople = _state.value.people
+                    if (shouldRefreshPeople) {
+                        try {
+                            latestPeople = ApiClient.fetchPeople()
+                        } catch (_: Exception) {
+                            // Mantiene la última lista conocida si falla temporalmente.
                         }
-                        return@launch
                     }
-                    if (mine && envelope.status.phase == "error") {
-                        _state.update {
-                            it.copy(
-                                error = envelope.status.message.ifBlank {
-                                    "El render falló."
+                    val completedIds = latestPeople
+                        .filter { it.completed }
+                        .map { it.person }
+                        .toSet()
+
+                    _state.update { current ->
+                        val updatedQueue = current.queue.map { item ->
+                            val targetId = item.serverPersonId ?: return@map item
+                            if (item.status != QueueItemStatus.QUEUED_ON_SERVER &&
+                                item.status != QueueItemStatus.RENDERING
+                            ) {
+                                return@map item
+                            }
+                            if (serverPerson == targetId) {
+                                when (envelope.status.phase) {
+                                    "done" -> item.copy(
+                                        status = QueueItemStatus.DONE,
+                                        phase = "done",
+                                        progress = 1.0,
+                                        message = "Render completado",
+                                        errorMessage = null,
+                                    )
+
+                                    "error" -> item.copy(
+                                        status = QueueItemStatus.ERROR,
+                                        phase = "error",
+                                        message = "Error en render",
+                                        errorMessage = envelope.status.message.ifBlank {
+                                            "El render falló."
+                                        },
+                                    )
+
+                                    else -> item.copy(
+                                        status = QueueItemStatus.RENDERING,
+                                        phase = envelope.status.phase,
+                                        progress = envelope.status.progress,
+                                        message = envelope.status.message.ifBlank {
+                                            envelope.status.phase
+                                        },
+                                        errorMessage = null,
+                                    )
                                 }
-                            )
+                            } else if (targetId !in pendingSet && targetId in completedIds) {
+                                item.copy(
+                                    status = QueueItemStatus.DONE,
+                                    phase = "done",
+                                    progress = 1.0,
+                                    message = "Render completado",
+                                    errorMessage = null,
+                                )
+                            } else if (targetId in pendingSet) {
+                                item.copy(
+                                    status = QueueItemStatus.QUEUED_ON_SERVER,
+                                    message = "En cola del servidor",
+                                )
+                            } else {
+                                item
+                            }
                         }
-                        return@launch
-                    }
-                } catch (error: Exception) {
-                    _state.update {
-                        it.copy(
-                            error = error.message
-                                ?: "Sin conexión con el servidor."
+
+                        current.copy(
+                            status = envelope.status,
+                            pending = envelope.pending,
+                            serverPendingNames = envelope.pendingNames,
+                            people = latestPeople,
+                            queue = updatedQueue,
                         )
                     }
+
+                    lastServerPerson = serverPerson
+                    lastPendingCount = envelope.pending
+                } catch (_: Exception) {
+                    // Reintenta en el siguiente ciclo sin bloquear la navegación.
                 }
-                delay(1_000)
+                delay(1_500)
             }
         }
     }
 
     fun cancelRender() {
-        pollJob?.cancel()
-        pollJob = null
         _state.update {
             it.copy(
                 screen = AppScreen.CAMERA,
                 photoFile = null,
                 specialPreviewFile = null,
                 personId = null,
-                status = null,
-                statusIsMine = false,
-                pending = 0,
                 uploading = false,
                 error = null,
             )
@@ -299,17 +483,12 @@ class AppViewModel : ViewModel() {
     }
 
     fun newRender() {
-        pollJob?.cancel()
-        pollJob = null
         _state.update {
             it.copy(
                 screen = AppScreen.CAMERA,
                 photoFile = null,
                 specialPreviewFile = null,
                 personId = null,
-                status = null,
-                statusIsMine = false,
-                pending = 0,
                 uploading = false,
                 error = null,
             )
@@ -318,6 +497,7 @@ class AppViewModel : ViewModel() {
 
     override fun onCleared() {
         pollJob?.cancel()
+        uploadJob?.cancel()
         super.onCleared()
     }
 

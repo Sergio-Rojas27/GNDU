@@ -73,6 +73,15 @@ object ApiClient {
             Request.Builder().url("$BASE_URL/api/status").get().build()
         )
         val status = root.getJSONObject("status")
+        val pendingArray = root.optJSONArray("pending")
+        val pendingNames = buildList {
+            if (pendingArray != null) {
+                for (index in 0 until pendingArray.length()) {
+                    val item = pendingArray.optString(index).trim()
+                    if (item.isNotEmpty()) add(item)
+                }
+            }
+        }
         StatusEnvelope(
             status = RenderStatus(
                 person = if (status.isNull("person")) null else status.optString("person").ifBlank { null },
@@ -81,7 +90,8 @@ object ApiClient {
                 progress = status.optDouble("progress", 0.0),
                 output = if (status.isNull("output")) null else status.optString("output").ifBlank { null },
             ),
-            pending = root.optJSONArray("pending")?.length() ?: 0,
+            pending = pendingNames.size,
+            pendingNames = pendingNames,
         )
     }
 

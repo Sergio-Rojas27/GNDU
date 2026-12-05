@@ -47,6 +47,7 @@ fun FeriaSpritesApp(viewModel: AppViewModel) {
                     onSpecialModeChange = viewModel::setSpecialMode,
                     onContinue = viewModel::continueToReview,
                     onError = viewModel::showError,
+                    onShowQueue = viewModel::openQueue,
                     onShowResults = viewModel::openResultsBrowser,
                 )
             }
@@ -59,7 +60,24 @@ fun FeriaSpritesApp(viewModel: AppViewModel) {
                 ReviewScreen(
                     state = state,
                     onRetake = viewModel::retake,
-                    onSend = viewModel::sendRender,
+                    onSend = { viewModel.sendRender(openQueueAfter = true) },
+                    onEnqueueAndContinue = { viewModel.sendRender(openQueueAfter = false) },
+                )
+            }
+
+            AppScreen.QUEUE -> ScreenScaffold(
+                title = "Cola de renders",
+                error = state.error,
+                onClearError = viewModel::clearError,
+            ) {
+                QueueScreen(
+                    state = state,
+                    onAddMore = viewModel::backToCamera,
+                    onRetry = viewModel::retryQueueItem,
+                    onRemove = viewModel::removeQueueItem,
+                    onOpenResult = viewModel::openQueueResult,
+                    onClearCompleted = viewModel::clearCompletedQueue,
+                    onShowResults = viewModel::openResultsBrowser,
                 )
             }
 
