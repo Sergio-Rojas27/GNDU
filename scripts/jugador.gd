@@ -290,7 +290,7 @@ var frames_personalizados: bool = false
 
 @export_group("Datos del Jugador")
 @export var player_id: int = 1
-@export var max_hp: float = 100.0
+@export var max_hp: float = 50.0
 @export_range(1.5, 5.0, 0.5) var fuerza_golpe: float = 2.0
 @export var rival: CharacterBody2D 
 

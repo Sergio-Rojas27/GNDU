@@ -1,0 +1,25 @@
+{
+  "tolerance_px": 12,
+  "frame_count": 108,
+  "repaired": [
+    {
+      "frame": "F087",
+      "animation": "kick_sweep",
+      "target": 166.0,
+      "source_bbox": [
+        48,
+        113,
+        206,
+        252
+      ],
+      "source_width": 159,
+      "source_height": 140,
+      "horizontal": false,
+      "scale": 1.185714,
+      "output_width": 189,
+      "output_height": 166,
+      "limited": false
+    }
+  ],
+  "violations": []
+}

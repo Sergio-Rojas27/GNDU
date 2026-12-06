@@ -1,0 +1,18 @@
+{
+  "chain": [
+    "6x3",
+    "4x3"
+  ],
+  "grids": {
+    "hoja_01": "6x3",
+    "hoja_02": "4x3",
+    "hoja_03": "6x3"
+  },
+  "rejected": [
+    {
+      "sheet": "hoja_02",
+      "grid": "6x3",
+      "error": "hoja 2/3 lote 2/2 intento 2: el personaje 18 toca el borde del lienzo (bbox 1238,1270,1535,1373); layout rechazado."
+    }
+  ]
+}

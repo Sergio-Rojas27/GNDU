@@ -1,0 +1,759 @@
+{
+  "mode": "per_frame",
+  "target_height_px": 226,
+  "crouch_target_height_px": 166,
+  "horizontal_target_px": 220,
+  "frame_targets": {
+    "punch_crouch": {
+      "0": 166.0,
+      "1": 226.0,
+      "2": 166.0,
+      "3": 226.0
+    },
+    "kick_sweep": {
+      "0": 166.0,
+      "1": 226.0,
+      "2": 226.0,
+      "3": 226.0,
+      "4": 226.0
+    },
+    "jump_vertical": {
+      "0": 166.0,
+      "1": 226.0,
+      "2": 166.0,
+      "3": 226.0,
+      "4": 166.0
+    },
+    "jump_forward": {
+      "0": 226.0,
+      "1": 226.0,
+      "2": 166.0,
+      "3": 226.0,
+      "4": 166.0
+    },
+    "jump_backward": {
+      "0": 226.0,
+      "1": 226.0,
+      "2": 226.0,
+      "3": 226.0,
+      "4": 166.0
+    },
+    "grabbed": {
+      "0": 226.0,
+      "1": 226.0,
+      "2": 226.0
+    },
+    "crouch_transition": {
+      "0": 226.0,
+      "1": 188.0
+    },
+    "block_crouching": {
+      "0": 166.0,
+      "1": 205.0,
+      "2": 205.0
+    },
+    "block_air": {
+      "0": 205.0,
+      "1": 205.0
+    },
+    "block_standing": {
+      "0": 226.0,
+      "1": 226.0,
+      "2": 226.0
+    },
+    "block_reaction": {
+      "0": 205.0,
+      "1": 205.0,
+      "2": 226.0
+    },
+    "hurt_crouch": {
+      "0": 188.0,
+      "1": 226.0,
+      "2": 226.0
+    },
+    "hurt_air": {
+      "0": 226.0,
+      "1": 226.0,
+      "2": 226.0
+    },
+    "kick_high": {
+      "0": 226.0,
+      "1": 226.0,
+      "2": 226.0,
+      "3": 226.0,
+      "4": 226.0
+    },
+    "stun": {
+      "0": 226.0,
+      "1": 226.0,
+      "2": 226.0,
+      "3": 226.0,
+      "4": 226.0
+    },
+    "special_1": {
+      "1": 205.0
+    },
+    "special_2": {
+      "1": 205.0
+    }
+  },
+  "max_width_px": 244,
+  "max_height_px": 240,
+  "pixel_art": {
+    "enabled": true,
+    "size": 0,
+    "colors": 0,
+    "outline": false
+  },
+  "anchor_pixelated": true,
+  "frames": [
+    {
+      "frame": "F001",
+      "mode": "upright",
+      "crop_height": 450,
+      "scale": 0.502222
+    },
+    {
+      "frame": "F002",
+      "mode": "upright",
+      "crop_height": 452,
+      "scale": 0.5
+    },
+    {
+      "frame": "F003",
+      "mode": "upright",
+      "crop_height": 450,
+      "scale": 0.502222
+    },
+    {
+      "frame": "F004",
+      "mode": "upright",
+      "crop_height": 450,
+      "scale": 0.502222
+    },
+    {
+      "frame": "F005",
+      "mode": "upright",
+      "crop_height": 450,
+      "scale": 0.502222
+    },
+    {
+      "frame": "F006",
+      "mode": "upright",
+      "crop_height": 450,
+      "scale": 0.502222
+    },
+    {
+      "frame": "F007",
+      "mode": "upright",
+      "crop_height": 446,
+      "scale": 0.506726
+    },
+    {
+      "frame": "F008",
+      "mode": "upright",
+      "crop_height": 444,
+      "scale": 0.509009
+    },
+    {
+      "frame": "F009",
+      "mode": "upright",
+      "crop_height": 446,
+      "scale": 0.506726
+    },
+    {
+      "frame": "F010",
+      "mode": "upright",
+      "crop_height": 440,
+      "scale": 0.513636
+    },
+    {
+      "frame": "F011",
+      "mode": "upright",
+      "crop_height": 444,
+      "scale": 0.509009
+    },
+    {
+      "frame": "F012",
+      "mode": "upright",
+      "crop_height": 446,
+      "scale": 0.506726
+    },
+    {
+      "frame": "F013",
+      "mode": "upright",
+      "crop_height": 452,
+      "scale": 0.5
+    },
+    {
+      "frame": "F014",
+      "mode": "upright",
+      "crop_height": 444,
+      "scale": 0.509009
+    },
+    {
+      "frame": "F015",
+      "mode": "upright",
+      "crop_height": 448,
+      "scale": 0.504464
+    },
+    {
+      "frame": "F016",
+      "mode": "upright",
+      "crop_height": 450,
+      "scale": 0.502222
+    },
+    {
+      "frame": "F017",
+      "mode": "upright",
+      "crop_height": 452,
+      "scale": 0.5
+    },
+    {
+      "frame": "F018",
+      "mode": "upright",
+      "crop_height": 454,
+      "scale": 0.497797
+    },
+    {
+      "frame": "F019",
+      "mode": "upright",
+      "crop_height": 450,
+      "scale": 0.502222
+    },
+    {
+      "frame": "F020",
+      "mode": "upright",
+      "crop_height": 436,
+      "scale": 0.518349
+    },
+    {
+      "frame": "F021",
+      "mode": "upright",
+      "crop_height": 442,
+      "scale": 0.511312
+    },
+    {
+      "frame": "F022",
+      "mode": "upright",
+      "crop_height": 444,
+      "scale": 0.509009
+    },
+    {
+      "frame": "F023",
+      "mode": "upright",
+      "crop_height": 442,
+      "scale": 0.511312
+    },
+    {
+      "frame": "F024",
+      "mode": "upright",
+      "crop_height": 448,
+      "scale": 0.504464
+    },
+    {
+      "frame": "F025",
+      "mode": "upright",
+      "crop_height": 414,
+      "scale": 0.545894
+    },
+    {
+      "frame": "F026",
+      "mode": "upright",
+      "crop_height": 392,
+      "scale": 0.576531
+    },
+    {
+      "frame": "F027",
+      "mode": "upright",
+      "crop_height": 410,
+      "scale": 0.55122
+    },
+    {
+      "frame": "F028",
+      "mode": "upright",
+      "crop_height": 406,
+      "scale": 0.55665
+    },
+    {
+      "frame": "F029",
+      "mode": "upright",
+      "crop_height": 404,
+      "scale": 0.559406
+    },
+    {
+      "frame": "F030",
+      "mode": "upright",
+      "crop_height": 414,
+      "scale": 0.545894
+    },
+    {
+      "frame": "F031",
+      "mode": "upright",
+      "crop_height": 348,
+      "scale": 0.649425
+    },
+    {
+      "frame": "F032",
+      "mode": "upright",
+      "crop_height": 316,
+      "scale": 0.71519
+    },
+    {
+      "frame": "F033",
+      "mode": "upright",
+      "crop_height": 294,
+      "scale": 0.768707
+    },
+    {
+      "frame": "F034",
+      "mode": "upright",
+      "crop_height": 292,
+      "scale": 0.773973
+    },
+    {
+      "frame": "F035",
+      "mode": "crouch",
+      "crop_height": 264,
+      "scale": 0.628788
+    },
+    {
+      "frame": "F036",
+      "mode": "upright",
+      "crop_height": 394,
+      "scale": 0.573604
+    },
+    {
+      "frame": "F037",
+      "mode": "crouch",
+      "crop_height": 314,
+      "scale": 0.528662
+    },
+    {
+      "frame": "F038",
+      "mode": "upright",
+      "crop_height": 386,
+      "scale": 0.585492
+    },
+    {
+      "frame": "F039",
+      "mode": "crouch",
+      "crop_height": 248,
+      "scale": 0.669355
+    },
+    {
+      "frame": "F040",
+      "mode": "upright",
+      "crop_height": 350,
+      "scale": 0.645714
+    },
+    {
+      "frame": "F041",
+      "mode": "upright",
+      "crop_height": 366,
+      "scale": 0.617486
+    },
+    {
+      "frame": "F042",
+      "mode": "crouch",
+      "crop_height": 342,
+      "scale": 0.48538
+    },
+    {
+      "frame": "F043",
+      "mode": "upright",
+      "crop_height": 378,
+      "scale": 0.597884
+    },
+    {
+      "frame": "F044",
+      "mode": "crouch",
+      "crop_height": 258,
+      "scale": 0.643411
+    },
+    {
+      "frame": "F045",
+      "mode": "upright",
+      "crop_height": 326,
+      "scale": 0.693252
+    },
+    {
+      "frame": "F046",
+      "mode": "upright",
+      "crop_height": 346,
+      "scale": 0.653179
+    },
+    {
+      "frame": "F047",
+      "mode": "upright",
+      "crop_height": 352,
+      "scale": 0.642045
+    },
+    {
+      "frame": "F048",
+      "mode": "upright",
+      "crop_height": 370,
+      "scale": 0.610811
+    },
+    {
+      "frame": "F049",
+      "mode": "crouch",
+      "crop_height": 344,
+      "scale": 0.482558
+    },
+    {
+      "frame": "F050",
+      "mode": "upright",
+      "crop_height": 406,
+      "scale": 0.55665
+    },
+    {
+      "frame": "F051",
+      "mode": "upright",
+      "crop_height": 390,
+      "scale": 0.579487
+    },
+    {
+      "frame": "F052",
+      "mode": "upright",
+      "crop_height": 400,
+      "scale": 0.565
+    },
+    {
+      "frame": "F053",
+      "mode": "crouch",
+      "crop_height": 282,
+      "scale": 0.588652
+    },
+    {
+      "frame": "F054",
+      "mode": "upright",
+      "crop_height": 386,
+      "scale": 0.531088
+    },
+    {
+      "frame": "F055",
+      "mode": "upright",
+      "crop_height": 400,
+      "scale": 0.5125
+    },
+    {
+      "frame": "F056",
+      "mode": "upright",
+      "crop_height": 404,
+      "scale": 0.559406
+    },
+    {
+      "frame": "F057",
+      "mode": "upright",
+      "crop_height": 406,
+      "scale": 0.55665
+    },
+    {
+      "frame": "F058",
+      "mode": "upright",
+      "crop_height": 404,
+      "scale": 0.559406
+    },
+    {
+      "frame": "F059",
+      "mode": "upright",
+      "crop_height": 398,
+      "scale": 0.567839
+    },
+    {
+      "frame": "F060",
+      "mode": "upright",
+      "crop_height": 404,
+      "scale": 0.559406
+    },
+    {
+      "frame": "F061",
+      "mode": "upright",
+      "crop_height": 356,
+      "scale": 0.634831
+    },
+    {
+      "frame": "F062",
+      "mode": "upright",
+      "crop_height": 360,
+      "scale": 0.627778
+    },
+    {
+      "frame": "F063",
+      "mode": "upright",
+      "crop_height": 362,
+      "scale": 0.624309
+    },
+    {
+      "frame": "F064",
+      "mode": "upright",
+      "crop_height": 308,
+      "scale": 0.733766
+    },
+    {
+      "frame": "F065",
+      "mode": "upright",
+      "crop_height": 366,
+      "scale": 0.617486
+    },
+    {
+      "frame": "F066",
+      "mode": "upright",
+      "crop_height": 370,
+      "scale": 0.610811
+    },
+    {
+      "frame": "F067",
+      "mode": "upright",
+      "crop_height": 384,
+      "scale": 0.588542
+    },
+    {
+      "frame": "F068",
+      "mode": "horizontal",
+      "crop_height": 258,
+      "scale": 0.769231
+    },
+    {
+      "frame": "F069",
+      "mode": "horizontal",
+      "crop_height": 122,
+      "scale": 0.709677
+    },
+    {
+      "frame": "F070",
+      "mode": "horizontal",
+      "crop_height": 340,
+      "scale": 0.647059
+    },
+    {
+      "frame": "F071",
+      "mode": "horizontal",
+      "crop_height": 398,
+      "scale": 0.552764
+    },
+    {
+      "frame": "F072",
+      "mode": "horizontal",
+      "crop_height": 164,
+      "scale": 0.718954
+    },
+    {
+      "frame": "F073",
+      "mode": "upright",
+      "crop_height": 448,
+      "scale": 0.504464
+    },
+    {
+      "frame": "F074",
+      "mode": "upright",
+      "crop_height": 432,
+      "scale": 0.523148
+    },
+    {
+      "frame": "F075",
+      "mode": "upright",
+      "crop_height": 424,
+      "scale": 0.533019
+    },
+    {
+      "frame": "F076",
+      "mode": "upright",
+      "crop_height": 432,
+      "scale": 0.523148
+    },
+    {
+      "frame": "F077",
+      "mode": "crouch",
+      "crop_height": 308,
+      "scale": 0.538961
+    },
+    {
+      "frame": "F078",
+      "mode": "upright",
+      "crop_height": 444,
+      "scale": 0.509009
+    },
+    {
+      "frame": "F079",
+      "mode": "upright",
+      "crop_height": 340,
+      "scale": 0.664706
+    },
+    {
+      "frame": "F080",
+      "mode": "upright",
+      "crop_height": 350,
+      "scale": 0.645714
+    },
+    {
+      "frame": "F081",
+      "mode": "upright",
+      "crop_height": 378,
+      "scale": 0.597884
+    },
+    {
+      "frame": "F082",
+      "mode": "upright",
+      "crop_height": 376,
+      "scale": 0.601064
+    },
+    {
+      "frame": "F083",
+      "mode": "upright",
+      "crop_height": 368,
+      "scale": 0.61413
+    },
+    {
+      "frame": "F084",
+      "mode": "upright",
+      "crop_height": 386,
+      "scale": 0.585492
+    },
+    {
+      "frame": "F085",
+      "mode": "upright",
+      "crop_height": 376,
+      "scale": 0.601064
+    },
+    {
+      "frame": "F086",
+      "mode": "crouch",
+      "crop_height": 230,
+      "scale": 0.721739
+    },
+    {
+      "frame": "F087",
+      "mode": "upright",
+      "crop_height": 206,
+      "scale": 1.097087
+    },
+    {
+      "frame": "F088",
+      "mode": "upright",
+      "crop_height": 388,
+      "scale": 0.582474
+    },
+    {
+      "frame": "F089",
+      "mode": "upright",
+      "crop_height": 340,
+      "scale": 0.664706
+    },
+    {
+      "frame": "F090",
+      "mode": "upright",
+      "crop_height": 394,
+      "scale": 0.573604
+    },
+    {
+      "frame": "F091",
+      "mode": "upright",
+      "crop_height": 320,
+      "scale": 0.640625
+    },
+    {
+      "frame": "F092",
+      "mode": "upright",
+      "crop_height": 394,
+      "scale": 0.573604
+    },
+    {
+      "frame": "F093",
+      "mode": "upright",
+      "crop_height": 396,
+      "scale": 0.570707
+    },
+    {
+      "frame": "F094",
+      "mode": "upright",
+      "crop_height": 384,
+      "scale": 0.588542
+    },
+    {
+      "frame": "F095",
+      "mode": "upright",
+      "crop_height": 394,
+      "scale": 0.573604
+    },
+    {
+      "frame": "F096",
+      "mode": "upright",
+      "crop_height": 300,
+      "scale": 0.753333
+    },
+    {
+      "frame": "F097",
+      "mode": "upright",
+      "crop_height": 376,
+      "scale": 0.601064
+    },
+    {
+      "frame": "F098",
+      "mode": "upright",
+      "crop_height": 354,
+      "scale": 0.638418
+    },
+    {
+      "frame": "F099",
+      "mode": "upright",
+      "crop_height": 370,
+      "scale": 0.610811
+    },
+    {
+      "frame": "F100",
+      "mode": "upright",
+      "crop_height": 368,
+      "scale": 0.61413
+    },
+    {
+      "frame": "F101",
+      "mode": "upright",
+      "crop_height": 322,
+      "scale": 0.701863
+    },
+    {
+      "frame": "F102",
+      "mode": "upright",
+      "crop_height": 268,
+      "scale": 0.843284
+    },
+    {
+      "frame": "F103",
+      "mode": "upright",
+      "crop_height": 348,
+      "scale": 0.649425
+    },
+    {
+      "frame": "F104",
+      "mode": "upright",
+      "crop_height": 360,
+      "scale": 0.627778
+    },
+    {
+      "frame": "F105",
+      "mode": "upright",
+      "crop_height": 370,
+      "scale": 0.610811
+    },
+    {
+      "frame": "F106",
+      "mode": "upright",
+      "crop_height": 346,
+      "scale": 0.653179
+    },
+    {
+      "frame": "F107",
+      "mode": "upright",
+      "crop_height": 390,
+      "scale": 0.579487
+    },
+    {
+      "frame": "F108",
+      "mode": "upright",
+      "crop_height": 266,
+      "scale": 0.849624
+    }
+  ]
+}

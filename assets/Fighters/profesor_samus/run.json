@@ -1,0 +1,10 @@
+{
+  "completed": true,
+  "person": "profesor_samus",
+  "source_photo": "1.jpg",
+  "photo_sha256": "2f3f9a465210e2446ff4cb9232f621c6555ef214c1c05a63f801ca02cdf4078f",
+  "completed_utc": "2026-12-05T17:53:12+00:00",
+  "frame_count": 108,
+  "master_sheet": "master_sheet_108.png",
+  "catalog": "compact"
+}

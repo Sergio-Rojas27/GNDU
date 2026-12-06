@@ -1,0 +1,10 @@
+{
+  "completed": true,
+  "person": "profesor_carlota",
+  "source_photo": "1.jpg",
+  "photo_sha256": "5a5e5c348d796cb037148eddd44b17b86a971ed7d6864b315f987cd7ee7501f3",
+  "completed_utc": "2026-12-05T15:20:55+00:00",
+  "frame_count": 108,
+  "master_sheet": "master_sheet_108.png",
+  "catalog": "compact"
+}

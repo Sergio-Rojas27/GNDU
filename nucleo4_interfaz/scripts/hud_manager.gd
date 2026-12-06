@@ -83,10 +83,10 @@ func _ready() -> void:
 	damage_bar_p1.step = 0.1
 	health_bar_p2.step = 0.1
 	damage_bar_p2.step = 0.1
-	health_bar_p1.max_value = 100.0
-	damage_bar_p1.max_value = 100.0
-	health_bar_p2.max_value = 100.0
-	damage_bar_p2.max_value = 100.0
+	health_bar_p1.max_value = 50.0
+	damage_bar_p1.max_value = 50.0
+	health_bar_p2.max_value = 50.0
+	damage_bar_p2.max_value = 50.0
 
 func _on_pausa_solicitada(pausado: bool):
 	get_tree().paused = pausado

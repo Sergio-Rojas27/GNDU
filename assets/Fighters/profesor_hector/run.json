@@ -1,0 +1,10 @@
+{
+  "completed": true,
+  "person": "profesor_hector",
+  "source_photo": "1.jpg",
+  "photo_sha256": "86b709eaa9f2344d892904ca363107087d418c2bd86ca6fd6cea80e696f7e9a8",
+  "completed_utc": "2026-12-05T16:34:45+00:00",
+  "frame_count": 108,
+  "master_sheet": "master_sheet_108.png",
+  "catalog": "compact"
+}
