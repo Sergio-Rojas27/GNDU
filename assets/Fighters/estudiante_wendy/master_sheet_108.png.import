@@ -3,11 +3,15 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://bq4dpjysd43nj"
-valid=false
+path="res://.godot/imported/master_sheet_108.png-2b7159455fc3d25c64070f0d9aeeb447.ctex"
+metadata={
+"vram_texture": false
+}
 
 [deps]
 
 source_file="res://assets/Fighters/estudiante_wendy/master_sheet_108.png"
+dest_files=["res://.godot/imported/master_sheet_108.png-2b7159455fc3d25c64070f0d9aeeb447.ctex"]
 
 [params]
 

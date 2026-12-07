@@ -1,0 +1,521 @@
+{
+  "schema_version": 1,
+  "person": "franklin_moreno",
+  "source_photo": "franklin_moreno.jpeg",
+  "photo_sha256": "55eb34d0c1c402f935c1979e562f0e98117aeaa4a8258614e011a3585efadcdd",
+  "created_utc": "2026-11-26T20:38:43+00:00",
+  "style": "capcom_cps2_16_32bit_pixel_art",
+  "expression": "deadpan serious glare",
+  "background_color": "#808080",
+  "background_extraction": "adaptive border flood fill + shadow removal",
+  "background_tolerance_rgb": 30,
+  "generation": {
+    "mode": "per_sheet_fallback",
+    "image_model": "qwen/qwen-image-2.1-turbo",
+    "batch_columns": 4,
+    "batch_rows": 3,
+    "batch_image_size": 1536,
+    "batch_concurrency": 5,
+    "frames_per_batch": 12,
+    "batches_per_sheet": 3,
+    "total_batches": 15,
+    "sheet_fallback_grids": [
+      "6x3",
+      "4x3"
+    ],
+    "sheet_grids": {},
+    "actual_total_batches": null,
+    "rejected_attempts": [],
+    "seed": 424242
+  },
+  "frame_scale": {
+    "anchor_pixelated": true
+  },
+  "raw_batches": {
+    "directory": "lotes",
+    "kept": true,
+    "cleanup_flag": "--discard-raw-batches"
+  },
+  "frame_count": 180,
+  "animation_count": 37,
+  "frame_pattern": "frames/frame_{frame:03d}.png",
+  "anchor": "anchor.png",
+  "movement_guide": "guia_movimientos.png",
+  "animation_guides_dir": "qa/animaciones",
+  "source_sheets": [
+    "hojas/hoja_01.png",
+    "hojas/hoja_02.png",
+    "hojas/hoja_03.png",
+    "hojas/hoja_04.png",
+    "hojas/hoja_05.png"
+  ],
+  "master_sheet": {
+    "file": "master_sheet_180.png",
+    "width": 3072,
+    "height": 3840,
+    "columns": 12,
+    "rows": 15,
+    "cell_width": 256,
+    "cell_height": 256
+  },
+  "sheet_grid": {
+    "columns": 6,
+    "rows": 6,
+    "cell_width": 256,
+    "cell_height": 256,
+    "sheet_width": 1536,
+    "sheet_height": 1536,
+    "sheet_count": 5
+  },
+  "animations": [
+    {
+      "id": "idle",
+      "label": "Quieto / guardia neutral",
+      "start_frame": 1,
+      "end_frame": 6,
+      "frame_count": 6,
+      "sheets": [
+        1
+      ],
+      "loop": true,
+      "guide": "qa/animaciones/idle.png"
+    },
+    {
+      "id": "idle_long",
+      "label": "Quieto prolongado / ajuste de ropa",
+      "start_frame": 7,
+      "end_frame": 16,
+      "frame_count": 10,
+      "sheets": [
+        1
+      ],
+      "loop": false,
+      "guide": "qa/animaciones/idle_long.png"
+    },
+    {
+      "id": "walk_forward",
+      "label": "Caminar adelante manteniendo guardia",
+      "start_frame": 17,
+      "end_frame": 23,
+      "frame_count": 7,
+      "sheets": [
+        1
+      ],
+      "loop": true,
+      "guide": "qa/animaciones/walk_forward.png"
+    },
+    {
+      "id": "walk_backward",
+      "label": "Caminar atrás defensivo",
+      "start_frame": 24,
+      "end_frame": 30,
+      "frame_count": 7,
+      "sheets": [
+        1
+      ],
+      "loop": true,
+      "guide": "qa/animaciones/walk_backward.png"
+    },
+    {
+      "id": "dash",
+      "label": "Dash / impulso rápido",
+      "start_frame": 31,
+      "end_frame": 34,
+      "frame_count": 4,
+      "sheets": [
+        1
+      ],
+      "loop": false,
+      "guide": "qa/animaciones/dash.png"
+    },
+    {
+      "id": "jump_vertical",
+      "label": "Salto vertical",
+      "start_frame": 35,
+      "end_frame": 39,
+      "frame_count": 5,
+      "sheets": [
+        1,
+        2
+      ],
+      "loop": false,
+      "guide": "qa/animaciones/jump_vertical.png"
+    },
+    {
+      "id": "jump_forward",
+      "label": "Salto adelante diagonal",
+      "start_frame": 40,
+      "end_frame": 44,
+      "frame_count": 5,
+      "sheets": [
+        2
+      ],
+      "loop": false,
+      "guide": "qa/animaciones/jump_forward.png"
+    },
+    {
+      "id": "jump_backward",
+      "label": "Salto atrás con giro de torso",
+      "start_frame": 45,
+      "end_frame": 49,
+      "frame_count": 5,
+      "sheets": [
+        2
+      ],
+      "loop": false,
+      "guide": "qa/animaciones/jump_backward.png"
+    },
+    {
+      "id": "punch_neutral",
+      "label": "Golpe quieto (punch)",
+      "start_frame": 50,
+      "end_frame": 53,
+      "frame_count": 4,
+      "sheets": [
+        2
+      ],
+      "loop": false,
+      "guide": "qa/animaciones/punch_neutral.png"
+    },
+    {
+      "id": "punch_high",
+      "label": "Golpe alto extendido",
+      "start_frame": 54,
+      "end_frame": 57,
+      "frame_count": 4,
+      "sheets": [
+        2
+      ],
+      "loop": false,
+      "guide": "qa/animaciones/punch_high.png"
+    },
+    {
+      "id": "punch_air",
+      "label": "Golpe en el aire",
+      "start_frame": 58,
+      "end_frame": 61,
+      "frame_count": 4,
+      "sheets": [
+        2
+      ],
+      "loop": false,
+      "guide": "qa/animaciones/punch_air.png"
+    },
+    {
+      "id": "punch_crouch",
+      "label": "Golpe agachado",
+      "start_frame": 62,
+      "end_frame": 65,
+      "frame_count": 4,
+      "sheets": [
+        2
+      ],
+      "loop": false,
+      "guide": "qa/animaciones/punch_crouch.png"
+    },
+    {
+      "id": "kick_neutral",
+      "label": "Patada quieta (kick)",
+      "start_frame": 66,
+      "end_frame": 70,
+      "frame_count": 5,
+      "sheets": [
+        2
+      ],
+      "loop": false,
+      "guide": "qa/animaciones/kick_neutral.png"
+    },
+    {
+      "id": "kick_high",
+      "label": "Patada alta",
+      "start_frame": 71,
+      "end_frame": 75,
+      "frame_count": 5,
+      "sheets": [
+        2,
+        3
+      ],
+      "loop": false,
+      "guide": "qa/animaciones/kick_high.png"
+    },
+    {
+      "id": "kick_sweep",
+      "label": "Patada agachada / barrida baja",
+      "start_frame": 76,
+      "end_frame": 80,
+      "frame_count": 5,
+      "sheets": [
+        3
+      ],
+      "loop": false,
+      "guide": "qa/animaciones/kick_sweep.png"
+    },
+    {
+      "id": "kick_air",
+      "label": "Patada en el aire",
+      "start_frame": 81,
+      "end_frame": 84,
+      "frame_count": 4,
+      "sheets": [
+        3
+      ],
+      "loop": false,
+      "guide": "qa/animaciones/kick_air.png"
+    },
+    {
+      "id": "grab",
+      "label": "Agarre hacia adelante",
+      "start_frame": 85,
+      "end_frame": 88,
+      "frame_count": 4,
+      "sheets": [
+        3
+      ],
+      "loop": false,
+      "guide": "qa/animaciones/grab.png"
+    },
+    {
+      "id": "grabbed",
+      "label": "Estado agarrado por el rival",
+      "start_frame": 89,
+      "end_frame": 91,
+      "frame_count": 3,
+      "sheets": [
+        3
+      ],
+      "loop": false,
+      "guide": "qa/animaciones/grabbed.png"
+    },
+    {
+      "id": "crouch_transition",
+      "label": "Agacharse / ponerse de pie",
+      "start_frame": 92,
+      "end_frame": 93,
+      "frame_count": 2,
+      "sheets": [
+        3
+      ],
+      "loop": false,
+      "guide": "qa/animaciones/crouch_transition.png"
+    },
+    {
+      "id": "stun",
+      "label": "Mareo / stun desequilibrado",
+      "start_frame": 94,
+      "end_frame": 98,
+      "frame_count": 5,
+      "sheets": [
+        3
+      ],
+      "loop": false,
+      "guide": "qa/animaciones/stun.png"
+    },
+    {
+      "id": "block_standing",
+      "label": "Bloqueo de pie / guardia alta",
+      "start_frame": 99,
+      "end_frame": 101,
+      "frame_count": 3,
+      "sheets": [
+        3
+      ],
+      "loop": false,
+      "guide": "qa/animaciones/block_standing.png"
+    },
+    {
+      "id": "block_crouching",
+      "label": "Bloqueo agachado / guardia baja",
+      "start_frame": 102,
+      "end_frame": 104,
+      "frame_count": 3,
+      "sheets": [
+        3
+      ],
+      "loop": false,
+      "guide": "qa/animaciones/block_crouching.png"
+    },
+    {
+      "id": "block_air",
+      "label": "Bloqueo en el aire",
+      "start_frame": 105,
+      "end_frame": 106,
+      "frame_count": 2,
+      "sheets": [
+        3
+      ],
+      "loop": false,
+      "guide": "qa/animaciones/block_air.png"
+    },
+    {
+      "id": "block_reaction",
+      "label": "Reacción a bloqueo",
+      "start_frame": 107,
+      "end_frame": 109,
+      "frame_count": 3,
+      "sheets": [
+        3,
+        4
+      ],
+      "loop": false,
+      "guide": "qa/animaciones/block_reaction.png"
+    },
+    {
+      "id": "hurt_high_light",
+      "label": "Daño alto leve",
+      "start_frame": 110,
+      "end_frame": 112,
+      "frame_count": 3,
+      "sheets": [
+        4
+      ],
+      "loop": false,
+      "guide": "qa/animaciones/hurt_high_light.png"
+    },
+    {
+      "id": "hurt_high_heavy",
+      "label": "Daño alto pesado",
+      "start_frame": 113,
+      "end_frame": 116,
+      "frame_count": 4,
+      "sheets": [
+        4
+      ],
+      "loop": false,
+      "guide": "qa/animaciones/hurt_high_heavy.png"
+    },
+    {
+      "id": "hurt_crouch",
+      "label": "Daño agachado encogido",
+      "start_frame": 117,
+      "end_frame": 119,
+      "frame_count": 3,
+      "sheets": [
+        4
+      ],
+      "loop": false,
+      "guide": "qa/animaciones/hurt_crouch.png"
+    },
+    {
+      "id": "hurt_air",
+      "label": "Daño en el aire / retroceso",
+      "start_frame": 120,
+      "end_frame": 122,
+      "frame_count": 3,
+      "sheets": [
+        4
+      ],
+      "loop": false,
+      "guide": "qa/animaciones/hurt_air.png"
+    },
+    {
+      "id": "knockdown",
+      "label": "Derribo / caída de espaldas",
+      "start_frame": 123,
+      "end_frame": 127,
+      "frame_count": 5,
+      "sheets": [
+        4
+      ],
+      "loop": false,
+      "guide": "qa/animaciones/knockdown.png"
+    },
+    {
+      "id": "wake_up",
+      "label": "Levantarse (wake-up)",
+      "start_frame": 128,
+      "end_frame": 132,
+      "frame_count": 5,
+      "sheets": [
+        4
+      ],
+      "loop": false,
+      "guide": "qa/animaciones/wake_up.png"
+    },
+    {
+      "id": "special_1",
+      "label": "Especial 1 / proyectil de energía",
+      "start_frame": 133,
+      "end_frame": 138,
+      "frame_count": 6,
+      "sheets": [
+        4
+      ],
+      "loop": false,
+      "guide": "qa/animaciones/special_1.png"
+    },
+    {
+      "id": "special_2",
+      "label": "Especial 2 / variante pesada",
+      "start_frame": 139,
+      "end_frame": 145,
+      "frame_count": 7,
+      "sheets": [
+        4,
+        5
+      ],
+      "loop": false,
+      "guide": "qa/animaciones/special_2.png"
+    },
+    {
+      "id": "special_3",
+      "label": "Especial 3 / golpe ascendente anti-aéreo",
+      "start_frame": 146,
+      "end_frame": 152,
+      "frame_count": 7,
+      "sheets": [
+        5
+      ],
+      "loop": false,
+      "guide": "qa/animaciones/special_3.png"
+    },
+    {
+      "id": "special_4",
+      "label": "Especial 4 / ataque giratorio con remate",
+      "start_frame": 153,
+      "end_frame": 158,
+      "frame_count": 6,
+      "sheets": [
+        5
+      ],
+      "loop": false,
+      "guide": "qa/animaciones/special_4.png"
+    },
+    {
+      "id": "combo_1",
+      "label": "Combo 1 / cadena rápida A-A-A",
+      "start_frame": 159,
+      "end_frame": 165,
+      "frame_count": 7,
+      "sheets": [
+        5
+      ],
+      "loop": false,
+      "guide": "qa/animaciones/combo_1.png"
+    },
+    {
+      "id": "combo_2",
+      "label": "Combo 2 / cadena pesada B-B-B",
+      "start_frame": 166,
+      "end_frame": 173,
+      "frame_count": 8,
+      "sheets": [
+        5
+      ],
+      "loop": false,
+      "guide": "qa/animaciones/combo_2.png"
+    },
+    {
+      "id": "combo_3",
+      "label": "Combo 3 / combinación mixta A-B-A",
+      "start_frame": 174,
+      "end_frame": 180,
+      "frame_count": 7,
+      "sheets": [
+        5
+      ],
+      "loop": false,
+      "guide": "qa/animaciones/combo_3.png"
+    }
+  ],
+  "warnings": []
+}
